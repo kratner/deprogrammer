@@ -30,6 +30,8 @@
 	}
 	/* Details of the card a link belongs to, for event parameters. */
 	function cardInfo(el) {
+		var hero = el.closest ? el.closest('[data-scrim-hero]') : null;
+		if (hero) return { video_id: hero.getAttribute('data-video-id') || '', video_title: (hero.getAttribute('data-title') || '').slice(0, 100), section: 'hero', position: 1, is_lead: true };
 		var card = el.closest ? el.closest('.cn-card') : null;
 		if (!card) return {};
 		var feed = card.closest('.cn-feed');

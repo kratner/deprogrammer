@@ -75,6 +75,10 @@ final class CN_Page {
 			wp_enqueue_script( 'google-gsi', 'https://accounts.google.com/gsi/client', [], null, [ 'strategy' => 'async', 'in_footer' => true ] ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		}
 		wp_enqueue_script( 'channel-network', CN_URL . 'assets/network.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+		if ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) {
+			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
+			wp_enqueue_script( 'scrim', CN_URL . 'assets/scrim/scrim.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+		}
 		wp_localize_script(
 			'channel-network',
 			'CN',

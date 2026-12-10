@@ -1,0 +1,58 @@
+<?php
+/**
+ * FILE: hero.php
+ * PATH: network/wp-plugin/channel-network/templates/hero.php
+ *
+ * Scrim hero (kratner/planning #80): the first highlight as a full-screen, muted, looping
+ * background video under the top bar, with a glass info pane on the stage. Works without
+ * JavaScript (poster + pane, and the Watch button links to YouTube); assets/scrim/scrim.js
+ * adds the video, the controls and pausing; network.js's player opens the Watch button.
+ *
+ * Expects $cn_hero (a CN_Highlights::card() array) from templates/network.php.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$cn_h_img   = 'https://i.ytimg.com/vi/' . $cn_hero['id'];
+$cn_h_watch = CN_Highlights::watch_url( $cn_hero['id'] );
+?>
+<section class="scrim-hero" id="cn-hero" data-scrim-hero data-provider="youtube" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" aria-labelledby="cn-hero-h">
+	<div class="scrim-hero-media" aria-hidden="true">
+		<img class="scrim-hero-poster" src="<?php echo esc_url( $cn_h_img . '/hqdefault.jpg' ); ?>" srcset="<?php echo esc_attr( $cn_h_img . '/hqdefault.jpg 480w, ' . $cn_h_img . '/sddefault.jpg 640w, ' . $cn_h_img . '/maxresdefault.jpg 1280w' ); ?>" sizes="100vw" alt="" width="1280" height="720" fetchpriority="high" decoding="async" onerror="this.removeAttribute('srcset')">
+		<div class="scrim-hero-player" data-scrim-player></div>
+		<div class="scrim-hero-shade"></div>
+	</div>
+
+	<div class="scrim-stage" data-scrim-stage>
+		<article class="scrim-pane scrim-pane--info" data-pane="info" data-cat="<?php echo esc_attr( $cn_hero['cat'] ); ?>">
+			<span class="scrim-pane-sheen" aria-hidden="true"></span>
+			<p class="scrim-pane-kicker"><?php
+				echo esc_html( __( 'Highlighted', 'channel-network' ) . ( '' !== $cn_hero['cat'] ? ' · ' . $cn_hero['cat_label'] : '' ) );
+			?></p>
+			<h2 class="scrim-pane-title" id="cn-hero-h"><a href="<?php echo esc_url( $cn_h_watch ); ?>" data-video="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $cn_hero['title'] ); ?></a></h2>
+			<?php if ( '' !== $cn_hero['note'] ) : ?>
+				<p class="scrim-pane-note"><?php echo esc_html( $cn_hero['note'] ); ?></p>
+			<?php endif; ?>
+			<p class="scrim-pane-meta">
+				<?php echo CN_Page::avatar_html( $cn_hero['avatar_channel'], 28, 'cn-avatar cn-avatar-sm', true ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+				<a href="<?php echo esc_url( $cn_hero['channel_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $cn_hero['channel_name'] ); ?></a>
+			</p>
+			<div class="scrim-pane-actions">
+				<a class="scrim-btn scrim-btn-primary" href="<?php echo esc_url( $cn_h_watch ); ?>" data-video="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><?php esc_html_e( 'Watch with sound', 'channel-network' ); ?></a>
+			</div>
+		</article>
+	</div>
+
+	<div class="scrim-hero-controls">
+		<button type="button" class="scrim-ctl" data-scrim-sound aria-pressed="false" data-label-on="<?php esc_attr_e( 'Turn sound on', 'channel-network' ); ?>" data-label-off="<?php esc_attr_e( 'Turn sound off', 'channel-network' ); ?>" aria-label="<?php esc_attr_e( 'Turn sound on', 'channel-network' ); ?>">
+			<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6M17 9l6 6"/></svg>
+			<svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+		</button>
+		<button type="button" class="scrim-ctl" data-scrim-pause aria-pressed="false" data-label-pause="<?php esc_attr_e( 'Pause background video', 'channel-network' ); ?>" data-label-play="<?php esc_attr_e( 'Play background video', 'channel-network' ); ?>" aria-label="<?php esc_attr_e( 'Pause background video', 'channel-network' ); ?>">
+			<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+			<svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+		</button>
+	</div>
+
+	<a class="scrim-hero-next" href="#cn-main" aria-label="<?php esc_attr_e( 'Skip to the videos below', 'channel-network' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+</section>

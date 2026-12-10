@@ -23,6 +23,7 @@ final class CN_Settings {
 			'habit_strength'  => 10,     // ×0.1: how much Keith's viewing habits outweigh recency (0 = newest first)
 			'max_age_days'    => 7,      // older videos drop out of the stream
 			'exclude_shorts'  => 1,
+			'hero'            => 1,      // Scrim hero: first highlight as a full-screen background video (#80)
 			'field_guide'     => 0,      // "Know the hooks before you watch" section; on hold (Keith, 2026-10-13)
 			'members_enabled' => 0,      // member sign-in (Google / email link), follows, saves
 			'support_url'      => '',    // Ko-fi (or other) support page; empty = no support links
@@ -38,7 +39,7 @@ final class CN_Settings {
 	public static function get( $key ) {
 		$all = self::all();
 		$v   = $all[ $key ] ?? null;
-		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled' ], true ) ) {
+		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled', 'hero' ], true ) ) {
 			$v = (int) $v;
 		}
 		if ( 'refresh_minutes' === $key ) {
@@ -73,6 +74,7 @@ final class CN_Settings {
 		$out['habit_strength']  = max( 0, min( 30, absint( $input['habit_strength'] ?? $d['habit_strength'] ) ) );
 		$out['exclude_shorts']  = empty( $input['exclude_shorts'] ) ? 0 : 1;
 		$out['field_guide']     = empty( $input['field_guide'] ) ? 0 : 1;
+		$out['hero']            = empty( $input['hero'] ) ? 0 : 1;
 		$out['members_enabled'] = empty( $input['members_enabled'] ) ? 0 : 1;
 		$sup = esc_url_raw( trim( (string) ( $input['support_url'] ?? '' ) ), [ 'https' ] );
 		$out['support_url'] = 0 === strpos( $sup, 'https://' ) ? $sup : '';
