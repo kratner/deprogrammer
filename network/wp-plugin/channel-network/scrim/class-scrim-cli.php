@@ -7,6 +7,12 @@
  *   wp scrim demo --video=<id> [--next=<id>]   sample panes + a stage for a video
  *   wp scrim validate                          re-check every saved pane and stage
  *   wp scrim remove-demo                       delete what "demo" made
+ *   wp scrim export [--video=<id>] [--file=<path>]   bundle of panes + stages (Scrim_Sync)
+ *   wp scrim import <file> [--dry-run]               apply a bundle (run with --user=<admin>)
+ *   wp scrim ability list [--category=<c>] [--format=json]   every Scrim / Channel Network ability
+ *   wp scrim ability run <name> [--input=<json>|-]           run one (JSON out); MCP uses this
+ *   wp scrim pane|stage list|get <id>|save [<file>|-] [--id=<id>]|delete <id>
+ * Run anything that changes data with --user=<an administrator>.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -63,7 +69,11 @@ class Scrim_CLI {
 		\WP_CLI::success( sprintf( 'Panes %d, %d, %d, %d and stage %d for %s.', $neon, $lower, $video, $card, $stage, $vid ) );
 	}
 
-	/** Delete every pane and stage whose title starts with "Demo". */
+	/**
+	 * Delete every pane and stage whose title starts with "Demo".
+	 *
+	 * @subcommand remove-demo
+	 */
 	public function remove_demo() {
 		$n = 0;
 		foreach ( get_posts( [ 'post_type' => [ Scrim_Model::PANE, Scrim_Model::STAGE ], 'post_status' => 'any', 'posts_per_page' => -1 ] ) as $p ) {
@@ -87,6 +97,187 @@ class Scrim_CLI {
 			}
 		}
 		$bad ? \WP_CLI::error( "$bad document(s) need attention." ) : \WP_CLI::success( 'All Scrim documents are valid.' );
+	}
+
+	/**
+	 * Export panes and stages as a bundle (JSON with permanent uids).
+	 *
+	 * ## OPTIONS
+	 * [--video=<id>]
+	 * : Only this YouTube video's stage and the panes it uses.
+	 * [--file=<path>]
+	 * : Write here instead of to stdout.
+	 */
+	public function export( $args, $assoc ) {
+		$v      = (string) ( $assoc['video'] ?? '' );
+		$bundle = Scrim_Sync::export( '' !== $v ? 'youtube:' . $v : '' );
+		$json   = wp_json_encode( $bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		if ( ! empty( $assoc['file'] ) ) {
+			file_put_contents( $assoc['file'], $json . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			\WP_CLI::success( sprintf( '%d panes and %d stages written to %s.', count( $bundle['panes'] ), count( $bundle['stages'] ), $assoc['file'] ) );
+		} else {
+			\WP_CLI::line( $json );
+		}
+	}
+
+	/**
+	 * Import a bundle: creates new documents, updates changed ones (matched by uid), deletes nothing.
+	 * Run with --user=<an administrator> so HTML5 panes are allowed.
+	 *
+	 * ## OPTIONS
+	 * <file>
+	 * : Bundle file ("-" for stdin).
+	 * [--dry-run]
+	 * : Report what would change, change nothing.
+	 */
+	public function import( $args, $assoc ) {
+		$raw = '-' === $args[0] ? stream_get_contents( STDIN ) : file_get_contents( $args[0] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$r   = Scrim_Sync::import( json_decode( (string) $raw, true ), ! empty( $assoc['dry-run'] ) );
+		foreach ( [ 'created' => 'new', 'updated' => 'updated', 'unchanged' => 'unchanged', 'skipped' => 'skipped' ] as $k => $h ) {
+			foreach ( $r[ $k ] as $line ) {
+				\WP_CLI::line( str_pad( $h, 10 ) . $line );
+			}
+		}
+		$sum = sprintf( '%d new, %d updated, %d unchanged, %d skipped%s.', count( $r['created'] ), count( $r['updated'] ), count( $r['unchanged'] ), count( $r['skipped'] ), empty( $assoc['dry-run'] ) ? '' : ' (dry run: nothing changed)' );
+		$r['skipped'] ? \WP_CLI::warning( $sum ) : \WP_CLI::success( $sum );
+	}
+
+	/**
+	 * List or run abilities (the same operations REST and MCP use).
+	 *
+	 * ## OPTIONS
+	 * <action>
+	 * : list or run
+	 * [<name>]
+	 * : Ability name for run, e.g. scrim/list-panes.
+	 * [--input=<json>]
+	 * : Input as JSON; "-" reads it from stdin.
+	 * [--category=<slug>]
+	 * : For list: scrim or channel-network (default: both).
+	 * [--format=<format>]
+	 * : For list: table (default) or json (with descriptions and input schemas).
+	 */
+	public function ability( $args, $assoc ) {
+		$action = $args[0] ?? 'list';
+		if ( 'list' === $action ) {
+			$cats = isset( $assoc['category'] ) ? [ $assoc['category'] ] : [ 'scrim', 'channel-network' ];
+			$rows = [];
+			foreach ( wp_get_abilities() as $ab ) {
+				if ( ! in_array( $ab->get_category(), $cats, true ) ) {
+					continue;
+				}
+				$ann    = $ab->get_meta()['annotations'] ?? [];
+				$rows[] = [
+					'name'         => $ab->get_name(),
+					'label'        => $ab->get_label(),
+					'category'     => $ab->get_category(),
+					'readonly'     => ! empty( $ann['readonly'] ),
+					'destructive'  => ! empty( $ann['destructive'] ),
+					'idempotent'   => ! empty( $ann['idempotent'] ),
+					'description'  => $ab->get_description(),
+					'input_schema' => $ab->get_input_schema() ?: null,
+				];
+			}
+			if ( 'json' === ( $assoc['format'] ?? 'table' ) ) {
+				\WP_CLI::line( wp_json_encode( $rows, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+				return;
+			}
+			\WP_CLI\Utils\format_items( 'table', array_map( static fn( $r ) => [ 'name' => $r['name'], 'label' => $r['label'], 'access' => $r['readonly'] ? 'read' : ( $r['destructive'] ? 'delete' : 'write' ) ], $rows ), [ 'name', 'label', 'access' ] );
+			return;
+		}
+		if ( 'run' !== $action || empty( $args[1] ) ) {
+			\WP_CLI::error( 'Use: wp scrim ability list | run <name> [--input=<json>|-]' );
+		}
+		$ab = wp_get_ability( $args[1] );
+		if ( ! $ab ) {
+			\WP_CLI::error( 'No ability named ' . $args[1] . '. See: wp scrim ability list' );
+		}
+		$raw   = $assoc['input'] ?? null;
+		$raw   = '-' === $raw ? stream_get_contents( STDIN ) : $raw;
+		$input = null;
+		if ( null !== $raw && '' !== trim( $raw ) ) {
+			$input = json_decode( $raw, true );
+			if ( null === $input && 'null' !== trim( $raw ) ) {
+				\WP_CLI::error( 'Input is not valid JSON.' );
+			}
+		}
+		if ( null === $input && $ab->get_input_schema() ) {
+			$input = []; // abilities with optional fields take an empty object
+		}
+		$out = $ab->execute( $input );
+		if ( is_wp_error( $out ) ) {
+			\WP_CLI::error( $out->get_error_code() . ': ' . $out->get_error_message() );
+		}
+		\WP_CLI::line( wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+	}
+
+	/**
+	 * Panes: list | get <id> | save [<file>|-] [--id=<id>] [--title=<t>] | delete <id>
+	 *
+	 * ## OPTIONS
+	 * <action>
+	 * : list, get, save or delete
+	 * [<arg>]
+	 * : Id (get, delete) or document file (save; "-" = stdin).
+	 * [--id=<id>]
+	 * : For save: update this pane instead of creating one.
+	 * [--title=<title>]
+	 * : For save.
+	 */
+	public function pane( $args, $assoc ) {
+		$this->crud( 'pane', $args, $assoc );
+	}
+
+	/**
+	 * Stages: list | get <id> | save [<file>|-] [--id=<id>] [--title=<t>] | delete <id>
+	 *
+	 * ## OPTIONS
+	 * <action>
+	 * : list, get, save or delete
+	 * [<arg>]
+	 * : Id (get, delete) or document file (save; "-" = stdin).
+	 * [--id=<id>]
+	 * : For save: update this stage instead of creating one.
+	 * [--title=<title>]
+	 * : For save.
+	 */
+	public function stage( $args, $assoc ) {
+		$this->crud( 'stage', $args, $assoc );
+	}
+
+	private function crud( $kind, $args, $assoc ) {
+		$action = $args[0] ?? 'list';
+		$run    = function ( $name, $input = null ) {
+			$out = wp_get_ability( $name )->execute( $input );
+			if ( is_wp_error( $out ) ) {
+				\WP_CLI::error( $out->get_error_message() );
+			}
+			return $out;
+		};
+		switch ( $action ) {
+			case 'list':
+				$rows = $run( "scrim/list-{$kind}s" );
+				\WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $rows, 'pane' === $kind ? [ 'id', 'title', 'status', 'type', 'aspect', 'uid' ] : [ 'id', 'title', 'status', 'cues', 'uid' ] );
+				return;
+			case 'get':
+				\WP_CLI::line( wp_json_encode( $run( "scrim/get-$kind", [ 'id' => (int) ( $args[1] ?? 0 ) ] ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+				return;
+			case 'save':
+				$src = $args[1] ?? '-';
+				$doc = json_decode( '-' === $src ? stream_get_contents( STDIN ) : (string) file_get_contents( $src ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+				if ( ! is_array( $doc ) ) {
+					\WP_CLI::error( 'The document is not valid JSON.' );
+				}
+				$in = [ 'doc' => $doc ] + ( isset( $assoc['id'] ) ? [ 'id' => (int) $assoc['id'] ] : [] ) + ( isset( $assoc['title'] ) ? [ 'title' => $assoc['title'] ] : [] );
+				$r  = $run( "scrim/save-$kind", $in );
+				\WP_CLI::success( sprintf( 'Saved %s %d "%s".', $kind, $r['id'], $r['title'] ) );
+				return;
+			case 'delete':
+				$run( "scrim/delete-$kind", [ 'id' => (int) ( $args[1] ?? 0 ) ] );
+				\WP_CLI::success( "Trashed $kind " . (int) $args[1] . '.' );
+				return;
+		}
+		\WP_CLI::error( "Unknown action $action." );
 	}
 
 	private function save( $type, $title, array $doc ) {
