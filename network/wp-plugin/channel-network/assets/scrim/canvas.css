@@ -14,7 +14,11 @@ body.scrim-canvas { margin: 0; overflow: hidden; }
 .scrim-canvas-ghost i + i { width: 60%; }
 .scrim-canvas-ghost b { display: block; aspect-ratio: 16 / 11; border-radius: 12px; background: rgb(128 128 128 / 12%); }
 
-/* Edit mode: cues are handles, not links */
+/* Edit mode: the info card and cues are handles, not links */
+.scrim-hero.is-studio-edit .scrim-pane--info { cursor: move; touch-action: none; }
+.scrim-hero.is-studio-edit .scrim-pane--info * { pointer-events: none !important; }
+.scrim-hero.is-studio-edit .scrim-pane--info:hover { outline: 1px dashed rgb(255 255 255 / 55%); outline-offset: 3px; }
+.scrim-pane--info.is-studio-hidden { opacity: .3; outline: 1px dashed rgb(255 255 255 / 60%); outline-offset: 3px; }
 .scrim-hero.is-studio-edit .scrim-cue { cursor: move; touch-action: none; }
 .scrim-hero.is-studio-edit .scrim-cue * { pointer-events: none !important; }
 .scrim-hero.is-studio-edit .scrim-cue:hover { outline: 1px dashed rgb(255 255 255 / 55%); outline-offset: 3px; }

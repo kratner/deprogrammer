@@ -415,3 +415,20 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 	.scrim-pane-note { display: none; }
 	.scrim-pane-title { font-size: 20px !important; -webkit-line-clamp: 2; }
 }
+
+/* ---------- Info card placed by the stage (Scrim Studio #82) ----------
+   Same coordinates as cues (scrim-panes.css .scrim-cues): % of the stage's safe area.
+   Phones keep the card across the bottom. */
+.scrim-pane[hidden], .scrim-pane-note[hidden] { display: none !important; }
+@media (min-width: 760px) {
+	.scrim-stage > .scrim-pane--info.is-placed {
+		--pad-y: clamp(18px, 4cqw, 64px);
+		position: absolute;
+		left: calc(var(--scrim-inset) + (100% - 2 * var(--scrim-inset)) * var(--x, 0) / 100);
+		top: calc(var(--pad-y) + (100% - 2 * var(--pad-y)) * var(--y, 50) / 100);
+		width: calc((100% - 2 * var(--scrim-inset)) * var(--w, 45) / 100);
+		margin-bottom: 0;
+		translate: 0 calc(-1 * var(--scrim-lift, 0px));
+		transition: translate .45s cubic-bezier(.2, .8, .2, 1);
+	}
+}

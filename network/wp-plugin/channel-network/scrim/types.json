@@ -74,6 +74,17 @@
   "stage": {
     "captions": { "kind": "enum", "options": ["inherit", "on", "viewer", "off"], "default": "inherit", "label": "Captions on this video (inherit = the site setting)" }
   },
+  "info": {
+    "show":   { "kind": "bool", "default": true, "label": "Show the info card" },
+    "kicker": { "kind": "text", "default": "", "label": "Kicker" },
+    "title":  { "kind": "text", "default": "", "label": "Title" },
+    "note":   { "kind": "longtext", "default": "", "label": "Note" },
+    "button": { "kind": "text", "default": "", "label": "Button" },
+    "place":  { "kind": "enum", "options": ["auto", "custom"], "default": "auto", "label": "Placement" },
+    "x":      { "kind": "number", "min": 0, "max": 100, "default": 0, "label": "Left (% of stage)" },
+    "y":      { "kind": "number", "min": 0, "max": 100, "default": 50, "label": "Top (% of stage)" },
+    "w":      { "kind": "number", "min": 10, "max": 100, "default": 45, "label": "Width (% of stage)" }
+  },
   "cue": {
     "at":      { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Starts at (s)" },
     "dur":     { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Shows for (s, 0 = to the end)" },

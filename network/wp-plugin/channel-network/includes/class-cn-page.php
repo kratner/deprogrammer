@@ -136,6 +136,20 @@ final class CN_Page {
 	/** True while rendering Scrim Studio's canvas: Studio mounts its own (unsaved) stage. */
 	public static $canvas = false;
 
+	/**
+	 * The live stage's settings for the built-in info card (Scrim Studio #82): show, text
+	 * overrides and placement. Empty when there is no stage, and in the Studio canvas, which
+	 * applies the stage being edited itself.
+	 */
+	public static function hero_info() {
+		if ( self::$canvas ) {
+			return [];
+		}
+		$cur = CN_Highlights::current();
+		$doc = $cur ? Scrim_Model::stage_for( 'youtube', $cur[0]['id'] ) : null;
+		return is_array( $doc['info'] ?? null ) ? $doc['info'] : [];
+	}
+
 	public static function hero_stage() {
 		static $memo = false;
 		if ( self::$canvas ) {

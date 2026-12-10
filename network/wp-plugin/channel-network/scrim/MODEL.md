@@ -72,6 +72,7 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
   "scrim": 1,
   "video": { "provider": "youtube", "id": "zQgydA0UdIU" },
   "captions": "inherit",
+  "info": { "place": "custom", "x": 4, "y": 52, "w": 40, "title": "", "show": true },
   "cues": [
     { "pane": 123, "at": 5, "dur": 20, "x": 4, "y": 8, "w": 34, "anchor": "tl",
       "enter": "flip", "exit": "fade", "play": "loop", "ccGuard": "inherit" }
@@ -92,6 +93,12 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
 - **`captions`** (stage): `inherit` uses the site setting; `on`, `viewer` (the viewer's
   YouTube choice) or `off` set captions for this video only. Studio's "Turn captions off
   for this video" sets `off`.
+- **`info`** (stage, optional, plugin 1.13.0): the hero's built-in info card (kicker,
+  title, note, Watch button). `show: false` hides it. `kicker`, `title`, `note` and
+  `button` replace its text; blank keeps the default. `place: "custom"` puts it at `x`,
+  `y` with width `w`, in the same coordinates as cues; `auto` (the default) leaves it at
+  the bottom left. Phones always keep it across the bottom. `templates/hero.php` applies
+  it from the live stage (`CN_Page::hero_info()`), with or without cues.
 
 ## Runtime (assets/scrim/scrim-panes.js)
 
@@ -104,7 +111,7 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
   keyframes, enter animations or embeds.
 - **Without JavaScript:** only the server-rendered info pane shows.
 
-## Scrim Studio (#82, plugin 1.12.0)
+## Scrim Studio (#82, plugin 1.12.0; 1.13.0)
 
 wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
 `assets/scrim/studio.js|css`, `canvas.css`).
@@ -120,6 +127,14 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   The caption area is drawn; a cue over it gets a warning with three fixes: move clear,
   keep it here, or turn captions off for this video. "Preview as visitors see it" plays
   with the real transitions and caption guard.
+- **Since 1.13.0:** the New stage dialog corrects a pasted link to its video id and shows
+  a preview (playing video, title, channel, length, description) before anything is made;
+  the header names the mode (Stage Editor, Pane Designer); a tool bar on the stage has
+  Select (V), Preview (P), Add a pane and Info card. The info card is selected, dragged
+  and resized like a cue, has its own lane and properties, and Delete hides it.
+  Length and description come from the YouTube Data API (`video_meta` `duration`,
+  `summary`); without an API key the preview player supplies the length and there is no
+  description.
 - Saves go through the `scrim/save-*` abilities over REST, so Studio, WP-CLI and MCP share
   one validator. Runtime hooks Studio uses: `Scrim.stage(hero, doc, { edit, clock })`,
   `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's

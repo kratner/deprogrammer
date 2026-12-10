@@ -16,6 +16,12 @@ defined( 'ABSPATH' ) || exit;
 $cn_h_img   = 'https://i.ytimg.com/vi/' . $cn_hero['id'];
 $cn_h_watch = CN_Highlights::watch_url( $cn_hero['id'] );
 $cn_h_lang  = strtolower( substr( (string) get_locale(), 0, 2 ) ) ?: 'en';
+// The stage's info card settings (Scrim Studio): blank text keeps the default.
+$cn_h_info  = CN_Page::hero_info();
+$cn_h_txt   = static fn( $k, $def ) => '' !== (string) ( $cn_h_info[ $k ] ?? '' ) ? (string) $cn_h_info[ $k ] : $def;
+$cn_h_place = 'custom' === ( $cn_h_info['place'] ?? '' );
+$cn_h_title = $cn_h_txt( 'title', $cn_hero['title'] );
+$cn_h_note  = $cn_h_txt( 'note', $cn_hero['note'] );
 ?>
 <section class="scrim-hero" id="cn-hero" data-scrim-hero data-provider="youtube" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" data-captions="<?php echo esc_attr( $cn_hero['captions'] ?? CN_Page::hero_captions() ); ?>" data-cc-guard="<?php echo esc_attr( CN_Settings::get( 'hero_cc_guard' ) ); ?>" data-lang="<?php echo esc_attr( $cn_h_lang ); ?>"<?php echo current_user_can( 'manage_options' ) ? ' data-scrim-editor' : ''; ?> aria-labelledby="cn-hero-h">
 	<div class="scrim-hero-media" aria-hidden="true">
@@ -28,21 +34,24 @@ $cn_h_lang  = strtolower( substr( (string) get_locale(), 0, 2 ) ) ?: 'en';
 	</div>
 
 	<div class="scrim-stage" data-scrim-stage>
-		<article class="scrim-pane scrim-pane--info" data-pane="info" data-scrim-guard data-cat="<?php echo esc_attr( $cn_hero['cat'] ); ?>">
+		<article class="scrim-pane scrim-pane--info<?php echo $cn_h_place ? ' is-placed' : ''; ?>" data-pane="info" data-scrim-guard data-cat="<?php echo esc_attr( $cn_hero['cat'] ); ?>"<?php
+			if ( $cn_h_place ) {
+				printf( ' style="--x:%s;--y:%s;--w:%s"', esc_attr( (float) ( $cn_h_info['x'] ?? 0 ) ), esc_attr( (float) ( $cn_h_info['y'] ?? 50 ) ), esc_attr( (float) ( $cn_h_info['w'] ?? 45 ) ) );
+			}
+			echo false === ( $cn_h_info['show'] ?? true ) ? ' hidden' : '';
+		?>>
 			<span class="scrim-pane-sheen" aria-hidden="true"></span>
 			<p class="scrim-pane-kicker"><?php
-				echo esc_html( __( 'Highlighted', 'channel-network' ) . ( '' !== $cn_hero['cat'] ? ' · ' . $cn_hero['cat_label'] : '' ) );
+				echo esc_html( $cn_h_txt( 'kicker', __( 'Highlighted', 'channel-network' ) . ( '' !== $cn_hero['cat'] ? ' · ' . $cn_hero['cat_label'] : '' ) ) );
 			?></p>
-			<h2 class="scrim-pane-title" id="cn-hero-h"><a href="<?php echo esc_url( $cn_h_watch ); ?>" data-video="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $cn_hero['title'] ); ?></a></h2>
-			<?php if ( '' !== $cn_hero['note'] ) : ?>
-				<p class="scrim-pane-note"><?php echo esc_html( $cn_hero['note'] ); ?></p>
-			<?php endif; ?>
+			<h2 class="scrim-pane-title" id="cn-hero-h"><a href="<?php echo esc_url( $cn_h_watch ); ?>" data-video="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $cn_h_title ); ?></a></h2>
+			<p class="scrim-pane-note"<?php echo '' === $cn_h_note ? ' hidden' : ''; ?>><?php echo esc_html( $cn_h_note ); ?></p>
 			<p class="scrim-pane-meta">
 				<?php echo CN_Page::avatar_html( $cn_hero['avatar_channel'], 28, 'cn-avatar cn-avatar-sm', true ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
 				<a href="<?php echo esc_url( $cn_hero['channel_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $cn_hero['channel_name'] ); ?></a>
 			</p>
 			<div class="scrim-pane-actions">
-				<a class="scrim-btn scrim-btn-primary" href="<?php echo esc_url( $cn_h_watch ); ?>" data-video="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><?php esc_html_e( 'Watch with sound', 'channel-network' ); ?></a>
+				<a class="scrim-btn scrim-btn-primary" href="<?php echo esc_url( $cn_h_watch ); ?>" data-video="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="scrim-btn-label"><?php echo esc_html( $cn_h_txt( 'button', __( 'Watch with sound', 'channel-network' ) ) ); ?></span></a>
 			</div>
 		</article>
 	</div>
