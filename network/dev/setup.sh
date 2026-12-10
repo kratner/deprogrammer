@@ -16,7 +16,9 @@ U=--url=http://localhost:8088/deprogrammer/
 node ../scripts/build-plugin.mjs
 docker compose down -v >/dev/null 2>&1 || true
 docker compose up -d
-until docker compose exec -T db mysqladmin ping -uroot -proot --silent >/dev/null 2>&1; do sleep 2; done
+# Wait for the wp user over TCP: mysqladmin ping on the socket already answers during
+# MySQL's first-boot init (before the wp user and database exist), so the install raced it.
+until docker compose exec -T db mysql -h127.0.0.1 -uwp -pwp -e 'SELECT 1' wp >/dev/null 2>&1; do sleep 2; done
 until curl -s -o /dev/null http://localhost:8088/; do sleep 2; done
 sleep 3
 

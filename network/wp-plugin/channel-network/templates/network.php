@@ -20,6 +20,10 @@ $cn_cache    = CN_Feeds::cache();
 $cn_latest   = CN_Feeds::latest();
 $cn_hl       = array_slice( CN_Highlights::current(), 0, CN_Highlights::SHOW );
 $cn_hl_more  = $cn_hl ? CN_Highlights::archive( $cn_hl ) : []; // "See all highlights", newest first
+// Scrim hero (#80): the first highlight fills the screen under the top bar; the
+// Highlighted section then starts at the second one (its feature card is skipped).
+$cn_hero     = ( $cn_hl && CN_Settings::get( 'hero' ) ) ? CN_Highlights::card( $cn_hl[0], 0 ) : null;
+$cn_hl_shown = $cn_hl && ( ! $cn_hero || count( $cn_hl ) > 1 || $cn_hl_more || CN_Members::enabled() );
 // Sections "Edit this page" can reorder and hide (keys match CN_Members::sanitize_layout()).
 $cn_sections = [
 	'highlights' => __( 'Highlighted', 'channel-network' ),
@@ -33,7 +37,7 @@ $cn_sections = [
 if ( ! CN_Members::enabled() ) {
 	unset( $cn_sections['saved'] );
 }
-if ( ! $cn_hl ) {
+if ( ! $cn_hl_shown ) {
 	unset( $cn_sections['highlights'] );
 }
 $cn_updated  = (int) $cn_cache['refreshed_at'];
@@ -131,6 +135,10 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 	</nav>
 </header>
 
+<?php if ( $cn_hero ) {
+	include CN_DIR . 'templates/hero.php';
+} ?>
+
 <div class="cn-wrap cn-intro-band">
 	<?php if ( '' !== $cn_intro ) : ?>
 		<p class="cn-intro"><?php echo esc_html( wp_strip_all_tags( apply_filters( 'the_content', $cn_intro ) ) ); ?></p>
@@ -206,7 +214,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 </section>
 
 <main id="cn-main">
-	<?php if ( $cn_hl ) :
+	<?php if ( $cn_hl_shown ) :
 		$cn_f   = CN_Highlights::card( $cn_hl[0], 0 );
 		$cn_fimg = 'https://i.ytimg.com/vi/' . $cn_f['id'];
 		?>
@@ -240,6 +248,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 				<p class="cn-form-status" role="status" aria-live="polite"></p>
 			</form>
 		<?php endif; ?>
+		<?php if ( ! $cn_hero ) : ?>
 		<article class="cn-card cn-hl-feature" data-cat="<?php echo esc_attr( $cn_f['cat'] ); ?>" data-ch="<?php echo esc_attr( $cn_f['channel_id'] ); ?>" data-ts="0">
 			<a class="cn-thumb" href="<?php echo esc_url( CN_Highlights::watch_url( $cn_f['id'] ) ); ?>" data-video="<?php echo esc_attr( $cn_f['id'] ); ?>" data-title="<?php echo esc_attr( $cn_f['title'] ); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
 				<img src="<?php echo esc_url( $cn_fimg . '/hqdefault.jpg' ); ?>" srcset="<?php echo esc_attr( $cn_fimg . '/mqdefault.jpg 320w, ' . $cn_fimg . '/hqdefault.jpg 480w, ' . $cn_fimg . '/sddefault.jpg 640w' ); ?>" sizes="(max-width: 759px) 100vw, 60vw" alt="" width="480" height="270" loading="eager" fetchpriority="high" decoding="async" data-hi>
@@ -260,6 +269,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 				</p>
 			</div>
 		</article>
+		<?php endif; ?>
 		<?php if ( count( $cn_hl ) > 1 ) : ?>
 			<ol class="cn-grid cn-hl-grid">
 				<?php foreach ( array_slice( $cn_hl, 1 ) as $cn_i => $h ) :
