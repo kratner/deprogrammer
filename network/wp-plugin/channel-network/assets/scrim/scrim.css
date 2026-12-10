@@ -10,7 +10,7 @@
    - up to ~1280px: full-bleed video, pane and controls at the page gutters;
    - wider: the video stays full-bleed but stops growing past a 2.1:1 frame; beyond that a
      blurred copy of the poster fills the sides and the video fades into it. Pane and
-     controls line up with the page column (.cn-wrap, 1280px), like the header above;
+     controls line up with the page column (.cn-wrap, as wide as the video, min 1280px);
    - two columns on landscape screens from 1440px up (>= 3:2; Keith, 2026-12-10: "between
      3836 and 1280, we need another layout … hero filling column 1 and rest of sections
      scrolling in column 2"): the hero is pinned on the left at full height, 2/3 of the
@@ -26,10 +26,10 @@
 	--scrim-glass: rgb(255 255 255 / 8%);
 	--scrim-glass-edge: rgb(255 255 255 / 22%);
 	--scrim-glow: rgb(77 183 72 / 35%);
-	/* Same gutter and 1280px column as .cn-wrap (network.css). Resolved where used, so
+	/* Same gutter and column as .cn-wrap (--cn-page-max below). Resolved where used, so
 	   100cqw is the hero's own width. */
 	--scrim-gutter: clamp(16px, 3.5vw, 40px);
-	--scrim-inset: max(var(--scrim-gutter), calc((100cqw - 1280px) / 2 + var(--scrim-gutter)));
+	--scrim-inset: max(var(--scrim-gutter), calc((100cqw - var(--cn-page-max, 1280px)) / 2 + var(--scrim-gutter)));
 	--scrim-max-aspect: 2.1;
 	position: relative;
 	isolation: isolate;
@@ -43,6 +43,15 @@
 	container: scrim / size;
 }
 body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px); }
+
+/* Page column follows the video (1.8.3). Keith 2026-12-10: "between 2876 and 1280 there
+   is still empty space on left and right of heading and content columns". With the hero
+   on, the header, sections and footer widen to the video frame's width (full width, or
+   2.1 x the hero's height when the window is wider than that), never under 1280px. */
+body.cn:has(.cn-layout--hero) {
+	--cn-page-max: max(1280px, calc(clamp(440px, 100svh - var(--cn-top-h, 106px), 1400px) * 2.1));
+}
+body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 
 /* ---------- Media: ambient fill, then the frame (poster, then the video, cover-fitted) ---------- */
 .scrim-hero-media { position: absolute; inset: 0; z-index: 0; }
@@ -350,7 +359,7 @@ body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px
 	.cn-layout--hero .scrim-pane { width: min(600px, 58cqw); }
 	/* The page column uses its full width; the header spans both columns. */
 	.cn-layout--hero .cn-flow { padding-top: clamp(24px, 1.6vw, 48px); container: cnflow / inline-size; min-width: 0; }
-	.cn-layout--hero .cn-flow .cn-wrap { max-width: none; padding: 0 clamp(24px, 1.6vw, 56px); }
+	body.cn .cn-layout--hero .cn-flow .cn-wrap { max-width: none; padding: 0 clamp(24px, 1.6vw, 56px); }
 	body.cn:has(.cn-layout--hero) .cn-top .cn-wrap,
 	body.cn:has(.cn-layout--hero) .cn-footer .cn-wrap { max-width: none; }
 }
