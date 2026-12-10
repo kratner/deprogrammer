@@ -11,9 +11,12 @@
    - wider: the video stays full-bleed but stops growing past a 2.1:1 frame; beyond that a
      blurred copy of the poster fills the sides and the video fades into it. Pane and
      controls line up with the page column (.cn-wrap, 1280px), like the header above;
-   - ultrawide (>= 2400px and >= 2:1, e.g. 3440x1440, 5120x1440): two columns. The hero
-     is pinned on the left at full height, 2/3 of the screen but no wider than 2.1:1 at
-     that height; the page's sections scroll in the right-hand column. */
+   - two columns on landscape screens from 1440px up (>= 3:2; Keith, 2026-12-10: "between
+     3836 and 1280, we need another layout … hero filling column 1 and rest of sections
+     scrolling in column 2"): the hero is pinned on the left at full height, 2/3 of the
+     screen but no wider than 2.1:1 at that height, and always leaving the right-hand
+     column at least 440px; the page's sections scroll in that column, which adapts its
+     cards and forms to its own width (container queries). */
 
 .scrim-hero {
 	--scrim-accent: #4db748;
@@ -325,11 +328,12 @@ body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px
 	.scrim-hero-controls { right: 16px; bottom: 16px; }
 	.scrim-hero-next { left: 16px; margin-left: 0; bottom: 16px; }
 }
-/* ---------- Ultrawide: hero pinned left, the page in the right-hand column ---------- */
-@media (min-width: 2400px) and (min-aspect-ratio: 2 / 1) {
+/* ---------- Two columns: hero pinned left, the page in the right-hand column ---------- */
+@media (min-width: 1440px) and (min-aspect-ratio: 3 / 2) {
 	.cn-layout--hero {
-		/* 2/3 of the screen, but never wider than the same 2.1:1 limit the frame uses */
-		--scrim-col: min(66.667vw, calc((100svh - var(--cn-top-h, 106px)) * 2.1));
+		/* 2/3 of the screen, never wider than the same 2.1:1 limit the frame uses, and
+		   always leaving the page column at least 440px */
+		--scrim-col: min(66.667vw, calc(100vw - 440px), calc((100svh - var(--cn-top-h, 106px)) * 2.1));
 		display: grid;
 		grid-template-columns: var(--scrim-col) minmax(0, 1fr);
 		align-items: start;
@@ -343,12 +347,22 @@ body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px
 	}
 	body.admin-bar .cn-layout--hero .scrim-hero { top: calc(var(--cn-top-h, 106px) + 32px); height: calc(100svh - var(--cn-top-h, 106px) - 32px); }
 	.cn-layout--hero .scrim-hero-next { display: none; }
-	.cn-layout--hero .scrim-pane { width: min(620px, 40cqw); }
+	.cn-layout--hero .scrim-pane { width: min(600px, 58cqw); }
 	/* The page column uses its full width; the header spans both columns. */
-	.cn-layout--hero .cn-flow { padding-top: clamp(24px, 1.6vw, 48px); }
+	.cn-layout--hero .cn-flow { padding-top: clamp(24px, 1.6vw, 48px); container: cnflow / inline-size; min-width: 0; }
 	.cn-layout--hero .cn-flow .cn-wrap { max-width: none; padding: 0 clamp(24px, 1.6vw, 56px); }
 	body.cn:has(.cn-layout--hero) .cn-top .cn-wrap,
 	body.cn:has(.cn-layout--hero) .cn-footer .cn-wrap { max-width: none; }
+}
+/* A narrow page column (the two-column layout on 1440-2000px screens): the lead card stops
+   spanning two grid tracks, and side-by-side forms stack, as they do on a small screen. */
+@container cnflow (max-width: 719px) {
+	.cn-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+	.cn-card.is-lead { grid-column: 1 / -1; grid-row: auto; }
+	.cn-card.is-lead .cn-thumb { aspect-ratio: 16 / 9; height: auto; min-height: 0; }
+	.cn-card.is-lead .cn-thumb-bg { display: none; }
+	.cn-card.is-lead .cn-card-title { font-size: 19px; }
+	.cn-suggest, .cn-edit-grid { grid-template-columns: 1fr; }
 }
 
 @keyframes scrim-enter-flat { from { opacity: 0; transform: translateY(16px); } }
