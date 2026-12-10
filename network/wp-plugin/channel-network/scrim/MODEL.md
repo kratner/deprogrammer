@@ -1,0 +1,106 @@
+# Scrim overlay model (v1)
+
+The overlay model from kratner/planning #81: what a pane and a cue are, where they're
+stored, and how the page plays them. Scrim Studio (#82) edits these documents; the
+starter overlays (#83) are documents of this kind.
+
+Requirements (Keith, 2026-12-09):
+- Overlays compose. Element panes are text, image, shape, animated SVG (neon) text,
+  HTML5 animation and video. A compound pane holds other panes, including saved ones.
+- Every pane has its own timeline. Its length is configurable, and it loops or plays once.
+- A cue places a pane on a source video. The source video's length sets the main timeline.
+- Videos are only ever embedded, never hosted: YouTube first, other embeddable services later.
+- No new services: WordPress on the existing hosting, plus YouTube.
+
+## Storage
+
+Two post types, both with revisions. A post's content is its JSON document. Titles are
+for people only.
+
+| Post type      | Holds                                    | Lookup |
+|----------------|------------------------------------------|--------|
+| `scrim_pane`   | one reusable pane (often a compound)     | post id |
+| `scrim_stage`  | the cues for one source video            | meta `_scrim_video` = `youtube:<id>` |
+
+This needs no custom tables and nothing to migrate, and export/import comes free. Every
+save runs `Scrim_Model::sanitize_pane()` or `sanitize_stage()` against
+[types.json](types.json). Unknown types and fields are dropped, numbers are clamped,
+colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
+
+## Pane
+
+```json
+{
+  "scrim": 1,
+  "type": "group",
+  "name": "Lower third",
+  "aspect": 3.2,
+  "glass": true,
+  "length": 6,
+  "loop": true,
+  "props": {},
+  "anim": [
+    { "t": 0, "d": 0.8, "prop": "opacity", "from": 0, "to": 1, "ease": "out" }
+  ],
+  "children": [
+    { "x": 4, "y": 10, "w": 60, "h": 45, "pane": { "type": "text", "props": { "text": "Hello" } } },
+    { "x": 70, "y": 0, "w": 30, "h": 100, "ref": 123 }
+  ]
+}
+```
+
+- **Geometry:** a pane is a box with an `aspect` (width ÷ height). The cue sets its
+  width. A child's `x, y, w, h` are percentages of its parent's box, so a pane designed
+  once scales to any size. Text sizes are a percentage of the pane's height, using
+  container query units.
+- **`props`:** the type's fields, listed in `types.json`.
+- **`anim`:** keyframes on the pane's own timeline, in seconds from the cue's start.
+  Animated properties: opacity, x, y (% of the pane), scale, rotate (deg) and blur (px).
+  When `loop` is on, the timeline wraps at `length`.
+- **`ref`:** puts a saved `scrim_pane` inside this one. The server inlines references
+  when it builds the page (cycles are cut) and keeps the id on the node, so Studio can
+  link back to the source pane.
+- **`html` type:** runs in a sandboxed iframe (`allow-scripts`, no same-origin). Saving
+  one requires the `unfiltered_html` capability.
+- **`video` type:** an embed through the provider adapter, either a poster or a muted
+  playing mini player. An empty title or description is filled in with the video's own.
+
+## Stage and cues
+
+```json
+{
+  "scrim": 1,
+  "video": { "provider": "youtube", "id": "zQgydA0UdIU" },
+  "cues": [
+    { "pane": 123, "at": 5, "dur": 20, "x": 4, "y": 8, "w": 34, "anchor": "tl",
+      "enter": "flip", "exit": "fade", "play": "loop", "ccGuard": "inherit" }
+  ]
+}
+```
+
+- **Placement:** `x` and `y` are percentages of the stage's safe area: the hero minus its
+  padding, the same area the info pane lines up with. `anchor` says which corner of the
+  pane sits at that point.
+- **Timing:** `at` is when the cue starts, in seconds of source video time. `dur` 0 means
+  it shows until the end. Because cues follow the player's clock, seeking, pausing and
+  looping keep them in sync.
+- **`ccGuard`:** `move` lifts the pane clear of the captions, `allow` leaves it over them,
+  and `inherit` uses the site setting. With `allow`, signed-in editors see a "Covers
+  captions" tag. See the captions section in the 1.9.0 notes and #82.
+- **`pane`:** either a saved pane's id or an inline pane.
+
+## Runtime (assets/scrim/scrim-panes.js)
+
+- `Scrim.types[type]` holds `render(node, el, ctx)` and an optional `tick(node, el, t)`.
+  `Scrim.renderPane(node)` builds the DOM tree.
+- `Scrim.stage(hero, doc, ctl)` mounts each cue in `.scrim-cues`. While the video plays,
+  it reads `ctl.time()` on each animation frame, shows and hides cues with their
+  enter/exit transitions, and drives each pane's keyframes in local time.
+- **Reduced motion and Save-Data:** cues whose window includes 0 s show still, with no
+  keyframes, enter animations or embeds.
+- **Without JavaScript:** only the server-rendered info pane shows.
+
+## Not in v1
+
+Studio editing (#82), the starter overlay library (#83), themes (#84), and stages
+for sources other than the hero.
