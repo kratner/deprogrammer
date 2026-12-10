@@ -163,7 +163,14 @@ class Scrim_Model {
 			return null;
 		}
 		$vid = self::fields( $t['types']['video']['fields'], $in['video'] ?? [] );
-		$out = [ 'scrim' => 1, 'video' => [ 'provider' => $vid['provider'] ?? 'youtube', 'id' => $vid['id'] ?? '' ] ] + self::fields( $t['stage'] ?? [], $in ) + [ 'cues' => [] ];
+		$out = [ 'scrim' => 1, 'video' => [ 'provider' => $vid['provider'] ?? 'youtube', 'id' => $vid['id'] ?? '' ] ] + self::fields( $t['stage'] ?? [], $in );
+		if ( isset( $in['info'] ) && is_array( $in['info'] ) ) {
+			$info = self::fields( $t['info'] ?? [], $in['info'] );
+			if ( $info ) {
+				$out['info'] = $info;
+			}
+		}
+		$out['cues'] = [];
 		$count = 0;
 		foreach ( array_slice( (array) ( $in['cues'] ?? [] ), 0, 50 ) as $c ) {
 			if ( ! is_array( $c ) ) {
@@ -339,19 +346,27 @@ class Scrim_Model {
 	}
 
 	public static function video_meta( $id ) {
-		$ck  = 'scrim_vm2_' . $id; // v2 adds the channel
+		$ck  = 'scrim_vm3_' . $id; // v3 adds the length and a longer summary
 		$hit = get_transient( $ck );
 		if ( is_array( $hit ) ) {
 			return $hit;
 		}
-		$out = [ 'title' => '', 'description' => '', 'channel' => '', 'channel_id' => '' ];
+		$out = [ 'title' => '', 'description' => '', 'summary' => '', 'channel' => '', 'channel_id' => '', 'duration' => 0 ];
 		$key = (string) apply_filters( 'scrim_youtube_api_key', '' );
 		if ( '' !== $key ) {
-			$r  = wp_remote_get( add_query_arg( [ 'part' => 'snippet', 'id' => $id, 'key' => $key ], 'https://www.googleapis.com/youtube/v3/videos' ), [ 'timeout' => 8 ] );
-			$sn = json_decode( (string) wp_remote_retrieve_body( $r ), true )['items'][0]['snippet'] ?? null;
+			$r  = wp_remote_get( add_query_arg( [ 'part' => 'snippet,contentDetails', 'id' => $id, 'key' => $key ], 'https://www.googleapis.com/youtube/v3/videos' ), [ 'timeout' => 8 ] );
+			$it = json_decode( (string) wp_remote_retrieve_body( $r ), true )['items'][0] ?? null;
+			$sn = $it['snippet'] ?? null;
 			if ( $sn ) {
 				$desc = trim( preg_replace( '/\s+/', ' ', (string) ( $sn['description'] ?? '' ) ) );
-				$out  = [ 'title' => (string) ( $sn['title'] ?? '' ), 'description' => wp_html_excerpt( $desc, 220, '…' ), 'channel' => (string) ( $sn['channelTitle'] ?? '' ), 'channel_id' => (string) ( $sn['channelId'] ?? '' ) ];
+				$out  = [
+					'title'       => (string) ( $sn['title'] ?? '' ),
+					'description' => wp_html_excerpt( $desc, 220, '…' ),
+					'summary'     => wp_html_excerpt( trim( (string) ( $sn['description'] ?? '' ) ), 1200, '…' ),
+					'channel'     => (string) ( $sn['channelTitle'] ?? '' ),
+					'channel_id'  => (string) ( $sn['channelId'] ?? '' ),
+					'duration'    => self::iso_seconds( (string) ( $it['contentDetails']['duration'] ?? '' ) ),
+				];
 			}
 		}
 		if ( '' === $out['title'] ) {
@@ -360,8 +375,20 @@ class Scrim_Model {
 			$out['title'] = (string) ( $j['title'] ?? '' );
 			$out['channel'] = (string) ( $j['author_name'] ?? '' );
 		}
-		$out = array_map( 'sanitize_text_field', $out );
+		$dur     = (int) $out['duration'];
+		$summary = sanitize_textarea_field( $out['summary'] );
+		$out     = array_map( 'sanitize_text_field', $out );
+		$out['duration'] = $dur;
+		$out['summary']  = $summary;
 		set_transient( $ck, $out, DAY_IN_SECONDS );
 		return $out;
+	}
+
+	/** "PT1H2M3S" to seconds. */
+	private static function iso_seconds( $iso ) {
+		if ( ! preg_match( '/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/', $iso, $m ) ) {
+			return 0;
+		}
+		return ( (int) ( $m[1] ?? 0 ) ) * 86400 + ( (int) ( $m[2] ?? 0 ) ) * 3600 + ( (int) ( $m[3] ?? 0 ) ) * 60 + (int) ( $m[4] ?? 0 );
 	}
 }

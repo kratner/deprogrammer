@@ -53,6 +53,8 @@
 		return ytReady;
 	}
 
+	Scrim.loadYouTube = loadYouTube; /* Studio's video preview uses it too */
+
 	Scrim.providers.youtube = {
 		/* Background-style player: muted, no controls, loops. */
 		create: function (mount, id, opts) {
