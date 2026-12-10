@@ -640,6 +640,20 @@ final class CN_Admin {
 			<tr><th scope="row">Support link</th><td><input type="url" class="regular-text" name="<?php echo esc_attr( $o ); ?>[support_url]" value="<?php echo esc_attr( $s['support_url'] ); ?>" placeholder="https://ko-fi.com/…"><p class="description">Where "Support" links go (top bar, account menu, footer). Leave empty to hide them.</p></td></tr>
 			<tr><th scope="row">Google client ID</th><td><input type="text" class="regular-text" name="<?php echo esc_attr( $o ); ?>[google_client_id]" value="<?php echo esc_attr( $s['google_client_id'] ); ?>" placeholder="<?php echo esc_attr( CN_Members::google_client_id() ? 'Using Site Kit\'s: ' . CN_Members::google_client_id() : '…apps.googleusercontent.com' ); ?>"><p class="description">Leave empty to reuse Site Kit's Sign in with Google client. Its authorized JavaScript origins must include this site's address.</p></td></tr>
 			<tr><th scope="row">Featured hero</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[hero]" value="1" <?php checked( $s['hero'], 1 ); ?>> Show the first highlight as a full-screen background video at the top of the page</label><p class="description">Muted and looping, with a glass info panel and sound/pause buttons. Off: the first highlight shows as the large card in Highlighted, as before.</p></td></tr>
+			<tr><th scope="row">Hero captions</th><td>
+				<select name="<?php echo esc_attr( $o ); ?>[hero_captions]">
+					<option value="on" <?php selected( $s['hero_captions'], 'on' ); ?>>Always on (recommended)</option>
+					<option value="viewer" <?php selected( $s['hero_captions'], 'viewer' ); ?>>Follow the video's YouTube setting</option>
+					<option value="off" <?php selected( $s['hero_captions'], 'off' ); ?>>Off</option>
+				</select>
+				<p class="description">The background video plays muted, so captions are how most visitors follow it. While captions show, the video is framed so they're never cropped. Visitors can always switch captions with the CC button; their choice wins and is remembered.</p>
+				<p style="margin-top:10px"><label>Panels over captions
+				<select name="<?php echo esc_attr( $o ); ?>[hero_cc_guard]">
+					<option value="move" <?php selected( $s['hero_cc_guard'], 'move' ); ?>>Move panels clear of the captions (recommended)</option>
+					<option value="allow" <?php selected( $s['hero_cc_guard'], 'allow' ); ?>>Leave panels where they are, even over captions</option>
+				</select></label></p>
+				<p class="description"><?php if ( 'allow' === $s['hero_cc_guard'] && 'off' !== $s['hero_captions'] ) : ?><strong style="color:#b32d2e">Warning:</strong> panels can hide captions, which some visitors depend on. <?php endif; ?>When you're signed in, the page marks any panel that covers captions.</p>
+			</td></tr>
 			<tr><th scope="row">Field guide</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[field_guide]" value="1" <?php checked( $s['field_guide'], 1 ); ?>> Show "Know the hooks before you watch" (4 rotating Articles posts from this site) near the bottom of the page</label></td></tr>
 			<tr><th scope="row">Shorts</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[exclude_shorts]" value="1" <?php checked( $s['exclude_shorts'], 1 ); ?>> Leave YouTube Shorts out of the stream</label></td></tr>
 		</table>

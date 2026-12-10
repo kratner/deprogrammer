@@ -6,8 +6,14 @@
    - Provider adapters (Scrim.providers): video is always an embed, never hosted. Every
      adapter returns the same controller, so stages and cues work the same for any
      service: play(), pause(), mute(), unmute(), isMuted(), time(), duration(), state(), on(ev, fn)
-     with events 'ready', 'playing', 'paused', 'ended', 'error'. YouTube is the only
-     adapter so far; Vimeo etc. plug in beside it.
+     with events 'ready', 'playing', 'paused', 'ended', 'error', plus captions(on) and
+     captionsShowing(). YouTube is the only adapter so far; Vimeo etc. plug in beside it.
+   - Captions (Scrim.captions): the hero keeps captions readable. While they show, the
+     video is framed so the caption area is never cropped, and anything marked
+     data-scrim-guard (panes, controls) moves clear of it unless the creator chose
+     data-cc-guard="allow". Visitors switch captions with the CC button; their choice is
+     remembered. zone() and covered() are the hooks Scrim Studio uses to warn while
+     placing panes (#82).
    - Hero ([data-scrim-hero]): a full-bleed, muted, looping background video with a
      poster until it plays, sound + pause controls, and a stage ([data-scrim-stage]) for
      panes. It stays a still poster for reduced-motion and Save-Data visitors until they
@@ -51,7 +57,7 @@
 		/* Background-style player: muted, no controls, loops. */
 		create: function (mount, id, opts) {
 			opts = opts || {};
-			var em = emitter(), player = null, ready = false, muted = true, wantPlay = !!opts.autoplay;
+			var em = emitter(), player = null, ready = false, muted = true, wantPlay = !!opts.autoplay, wantCC = opts.captions;
 			var ctl = {
 				on: em.on,
 				play: function () { wantPlay = true; if (ready) player.playVideo(); },
@@ -59,6 +65,20 @@
 				mute: function () { muted = true; if (ready) player.mute(); },
 				unmute: function () { muted = false; if (ready) { player.unMute(); player.setVolume(100); } },
 				isMuted: function () { return muted; },
+				/* Captions: YouTube draws them inside its frame, so all we control is on/off. */
+				captions: function (on) {
+					wantCC = on;
+					if (!ready) return;
+					try {
+						if (on) { player.loadModule('captions'); player.setOption('captions', 'track', { languageCode: opts.lang || 'en' }); }
+						else { player.unloadModule('captions'); }
+					} catch (e) { /* the video may have no captions */ }
+				},
+				captionsShowing: function () {
+					/* After unloadModule YouTube still reports the old track, so trust our own off. */
+					if (!ready || wantCC === false) return false;
+					try { var t = player.getOption('captions', 'track'); return !!(t && t.languageCode); } catch (e) { return false; }
+				},
 				time: function () { return ready ? player.getCurrentTime() || 0 : 0; },
 				duration: function () { return ready ? player.getDuration() || 0 : 0; },
 				/* 'loading' | 'playing' | 'paused' | 'ended' | 'buffering' | 'cued' | 'unstarted' */
@@ -75,7 +95,8 @@
 					videoId: id,
 					playerVars: {
 						autoplay: wantPlay ? 1 : 0, mute: 1, controls: 0, disablekb: 1, fs: 0, rel: 0,
-						playsinline: 1, iv_load_policy: 3, cc_load_policy: 0, modestbranding: 1,
+						playsinline: 1, iv_load_policy: 3, cc_load_policy: opts.captions === true ? 1 : 0,
+						cc_lang_pref: opts.lang || 'en', modestbranding: 1,
 						origin: window.location.origin
 					},
 					events: {
@@ -86,11 +107,16 @@
 							f.setAttribute('aria-hidden', 'true');
 							f.title = opts.title || 'Background video';
 							player.mute();
+							if (wantCC === false) ctl.captions(false);
 							if (wantPlay) player.playVideo();
 							em.emit('ready');
 						},
 						onStateChange: function (e) {
-							if (e.data === YT.PlayerState.PLAYING) em.emit('playing');
+							if (e.data === YT.PlayerState.PLAYING) {
+								/* The captions module loads with playback, so an "off" has to be re-applied. */
+								if (wantCC === false) { try { player.unloadModule('captions'); } catch (x) { /* none */ } }
+								em.emit('playing');
+							}
 							else if (e.data === YT.PlayerState.PAUSED) em.emit('paused');
 							else if (e.data === YT.PlayerState.ENDED) {
 								em.emit('ended');
@@ -105,6 +131,65 @@
 		}
 	};
 
+	/* ---------- Captions: where they are and what covers them ---------- */
+	/* Measured on YouTube's player (2026-12-10, 448 to 1680px wide): the caption window is
+	   centered, 21-87% across for a full line and 87-98% down for two lines, growing upwards
+	   with more lines; type is ~4.4% of the player's height. The zone below leaves room for
+	   a third line and wider text. */
+	var CC_ZONE = { left: 0.13, right: 0.87, top: 0.76, bottom: 1 };
+	function rectOf(el) { var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }
+	function clip(a, b) {
+		var r = { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) };
+		return r.right > r.left && r.bottom > r.top ? r : null;
+	}
+	Scrim.captions = {
+		/* The caption area of a hero in viewport pixels, or null when captions are off. */
+		zone: function (hero) {
+			if (!hero.classList.contains('is-cc')) return null;
+			var f = hero.querySelector('[data-scrim-player] iframe'), frame = hero.querySelector('.scrim-hero-frame') || hero;
+			if (!f) return null;
+			var v = rectOf(f), w = v.right - v.left, h = v.bottom - v.top;
+			return clip({ left: v.left + w * CC_ZONE.left, right: v.left + w * CC_ZONE.right, top: v.top + h * CC_ZONE.top, bottom: v.top + h * CC_ZONE.bottom }, rectOf(frame));
+		},
+		/* Elements (or a rect, for Studio's drag preview) that overlap the caption area. */
+		covered: function (hero, rect) {
+			var z = Scrim.captions.zone(hero);
+			if (!z) return rect ? false : [];
+			if (rect) return !!clip(z, rect);
+			return Array.prototype.filter.call(hero.querySelectorAll('[data-scrim-guard]'), function (el) { return !!clip(z, rectOf(el)); });
+		}
+	};
+
+	/* Move guarded elements up, clear of the caption zone (data-cc-guard="move"), or leave
+	   them and flag the overlap for editors ("allow"). */
+	function guard(hero) {
+		var z = Scrim.captions.zone(hero), allow = hero.getAttribute('data-cc-guard') === 'allow';
+		var editor = hero.hasAttribute('data-scrim-editor'), top = hero.getBoundingClientRect().top;
+		Array.prototype.forEach.call(hero.querySelectorAll('[data-scrim-guard]'), function (el) {
+			var r = rectOf(el), cur = parseFloat(el.getAttribute('data-lift') || 0);
+			var base = { left: r.left, right: r.right, top: r.top + cur, bottom: r.bottom + cur };
+			var hit = z && clip(z, base), lift = 0;
+			if (hit && !allow) {
+				var need = base.bottom - z.top + 12, room = Math.max(0, base.top - top - 12);
+				lift = Math.min(need, room);
+				hit = need > room; /* no room above: still covering */
+			}
+			el.setAttribute('data-lift', Math.round(lift));
+			el.style.setProperty('--scrim-lift', Math.round(lift) + 'px');
+			if (hit) el.setAttribute('data-cc-covered', ''); else el.removeAttribute('data-cc-covered');
+			if (editor && el.classList.contains('scrim-pane')) {
+				var tag = el.querySelector('.scrim-cc-warn');
+				if (hit && !tag) {
+					tag = document.createElement('span');
+					tag.className = 'scrim-cc-warn';
+					tag.textContent = 'Covers captions (only you see this)';
+					el.appendChild(tag);
+					if (window.console) console.warn('Scrim: a panel covers the hero captions', el);
+				} else if (!hit && tag) { tag.remove(); }
+			}
+		});
+	}
+
 	/* ---------- Hero ---------- */
 	function track(name, params) {
 		try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) { /* never break the page */ }
@@ -117,6 +202,11 @@
 		var mount = hero.querySelector('[data-scrim-player]');
 		var soundBtn = hero.querySelector('[data-scrim-sound]');
 		var pauseBtn = hero.querySelector('[data-scrim-pause]');
+		var ccBtn = hero.querySelector('[data-scrim-cc]');
+		/* Captions: the creator's setting, unless this visitor chose with the CC button. */
+		var ccMode = hero.getAttribute('data-captions') || 'on', ccPref = null;
+		try { ccPref = window.localStorage.getItem('scrim-cc'); } catch (e) { /* private mode */ }
+		var ccWant = ccPref === '1' ? true : ccPref === '0' ? false : ccMode === 'on' ? true : ccMode === 'off' ? false : null;
 		if (!provider || !id || !mount) return;
 
 		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -131,12 +221,24 @@
 
 		function ensure() {
 			if (ctl) return ctl;
-			ctl = provider.create(mount, id, { autoplay: false, loop: true, title: hero.getAttribute('data-title') });
-			ctl.on('playing', function () { hero.classList.add('is-playing'); hero.classList.remove('is-still'); sync(); });
+			ctl = provider.create(mount, id, { autoplay: false, loop: true, title: hero.getAttribute('data-title'), captions: ccWant, lang: hero.getAttribute('data-lang') || 'en' });
+			ctl.on('ready', watchCC);
+			ctl.on('playing', function () { hero.classList.add('is-playing'); hero.classList.remove('is-still'); sync(); setTimeout(ccCheck, 600); });
 			ctl.on('paused', function () { sync(); });
 			ctl.on('error', function () { hero.classList.add('is-failed'); hero.classList.remove('is-playing'); sync(); });
 			return ctl;
 		}
+		/* YouTube doesn't announce caption changes, so check now and then while playing. */
+		var ccTimer = null;
+		function ccCheck() {
+			var on = !!(ctl && hero.classList.contains('is-playing') && ctl.captionsShowing && ctl.captionsShowing());
+			if (on !== hero.classList.contains('is-cc')) {
+				hero.classList.toggle('is-cc', on);
+				requestAnimationFrame(function () { guard(hero); });
+			}
+			if (ccBtn) ccBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+		}
+		function watchCC() { if (!ccTimer) ccTimer = setInterval(ccCheck, 1500); ccCheck(); }
 		function shouldPlay() { return !userPaused && visible && !yielded && !document.hidden; }
 		function apply() {
 			if (shouldPlay()) ensure().play();
@@ -167,6 +269,17 @@
 			else { c.mute(); track('hero_sound_off', info); }
 			apply();
 		});
+
+		if (ccBtn) ccBtn.addEventListener('click', function () {
+			var c = ensure(), on = ccBtn.getAttribute('aria-pressed') !== 'true';
+			ccWant = on;
+			try { window.localStorage.setItem('scrim-cc', on ? '1' : '0'); } catch (e) { /* private mode */ }
+			c.captions(on);
+			ccBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+			track(on ? 'hero_captions_on' : 'hero_captions_off', info);
+			setTimeout(ccCheck, 700);
+		});
+		if ('ResizeObserver' in window) new ResizeObserver(function () { guard(hero); }).observe(hero);
 
 		if ('IntersectionObserver' in window) {
 			new IntersectionObserver(function (es) {
