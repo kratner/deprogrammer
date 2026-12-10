@@ -15,8 +15,9 @@ defined( 'ABSPATH' ) || exit;
 
 $cn_h_img   = 'https://i.ytimg.com/vi/' . $cn_hero['id'];
 $cn_h_watch = CN_Highlights::watch_url( $cn_hero['id'] );
+$cn_h_lang  = strtolower( substr( (string) get_locale(), 0, 2 ) ) ?: 'en';
 ?>
-<section class="scrim-hero" id="cn-hero" data-scrim-hero data-provider="youtube" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" aria-labelledby="cn-hero-h">
+<section class="scrim-hero" id="cn-hero" data-scrim-hero data-provider="youtube" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" data-captions="<?php echo esc_attr( CN_Settings::get( 'hero_captions' ) ); ?>" data-cc-guard="<?php echo esc_attr( CN_Settings::get( 'hero_cc_guard' ) ); ?>" data-lang="<?php echo esc_attr( $cn_h_lang ); ?>"<?php echo current_user_can( 'manage_options' ) ? ' data-scrim-editor' : ''; ?> aria-labelledby="cn-hero-h">
 	<div class="scrim-hero-media" aria-hidden="true">
 		<img class="scrim-hero-ambient" src="<?php echo esc_url( $cn_h_img . '/hqdefault.jpg' ); ?>" alt="" width="480" height="360" decoding="async">
 		<div class="scrim-hero-frame">
@@ -27,7 +28,7 @@ $cn_h_watch = CN_Highlights::watch_url( $cn_hero['id'] );
 	</div>
 
 	<div class="scrim-stage" data-scrim-stage>
-		<article class="scrim-pane scrim-pane--info" data-pane="info" data-cat="<?php echo esc_attr( $cn_hero['cat'] ); ?>">
+		<article class="scrim-pane scrim-pane--info" data-pane="info" data-scrim-guard data-cat="<?php echo esc_attr( $cn_hero['cat'] ); ?>">
 			<span class="scrim-pane-sheen" aria-hidden="true"></span>
 			<p class="scrim-pane-kicker"><?php
 				echo esc_html( __( 'Highlighted', 'channel-network' ) . ( '' !== $cn_hero['cat'] ? ' · ' . $cn_hero['cat_label'] : '' ) );
@@ -46,7 +47,10 @@ $cn_h_watch = CN_Highlights::watch_url( $cn_hero['id'] );
 		</article>
 	</div>
 
-	<div class="scrim-hero-controls">
+	<div class="scrim-hero-controls" data-scrim-guard>
+		<button type="button" class="scrim-ctl scrim-ctl-cc" data-scrim-cc aria-pressed="false" aria-label="<?php esc_attr_e( 'Captions', 'channel-network' ); ?>">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6"/></svg>
+		</button>
 		<button type="button" class="scrim-ctl" data-scrim-sound aria-pressed="false" data-label-on="<?php esc_attr_e( 'Turn sound on', 'channel-network' ); ?>" data-label-off="<?php esc_attr_e( 'Turn sound off', 'channel-network' ); ?>" aria-label="<?php esc_attr_e( 'Turn sound on', 'channel-network' ); ?>">
 			<svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6M17 9l6 6"/></svg>
 			<svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>

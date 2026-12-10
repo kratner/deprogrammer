@@ -24,6 +24,8 @@ final class CN_Settings {
 			'max_age_days'    => 7,      // older videos drop out of the stream
 			'exclude_shorts'  => 1,
 			'hero'            => 1,      // Scrim hero: first highlight as a full-screen background video (#80)
+			'hero_captions'   => 'on',   // Scrim captions: on (shown, framed to stay visible) / viewer (YouTube's default) / off
+			'hero_cc_guard'   => 'move', // panels covering captions: move (clear them) / allow (creator accepts the overlap)
 			'field_guide'     => 0,      // "Know the hooks before you watch" section; on hold (Keith, 2026-10-13)
 			'members_enabled' => 0,      // member sign-in (Google / email link), follows, saves
 			'support_url'      => '',    // Ko-fi (or other) support page; empty = no support links
@@ -75,6 +77,8 @@ final class CN_Settings {
 		$out['exclude_shorts']  = empty( $input['exclude_shorts'] ) ? 0 : 1;
 		$out['field_guide']     = empty( $input['field_guide'] ) ? 0 : 1;
 		$out['hero']            = empty( $input['hero'] ) ? 0 : 1;
+		$out['hero_captions']   = in_array( $input['hero_captions'] ?? '', [ 'on', 'viewer', 'off' ], true ) ? $input['hero_captions'] : $d['hero_captions'];
+		$out['hero_cc_guard']   = in_array( $input['hero_cc_guard'] ?? '', [ 'move', 'allow' ], true ) ? $input['hero_cc_guard'] : $d['hero_cc_guard'];
 		$out['members_enabled'] = empty( $input['members_enabled'] ) ? 0 : 1;
 		$sup = esc_url_raw( trim( (string) ( $input['support_url'] ?? '' ) ), [ 'https' ] );
 		$out['support_url'] = 0 === strpos( $sup, 'https://' ) ? $sup : '';

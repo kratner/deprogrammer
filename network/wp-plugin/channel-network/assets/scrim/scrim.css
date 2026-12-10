@@ -291,7 +291,39 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 .scrim-ctl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .scrim-ctl .on, .scrim-ctl[aria-pressed="true"] .off { display: none; }
 .scrim-ctl[aria-pressed="true"] .on { display: block; }
-.scrim-ctl[data-scrim-sound][aria-pressed="true"] { border-color: var(--scrim-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 0 18px -2px var(--scrim-glow); }
+.scrim-ctl[data-scrim-sound][aria-pressed="true"], .scrim-ctl[data-scrim-cc][aria-pressed="true"] { border-color: var(--scrim-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 0 18px -2px var(--scrim-glow); }
+.scrim-ctl-cc svg { width: 22px; height: 22px; }
+
+/* ---------- Captions (1.9.0) ----------
+   Keith 2026-12-10: "For accessibility purposes we should ensure caption visibility."
+   While YouTube is drawing captions (.is-cc, set by scrim.js), frame the video so the
+   caption area is never cropped: at most 30% of its width is cut, never its bottom; a
+   wide hero crops from the top, a tall one shows the whole video a little above center
+   on the ambient poster. Guarded elements (panes, controls) lift clear via --scrim-lift. */
+.scrim-hero.is-cc .scrim-hero-player iframe {
+	--cc-h: max(56.25cqw, min(100cqh, 73.125cqw));
+	width: max(100cqw, min(177.78cqh, 130cqw));
+	height: var(--cc-h);
+	top: min(calc(100cqh - var(--cc-h)), calc((100cqh - var(--cc-h)) * .4)); /* wide: crop from the top only; tall: a little above center */
+	transform: translateX(-50%);
+	-webkit-mask-image: linear-gradient(#000 97%, transparent);
+	mask-image: linear-gradient(#000 97%, transparent);
+}
+[data-scrim-guard] { margin-bottom: var(--scrim-lift, 0px); transition: margin-bottom .45s cubic-bezier(.2, .8, .2, 1); }
+.scrim-hero.is-cc .scrim-hero-next { display: none; }
+.scrim-cc-warn {
+	position: absolute;
+	left: 12px;
+	top: -14px;
+	padding: 3px 9px;
+	border-radius: 6px;
+	background: #b32d2e;
+	color: #fff;
+	font: 600 12px/1.4 system-ui, sans-serif;
+	letter-spacing: 0;
+	text-transform: none;
+	pointer-events: none;
+}
 
 /* "More below" cue */
 .scrim-hero-next {
