@@ -60,6 +60,12 @@ body.scrim-studio-page { background: #05070a; }
 }
 .sst select { padding-right: 26px !important; background-position: right 6px center; max-width: 100%; }
 .sst textarea { min-height: 0; line-height: 1.4 !important; font-size: 13px !important; }
+/* wp-admin turns select (and field) text dark blue on hover and focus; keep it readable */
+.sst select:hover, .sst select:focus, .sst select:active,
+.sst input:hover, .sst input:focus, .sst textarea:hover, .sst textarea:focus { color: var(--ink) !important; }
+.sst select:hover, .sst input:hover, .sst textarea:hover { border-color: var(--ink3); }
+.sst select:focus, .sst input:focus, .sst textarea:focus { border-color: var(--a); box-shadow: none; }
+.sst select option { color: var(--ink); background: var(--bg2); }
 .sst textarea.is-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
 .sst input[type="checkbox"] { accent-color: var(--a); width: 16px; height: 16px; margin: 0; }
 .sst input[type="range"] { accent-color: var(--a); }
