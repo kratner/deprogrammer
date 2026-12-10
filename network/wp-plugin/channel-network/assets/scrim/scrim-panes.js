@@ -1,0 +1,313 @@
+/* FILE: scrim-panes.js
+   PATH: network/wp-plugin/channel-network/assets/scrim/scrim-panes.js
+   Scrim panes and cues (kratner/planning #81). Renders pane documents (scrim/MODEL.md)
+   and plays a stage's cues on a hero, driven by the hero player's clock, so seeking,
+   pausing and looping keep overlays in sync. Loads after scrim.js, only on pages whose
+   hero video has a stage.
+
+   - Scrim.types[type] = { render(node, el, ctx), tick?(node, el, t) }: one per pane type
+     (text, image, shape, neon, video, html, group). New types register here and in
+     scrim/types.json.
+   - Scrim.renderPane(node, ctx) builds a pane's DOM (nested panes included).
+   - Scrim.stage(hero, doc) mounts and plays a stage. */
+(function () {
+	'use strict';
+
+	var Scrim = window.Scrim = window.Scrim || {};
+	var SVGNS = 'http://www.w3.org/2000/svg';
+	var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	var FONTS = {
+		sans: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
+		serif: '"Noto Serif", Georgia, serif',
+		mono: 'ui-monospace, Menlo, Consolas, monospace',
+		display: '"Arial Black", Inter, system-ui, sans-serif'
+	};
+
+	function el(tag, cls, parent) {
+		var e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (parent) parent.appendChild(e);
+		return e;
+	}
+	function svg(tag, attrs, parent) {
+		var e = document.createElementNS(SVGNS, tag);
+		Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+		if (parent) parent.appendChild(e);
+		return e;
+	}
+	function P(node) { return node.props || {}; }
+
+	/* ---------- Pane types ---------- */
+	Scrim.types = Scrim.types || {};
+
+	Scrim.types.text = {
+		render: function (node, box) {
+			var p = P(node), t = el('div', 'scrim-text', box);
+			t.textContent = p.text || '';
+			t.style.fontFamily = FONTS[p.font] || FONTS.sans;
+			t.style.fontSize = (p.size || 22) + 'cqh';
+			t.style.fontWeight = p.weight || '600';
+			t.style.color = p.color || '';
+			t.style.textAlign = p.align || 'left';
+			t.style.justifyContent = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[p.valign || 'middle'];
+		}
+	};
+
+	Scrim.types.image = {
+		render: function (node, box) {
+			var p = P(node);
+			if (!p.src) return;
+			var i = el('img', 'scrim-img', box);
+			i.src = p.src;
+			i.alt = p.alt || '';
+			i.decoding = 'async';
+			i.loading = 'lazy';
+			i.style.objectFit = p.fit || 'cover';
+			if (p.radius) i.style.borderRadius = p.radius + '%';
+		}
+	};
+
+	Scrim.types.shape = {
+		render: function (node, box) {
+			var p = P(node), sw = p.strokeWidth == null ? 2 : p.strokeWidth;
+			if (p.shape === 'rect' || p.shape === 'ellipse' || !p.shape) {
+				var d = el('div', 'scrim-shape', box);
+				d.style.background = p.fill || 'transparent';
+				d.style.border = sw ? sw + 'px solid ' + (p.stroke || 'transparent') : '0';
+				d.style.borderRadius = p.shape === 'ellipse' ? '50%' : (p.radius || 0) + '%';
+				return;
+			}
+			var s = svg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', class: 'scrim-svg', 'aria-hidden': 'true' }, box);
+			var common = { fill: p.shape === 'line' ? 'none' : (p.fill || 'none'), stroke: p.stroke || 'none', 'stroke-width': sw, 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+			if (p.shape === 'line') svg('line', Object.assign({ x1: 0, y1: 50, x2: 100, y2: 50 }, common), s);
+			else if (p.d) svg('path', Object.assign({ d: p.d }, common), s);
+		}
+	};
+
+	/* Animated SVG text: a blurred glow copy under a crisp core, fitted to the pane. */
+	Scrim.types.neon = {
+		render: function (node, box) {
+			var p = P(node), color = p.color || '#4db748', id = 'sn' + Math.random().toString(36).slice(2, 8);
+			var s = svg('svg', { class: 'scrim-svg scrim-neon scrim-neon--' + (p.effect || 'pulse'), role: 'img', 'aria-label': p.text || '' }, box);
+			var defs = svg('defs', {}, s);
+			var f = svg('filter', { id: id, x: '-20%', y: '-40%', width: '140%', height: '180%' }, defs);
+			svg('feGaussianBlur', { stdDeviation: '4', result: 'b' }, f);
+			var m = svg('feMerge', {}, f);
+			svg('feMergeNode', { in: 'b' }, m);
+			svg('feMergeNode', { in: 'b' }, m);
+			svg('feMergeNode', { in: 'SourceGraphic' }, m);
+			var attrs = { x: 0, y: 0, 'dominant-baseline': 'middle', 'font-family': FONTS[p.font] || FONTS.display, 'font-size': 60, 'font-weight': 800, 'letter-spacing': 2 };
+			var glow = svg('text', Object.assign({ fill: 'none', stroke: color, 'stroke-width': 3, filter: 'url(#' + id + ')', class: 'scrim-neon-glow' }, attrs), s);
+			var core = svg('text', Object.assign({ fill: '#fff', stroke: color, 'stroke-width': 1.2, class: 'scrim-neon-core' }, attrs), s);
+			glow.textContent = core.textContent = p.text || '';
+			s.style.setProperty('--neon', color);
+			/* Fit the viewBox to the text once it's in the document. */
+			node._fit = function () {
+				try { var b = core.getBBox(); if (b.width) s.setAttribute('viewBox', [b.x - 12, b.y - 14, b.width + 24, b.height + 28].join(' ')); } catch (e) { /* not laid out yet */ }
+			};
+		}
+	};
+
+	/* A video pane: a poster (or a muted mini embed) with its title and text. */
+	Scrim.types.video = {
+		render: function (node, box, ctx) {
+			var p = P(node);
+			if (!p.id) return;
+			var poster = el('img', 'scrim-img', box);
+			poster.src = 'https://i.ytimg.com/vi/' + p.id + '/hqdefault.jpg';
+			poster.alt = '';
+			poster.loading = 'lazy';
+			if (p.play === 'muted' && !ctx.still) {
+				var mount = el('div', 'scrim-mini', box);
+				node._show = function () {
+					if (!node._ctl && Scrim.providers && Scrim.providers.youtube) {
+						node._ctl = Scrim.providers.youtube.create(mount, p.id, { autoplay: true, loop: true, captions: false, title: p.title || 'Video' });
+						node._ctl.on('playing', function () { box.classList.add('is-playing'); });
+					} else if (node._ctl) node._ctl.play();
+				};
+				node._hide = function () { if (node._ctl) node._ctl.pause(); };
+			}
+			if (p.showText !== false && (p.title || p.description)) {
+				var t = el('div', 'scrim-video-text', box);
+				if (p.title) el('div', 'scrim-video-title', t).textContent = p.title;
+				if (p.description) el('div', 'scrim-video-desc', t).textContent = p.description;
+			}
+			var a = el('a', 'scrim-video-link', box);
+			a.href = 'https://www.youtube.com/watch?v=' + p.id;
+			a.target = '_blank';
+			a.rel = 'noopener';
+			a.setAttribute('data-video', p.id); /* the page's own player opens it, like other cards */
+			a.setAttribute('data-title', p.title || '');
+			a.setAttribute('aria-label', 'Watch: ' + (p.title || 'video'));
+		}
+	};
+
+	/* HTML5 animation: sandboxed (scripts, no same-origin), so it can't touch the page. */
+	Scrim.types.html = {
+		render: function (node, box) {
+			var f = el('iframe', 'scrim-html', box);
+			f.setAttribute('sandbox', 'allow-scripts');
+			f.setAttribute('title', node.name || 'Animation');
+			f.setAttribute('loading', 'lazy');
+			f.srcdoc = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}</style>' + (P(node).html || '');
+		}
+	};
+
+	Scrim.types.group = {
+		render: function (node, box, ctx) {
+			(node.children || []).forEach(function (c) {
+				if (!c.pane) return;
+				var slot = el('div', 'scrim-slot', box);
+				slot.style.left = c.x + '%';
+				slot.style.top = c.y + '%';
+				slot.style.width = c.w + '%';
+				slot.style.height = c.h + '%';
+				slot.appendChild(Scrim.renderPane(c.pane, ctx, true));
+			});
+		}
+	};
+
+	/* ---------- Rendering ---------- */
+	Scrim.renderPane = function (node, ctx, nested) {
+		ctx = ctx || {};
+		var box = el('div', 'scrim-node scrim-node--' + node.type + (node.glass ? ' scrim-glass' : ''));
+		if (!nested) box.style.aspectRatio = String(node.aspect || 1.6);
+		if (node.ref) box.setAttribute('data-pane-ref', node.ref);
+		if (node.glass) el('span', 'scrim-glass-sheen', box);
+		var type = Scrim.types[node.type];
+		if (type) type.render(node, box, ctx);
+		node._el = box;
+		(ctx.nodes = ctx.nodes || []).push(node);
+		return box;
+	};
+
+	/* Keyframe value of one property at pane-local time t. */
+	var EASE = {
+		linear: function (k) { return k; },
+		in: function (k) { return k * k; },
+		out: function (k) { return 1 - (1 - k) * (1 - k); },
+		inout: function (k) { return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+	};
+	function valueAt(keys, t) {
+		var v = keys[0].from;
+		for (var i = 0; i < keys.length; i++) {
+			var k = keys[i];
+			if (t < k.t) break;
+			if (t >= k.t + k.d) { v = k.to; continue; }
+			var q = k.d ? (t - k.t) / k.d : 1;
+			v = k.from + (k.to - k.from) * (EASE[k.ease] || EASE.inout)(q);
+		}
+		return v;
+	}
+	function animate(node, local) {
+		if (!node.anim || !node.anim.length || !node._el) return;
+		var by = node._by;
+		if (!by) {
+			by = node._by = {};
+			node.anim.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (k) { (by[k.prop] = by[k.prop] || []).push(k); });
+		}
+		var s = node._el.style, v = function (p, d) { return by[p] ? valueAt(by[p], local) : d; };
+		if (by.opacity) s.opacity = v('opacity', 1);
+		if (by.x || by.y) s.translate = v('x', 0) + '% ' + v('y', 0) + '%';
+		if (by.scale) s.scale = String(v('scale', 1));
+		if (by.rotate) s.rotate = v('rotate', 0) + 'deg';
+		if (by.blur) s.filter = 'blur(' + v('blur', 0) + 'px)';
+	}
+
+	/* ---------- Stage: cues on the hero's clock ---------- */
+	Scrim.stage = function (hero, doc) {
+		var stage = hero.querySelector('[data-scrim-stage]');
+		if (!stage || !doc || !doc.cues) return null;
+		var layer = el('div', 'scrim-cues', stage);
+		var still = reduce || hero.classList.contains('is-still');
+		var heroGuard = hero.getAttribute('data-cc-guard') || 'move';
+		var cues = doc.cues.map(function (c) {
+			var ctx = { still: still, nodes: [] };
+			var wrap = el('div', 'scrim-cue scrim-cue--' + (c.anchor || 'tl'), layer);
+			wrap.style.left = (c.x || 0) + '%';
+			wrap.style.top = (c.y || 0) + '%';
+			wrap.style.width = (c.w || 30) + '%';
+			wrap.style.setProperty('--scrim-cue-w2', Math.min(100, (c.w || 30) * 2.4) + '%');
+			if (c.small === 'hide') wrap.setAttribute('data-small', 'hide');
+			wrap.setAttribute('data-scrim-guard', '');
+			var g = c.ccGuard && c.ccGuard !== 'inherit' ? c.ccGuard : heroGuard;
+			wrap.setAttribute('data-cc-guard', g);
+			wrap.hidden = true;
+			var fx = el('div', 'scrim-cue-fx scrim-enter--' + (c.enter || 'flip') + ' scrim-exit--' + (c.exit || 'fade'), wrap);
+			fx.appendChild(Scrim.renderPane(c.pane, ctx));
+			return { c: c, wrap: wrap, fx: fx, nodes: ctx.nodes, on: false, timer: null };
+		});
+
+		/* Narrow stages (phones): cues stack at the top in cue order; any that would run into
+		   the captions or the info pane are left out until there's room. */
+		var info = hero.querySelector('.scrim-pane--info');
+		function fit() {
+			var stacked = layer.clientWidth < 560;
+			layer.classList.toggle('is-stacked', stacked);
+			cues.forEach(function (q) { q.wrap.classList.remove('is-squeezed'); });
+			if (!stacked) return;
+			var z = Scrim.captions && Scrim.captions.zone(hero), limit = hero.getBoundingClientRect().bottom;
+			if (z) limit = Math.min(limit, z.top);
+			if (info) limit = Math.min(limit, info.getBoundingClientRect().top);
+			cues.forEach(function (q) {
+				if (q.wrap.hidden) return;
+				if (q.wrap.getBoundingClientRect().bottom > limit - 8) q.wrap.classList.add('is-squeezed');
+			});
+		}
+		if ('ResizeObserver' in window) new ResizeObserver(fit).observe(layer);
+
+		function show(q) {
+			clearTimeout(q.timer);
+			q.on = true;
+			q.wrap.hidden = false;
+			q.fx.classList.remove('is-out');
+			q.fx.classList.add('is-in');
+			q.nodes.forEach(function (n) { if (n._fit) n._fit(); if (n._show) n._show(); });
+			requestAnimationFrame(function () { fit(); if (Scrim.guard) Scrim.guard(hero); });
+		}
+		function hide(q) {
+			q.on = false;
+			q.fx.classList.remove('is-in');
+			q.fx.classList.add('is-out');
+			q.nodes.forEach(function (n) { if (n._hide) n._hide(); });
+			q.timer = setTimeout(function () { if (!q.on) { q.wrap.hidden = true; fit(); } }, still ? 0 : 450);
+		}
+		function frame(t) {
+			cues.forEach(function (q) {
+				var c = q.c, end = c.dur > 0 ? c.at + c.dur : Infinity;
+				var active = t >= (c.at || 0) && t < end;
+				if (active && !q.on) show(q);
+				else if (!active && q.on) hide(q);
+				if (!active || still) return;
+				q.nodes.forEach(function (n) {
+					var local = t - (c.at || 0), len = n.length || 0;
+					if (len > 0) local = c.play === 'once' || n.loop === false ? Math.min(local, len) : local % len;
+					animate(n, local);
+				});
+			});
+		}
+
+		var entry = { hero: hero, cues: cues, frame: frame, fit: fit };
+		(Scrim.stages = Scrim.stages || []).push(entry);
+
+		if (still) { frame(0); return entry; }
+		var h = Scrim.heroes && Scrim.heroes.filter(function (x) { return x.el === hero; })[0];
+		var last = -1;
+		(function loop() {
+			var ctl = h && h.player(), t = ctl && hero.classList.contains('is-playing') ? ctl.time() : (last < 0 ? 0 : last);
+			if (t !== last) { frame(t); last = t; }
+			requestAnimationFrame(loop);
+		})();
+		return entry;
+	};
+
+	function boot() {
+		Array.prototype.forEach.call(document.querySelectorAll('[data-scrim-hero]'), function (hero) {
+			var s = hero.querySelector('script[data-scrim-stage-doc]');
+			if (!s) return;
+			try { Scrim.stage(hero, JSON.parse(s.textContent)); } catch (e) { if (window.console) console.warn('Scrim: bad stage document', e); }
+		});
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+	else boot();
+})();

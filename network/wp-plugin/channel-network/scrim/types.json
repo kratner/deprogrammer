@@ -1,0 +1,91 @@
+{
+  "_comment": "Scrim pane types (kratner/planning #81). One source for the server's validator (class-scrim-model.php) and, later, Scrim Studio's fields (#82). Field kinds: text, longtext, number (min/max), color, url, enum (options), bool, video, html.",
+  "common": {
+    "name":   { "kind": "text", "default": "" },
+    "aspect": { "kind": "number", "min": 0.1, "max": 10, "default": 1.6, "label": "Width ÷ height" },
+    "glass":  { "kind": "bool", "default": false, "label": "Glass frame (clear flatscreen look)" },
+    "length": { "kind": "number", "min": 0.1, "max": 3600, "default": 4, "label": "Timeline length (s)" },
+    "loop":   { "kind": "bool", "default": true, "label": "Loop the timeline" }
+  },
+  "types": {
+    "text": {
+      "label": "Text",
+      "fields": {
+        "text":   { "kind": "longtext", "default": "Text" },
+        "font":   { "kind": "enum", "options": ["sans", "serif", "mono", "display"], "default": "sans" },
+        "size":   { "kind": "number", "min": 1, "max": 100, "default": 22, "label": "Size (% of pane height)" },
+        "weight": { "kind": "enum", "options": ["400", "600", "800"], "default": "600" },
+        "color":  { "kind": "color", "default": "#f2f5f3" },
+        "align":  { "kind": "enum", "options": ["left", "center", "right"], "default": "left" },
+        "valign": { "kind": "enum", "options": ["top", "middle", "bottom"], "default": "middle" }
+      }
+    },
+    "image": {
+      "label": "Image",
+      "fields": {
+        "src": { "kind": "url", "default": "" },
+        "alt": { "kind": "text", "default": "" },
+        "fit": { "kind": "enum", "options": ["cover", "contain"], "default": "cover" },
+        "radius": { "kind": "number", "min": 0, "max": 50, "default": 0, "label": "Corner radius (%)" }
+      }
+    },
+    "shape": {
+      "label": "Shape",
+      "fields": {
+        "shape":       { "kind": "enum", "options": ["rect", "ellipse", "line", "path"], "default": "rect" },
+        "d":           { "kind": "text", "default": "", "label": "Path data (0-100 box), for path" },
+        "fill":        { "kind": "color", "default": "rgba(255,255,255,0.08)" },
+        "stroke":      { "kind": "color", "default": "#4db748" },
+        "strokeWidth": { "kind": "number", "min": 0, "max": 20, "default": 2, "label": "Stroke (px)" },
+        "radius":      { "kind": "number", "min": 0, "max": 50, "default": 0, "label": "Corner radius, rect (%)" }
+      }
+    },
+    "neon": {
+      "label": "Neon text (animated SVG)",
+      "fields": {
+        "text":   { "kind": "text", "default": "LIVE" },
+        "color":  { "kind": "color", "default": "#4db748" },
+        "effect": { "kind": "enum", "options": ["pulse", "flicker", "steady"], "default": "pulse" },
+        "font":   { "kind": "enum", "options": ["display", "sans", "mono"], "default": "display" }
+      }
+    },
+    "video": {
+      "label": "Video",
+      "fields": {
+        "provider":    { "kind": "enum", "options": ["youtube"], "default": "youtube" },
+        "id":          { "kind": "video", "default": "" },
+        "title":       { "kind": "text", "default": "", "label": "Title (empty = the video's title)" },
+        "description": { "kind": "longtext", "default": "", "label": "Text (empty = the video's description)" },
+        "showText":    { "kind": "bool", "default": true },
+        "play":        { "kind": "enum", "options": ["poster", "muted"], "default": "poster", "label": "Poster, or a muted playing embed" }
+      }
+    },
+    "html": {
+      "label": "HTML5 animation",
+      "fields": {
+        "html": { "kind": "html", "default": "", "label": "HTML (runs sandboxed; needs the unfiltered_html capability)" }
+      }
+    },
+    "group": {
+      "label": "Compound pane",
+      "fields": {}
+    }
+  },
+  "cue": {
+    "at":      { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Starts at (s)" },
+    "dur":     { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Shows for (s, 0 = to the end)" },
+    "x":       { "kind": "number", "min": 0, "max": 100, "default": 0, "label": "Left (% of stage)" },
+    "y":       { "kind": "number", "min": 0, "max": 100, "default": 0, "label": "Top (% of stage)" },
+    "w":       { "kind": "number", "min": 1, "max": 100, "default": 30, "label": "Width (% of stage)" },
+    "anchor":  { "kind": "enum", "options": ["tl", "tr", "bl", "br", "c"], "default": "tl" },
+    "enter":   { "kind": "enum", "options": ["fade", "flip", "slide", "none"], "default": "flip" },
+    "exit":    { "kind": "enum", "options": ["fade", "flip", "slide", "none"], "default": "fade" },
+    "play":    { "kind": "enum", "options": ["loop", "once"], "default": "loop", "label": "Pane timeline" },
+    "ccGuard": { "kind": "enum", "options": ["inherit", "move", "allow"], "default": "inherit", "label": "Over captions" },
+    "small":   { "kind": "enum", "options": ["stack", "hide"], "default": "stack", "label": "On phones: stack at the top, or hide" }
+  },
+  "anim": {
+    "props":  ["opacity", "x", "y", "scale", "rotate", "blur"],
+    "eases":  ["linear", "in", "out", "inout"]
+  }
+}

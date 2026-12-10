@@ -163,12 +163,13 @@
 	/* Move guarded elements up, clear of the caption zone (data-cc-guard="move"), or leave
 	   them and flag the overlap for editors ("allow"). */
 	function guard(hero) {
-		var z = Scrim.captions.zone(hero), allow = hero.getAttribute('data-cc-guard') === 'allow';
+		var z = Scrim.captions.zone(hero), heroAllow = hero.getAttribute('data-cc-guard') === 'allow';
 		var editor = hero.hasAttribute('data-scrim-editor'), top = hero.getBoundingClientRect().top;
 		Array.prototype.forEach.call(hero.querySelectorAll('[data-scrim-guard]'), function (el) {
 			var r = rectOf(el), cur = parseFloat(el.getAttribute('data-lift') || 0);
 			var base = { left: r.left, right: r.right, top: r.top + cur, bottom: r.bottom + cur };
-			var hit = z && clip(z, base), lift = 0;
+			var allow = el.hasAttribute('data-cc-guard') ? el.getAttribute('data-cc-guard') === 'allow' : heroAllow;
+			var hit = !el.hidden && z && clip(z, base), lift = 0;
 			if (hit && !allow) {
 				var need = base.bottom - z.top + 12, room = Math.max(0, base.top - top - 12);
 				lift = Math.min(need, room);
@@ -177,7 +178,7 @@
 			el.setAttribute('data-lift', Math.round(lift));
 			el.style.setProperty('--scrim-lift', Math.round(lift) + 'px');
 			if (hit) el.setAttribute('data-cc-covered', ''); else el.removeAttribute('data-cc-covered');
-			if (editor && el.classList.contains('scrim-pane')) {
+			if (editor && (el.classList.contains('scrim-pane') || el.classList.contains('scrim-cue'))) {
 				var tag = el.querySelector('.scrim-cc-warn');
 				if (hit && !tag) {
 					tag = document.createElement('span');
@@ -189,6 +190,8 @@
 			}
 		});
 	}
+
+	Scrim.guard = guard;
 
 	/* ---------- Hero ---------- */
 	function track(name, params) {

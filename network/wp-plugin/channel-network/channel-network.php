@@ -5,7 +5,7 @@
  *
  * Plugin Name:       Channel Network
  * Description:       The "Deprogramming" page: a curated network of YouTube news & politics channels with their latest videos, hand-picked highlights, plus visitor channel and member highlight suggestions.
- * Version:           1.9.0
+ * Version:           1.10.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Keith Ratner
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CN_VERSION', '1.9.0' );
+define( 'CN_VERSION', '1.10.0' );
 define( 'CN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CN_URL', plugin_dir_url( __FILE__ ) );
 
@@ -34,6 +34,14 @@ require_once CN_DIR . 'includes/class-cn-page.php';
 require_once CN_DIR . 'includes/class-cn-history.php';
 require_once CN_DIR . 'includes/class-cn-members.php';
 require_once CN_DIR . 'includes/class-cn-admin.php';
+require_once CN_DIR . 'scrim/class-scrim-model.php'; // Scrim overlay model (#81); self-contained for #85
+
+Scrim_Model::init();
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once CN_DIR . 'scrim/class-scrim-cli.php';
+}
+add_filter( 'scrim_youtube_api_key', static fn() => CN_Settings::api_key() );
+add_filter( 'scrim_admin_parent', static fn() => CN_Admin::SLUG );
 
 register_activation_hook( __FILE__, [ 'CN_Plugin', 'activate' ] );
 register_deactivation_hook( __FILE__, [ 'CN_Plugin', 'deactivate' ] );

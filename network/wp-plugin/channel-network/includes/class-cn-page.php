@@ -78,6 +78,10 @@ final class CN_Page {
 		if ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) {
 			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
 			wp_enqueue_script( 'scrim', CN_URL . 'assets/scrim/scrim.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+			if ( self::hero_stage() ) {
+				wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'scrim' ], CN_VERSION );
+				wp_enqueue_script( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.js', [ 'scrim' ], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+			}
 		}
 		wp_localize_script(
 			'channel-network',
@@ -128,6 +132,20 @@ final class CN_Page {
 	}
 
 	/** Channel avatar: the real YouTube avatar when known, else a coloured monogram. */
+	/** The Scrim stage (cues, refs inlined) for the hero video, or null. Memoized per request. */
+	public static function hero_stage() {
+		static $memo = false;
+		if ( false === $memo ) {
+			$cur  = CN_Highlights::current();
+			$doc  = $cur ? Scrim_Model::stage_for( 'youtube', $cur[0]['id'] ) : null;
+			$memo = $doc ? Scrim_Model::prepare_stage( $doc ) : null;
+			if ( $memo && ! $memo['cues'] ) {
+				$memo = null;
+			}
+		}
+		return $memo;
+	}
+
 	public static function avatar_html( array $channel, $size = 32, $class = 'cn-avatar', $eager = false ) {
 		$url = CN_Feeds::avatar( $channel['channelId'] );
 		if ( $url ) {

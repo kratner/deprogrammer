@@ -46,6 +46,9 @@ $cn_h_lang  = strtolower( substr( (string) get_locale(), 0, 2 ) ) ?: 'en';
 			</div>
 		</article>
 	</div>
+	<?php $cn_h_stage = CN_Page::hero_stage(); if ( $cn_h_stage ) : ?>
+		<script type="application/json" data-scrim-stage-doc><?php echo wp_json_encode( $cn_h_stage, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput -- JSON with < and & escaped. ?></script>
+	<?php endif; ?>
 
 	<div class="scrim-hero-controls" data-scrim-guard>
 		<button type="button" class="scrim-ctl scrim-ctl-cc" data-scrim-cc aria-pressed="false" aria-label="<?php esc_attr_e( 'Captions', 'channel-network' ); ?>">
