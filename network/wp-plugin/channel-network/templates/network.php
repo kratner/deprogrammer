@@ -135,9 +135,11 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 	</nav>
 </header>
 
-<?php if ( $cn_hero ) {
-	include CN_DIR . 'templates/hero.php';
-} ?>
+<?php if ( $cn_hero ) : ?>
+<div class="cn-layout cn-layout--hero">
+	<?php include CN_DIR . 'templates/hero.php'; ?>
+<div class="cn-flow">
+<?php endif; ?>
 
 <div class="cn-wrap cn-intro-band">
 	<?php if ( '' !== $cn_intro ) : ?>
@@ -281,10 +283,12 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 		<?php if ( $cn_hl_more ) :
 			/* translators: %d: number of earlier highlights */
 			$cn_hl_label = sprintf( _n( 'See all highlights (%d more)', 'See all highlights (%d more)', count( $cn_hl_more ), 'channel-network' ), count( $cn_hl_more ) );
+			// When the hero took the only current highlight, the section would be empty: open the archive.
+			$cn_hl_open  = $cn_hero && count( $cn_hl ) < 2;
 			?>
 			<div class="cn-hl-all">
-				<p class="cn-hl-all-row"><button type="button" class="cn-btn cn-hl-all-btn" aria-expanded="false" aria-controls="cn-hl-archive" data-label="<?php echo esc_attr( $cn_hl_label ); ?>" data-label-open="<?php esc_attr_e( 'Hide earlier highlights', 'channel-network' ); ?>"><?php echo esc_html( $cn_hl_label ); ?></button></p>
-				<div class="cn-hl-archive" id="cn-hl-archive" hidden>
+				<p class="cn-hl-all-row"><button type="button" class="cn-btn cn-hl-all-btn" aria-expanded="<?php echo $cn_hl_open ? 'true' : 'false'; ?>" aria-controls="cn-hl-archive" data-label="<?php echo esc_attr( $cn_hl_label ); ?>" data-label-open="<?php esc_attr_e( 'Hide earlier highlights', 'channel-network' ); ?>"><?php echo esc_html( $cn_hl_open ? __( 'Hide earlier highlights', 'channel-network' ) : $cn_hl_label ); ?></button></p>
+				<div class="cn-hl-archive" id="cn-hl-archive"<?php echo $cn_hl_open ? '' : ' hidden'; ?>>
 					<h3 class="cn-hl-archive-h"><?php esc_html_e( 'Earlier highlights', 'channel-network' ); ?></h3>
 					<ol class="cn-grid cn-hl-grid cn-hl-archive-grid">
 						<?php foreach ( $cn_hl_more as $cn_i => $h ) :
@@ -548,6 +552,10 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 		</div>
 	</section>
 </main>
+<?php if ( $cn_hero ) : ?>
+</div><!-- .cn-flow -->
+</div><!-- .cn-layout -->
+<?php endif; ?>
 
 <?php if ( CN_Page::support_url() ) : ?>
 <aside class="cn-wrap" aria-label="<?php esc_attr_e( 'Support the project', 'channel-network' ); ?>">

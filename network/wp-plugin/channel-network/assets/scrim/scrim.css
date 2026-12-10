@@ -4,7 +4,16 @@
    prototype flatscreens hovering in front of the video: frosted glass, a lit top edge,
    faint scanlines, HUD corner ticks and an accent edge glow. The hero is always dark
    (it sits on video), whatever the page theme. Theme tokens (#84) will replace the
-   --scrim-* defaults below; today they read the Deprogrammer greens from network.css. */
+   --scrim-* defaults below; today they read the Deprogrammer greens from network.css.
+
+   Widths (Keith, 2026-12-10: "a more graceful way of handling wider dimensions"):
+   - up to ~1280px: full-bleed video, pane and controls at the page gutters;
+   - wider: the video stays full-bleed but stops growing past a 2.1:1 frame; beyond that a
+     blurred copy of the poster fills the sides and the video fades into it. Pane and
+     controls line up with the page column (.cn-wrap, 1280px), like the header above;
+   - ultrawide (>= 2400px and >= 2:1, e.g. 3440x1440, 5120x1440): two columns. The hero
+     is pinned on the left at full height, 2/3 of the screen but no wider than 2.1:1 at
+     that height; the page's sections scroll in the right-hand column. */
 
 .scrim-hero {
 	--scrim-accent: #4db748;
@@ -14,6 +23,11 @@
 	--scrim-glass: rgb(255 255 255 / 8%);
 	--scrim-glass-edge: rgb(255 255 255 / 22%);
 	--scrim-glow: rgb(77 183 72 / 35%);
+	/* Same gutter and 1280px column as .cn-wrap (network.css). Resolved where used, so
+	   100cqw is the hero's own width. */
+	--scrim-gutter: clamp(16px, 3.5vw, 40px);
+	--scrim-inset: max(var(--scrim-gutter), calc((100cqw - 1280px) / 2 + var(--scrim-gutter)));
+	--scrim-max-aspect: 2.1;
 	position: relative;
 	isolation: isolate;
 	overflow: hidden;
@@ -23,12 +37,39 @@
 	max-height: 1400px;
 	background: #05070a;
 	color: var(--scrim-ink);
-	container-type: size;
+	container: scrim / size;
 }
 body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px); }
 
-/* ---------- Media: poster, then the video, cover-fitted ---------- */
+/* ---------- Media: ambient fill, then the frame (poster, then the video, cover-fitted) ---------- */
 .scrim-hero-media { position: absolute; inset: 0; z-index: 0; }
+.scrim-hero-ambient {
+	position: absolute;
+	inset: -60px;
+	width: calc(100% + 120px);
+	height: calc(100% + 120px);
+	object-fit: cover;
+	filter: blur(48px) saturate(140%) brightness(.45);
+	transform: scale(1.1);
+}
+/* The video's frame: full width until the hero gets wider than --scrim-max-aspect, then
+   centered at that aspect (the ambient fill shows at the sides). */
+.scrim-hero-frame {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: min(100cqw, calc(100cqh * var(--scrim-max-aspect)));
+	transform: translateX(-50%);
+	container: scrim-frame / size;
+	overflow: hidden;
+}
+@container scrim (min-aspect-ratio: 21 / 10) {
+	.scrim-hero-frame {
+		-webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+		mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+	}
+}
 .scrim-hero-poster,
 .scrim-hero-player {
 	position: absolute;
@@ -41,7 +82,7 @@ body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px
 .scrim-hero.is-playing .scrim-hero-player { opacity: 1; }
 .scrim-hero.is-playing .scrim-hero-poster { opacity: 0; }
 .scrim-hero.is-failed .scrim-hero-player { display: none; }
-/* 16:9 iframe covering any box; scaled a touch so YouTube's edge chrome stays off-screen */
+/* 16:9 iframe covering the frame; scaled a touch so YouTube's edge chrome stays off-screen */
 .scrim-hero-player iframe {
 	position: absolute;
 	left: 50%;
@@ -68,7 +109,7 @@ body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px
 	inset: 0;
 	z-index: 2;
 	pointer-events: none;
-	padding: clamp(18px, 4cqw, 64px);
+	padding: clamp(18px, 4cqw, 64px) var(--scrim-inset);
 	display: flex;
 	align-items: flex-end;
 	justify-content: flex-start;
@@ -211,8 +252,8 @@ body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px
 .scrim-hero-controls {
 	position: absolute;
 	z-index: 3;
-	right: clamp(14px, 3cqw, 40px);
-	bottom: clamp(14px, 3cqw, 40px);
+	right: var(--scrim-inset);
+	bottom: clamp(18px, 4cqw, 64px);
 	display: flex;
 	gap: 10px;
 }
@@ -277,12 +318,39 @@ body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px
 			linear-gradient(0deg, rgb(3 5 8 / 82%) 0%, rgb(3 5 8 / 30%) 55%, rgb(3 5 8 / 0%) 75%),
 			linear-gradient(180deg, rgb(3 5 8 / 35%) 0%, rgb(3 5 8 / 0%) 18%);
 	}
-	.scrim-stage { padding: 14px 14px 76px; }
+	.scrim-stage { padding: 14px 16px 76px; }
+	.scrim-hero-frame { width: 100%; -webkit-mask-image: none; mask-image: none; }
 	.scrim-pane { width: 100%; transform: none; animation: scrim-enter-flat .7s ease-out both; padding: 18px 18px 18px; }
 	.scrim-pane-title { font-size: 22px !important; }
-	.scrim-hero-controls { right: 14px; bottom: 16px; }
-	.scrim-hero-next { left: 14px; margin-left: 0; bottom: 16px; }
+	.scrim-hero-controls { right: 16px; bottom: 16px; }
+	.scrim-hero-next { left: 16px; margin-left: 0; bottom: 16px; }
 }
+/* ---------- Ultrawide: hero pinned left, the page in the right-hand column ---------- */
+@media (min-width: 2400px) and (min-aspect-ratio: 2 / 1) {
+	.cn-layout--hero {
+		/* 2/3 of the screen, but never wider than the same 2.1:1 limit the frame uses */
+		--scrim-col: min(66.667vw, calc((100svh - var(--cn-top-h, 106px)) * 2.1));
+		display: grid;
+		grid-template-columns: var(--scrim-col) minmax(0, 1fr);
+		align-items: start;
+	}
+	.cn-layout--hero .scrim-hero {
+		position: sticky;
+		top: var(--cn-top-h, 106px);
+		height: calc(100svh - var(--cn-top-h, 106px));
+		max-height: none;
+		--scrim-inset: var(--scrim-gutter);
+	}
+	body.admin-bar .cn-layout--hero .scrim-hero { top: calc(var(--cn-top-h, 106px) + 32px); height: calc(100svh - var(--cn-top-h, 106px) - 32px); }
+	.cn-layout--hero .scrim-hero-next { display: none; }
+	.cn-layout--hero .scrim-pane { width: min(620px, 40cqw); }
+	/* The page column uses its full width; the header spans both columns. */
+	.cn-layout--hero .cn-flow { padding-top: clamp(24px, 1.6vw, 48px); }
+	.cn-layout--hero .cn-flow .cn-wrap { max-width: none; padding: 0 clamp(24px, 1.6vw, 56px); }
+	body.cn:has(.cn-layout--hero) .cn-top .cn-wrap,
+	body.cn:has(.cn-layout--hero) .cn-footer .cn-wrap { max-width: none; }
+}
+
 @keyframes scrim-enter-flat { from { opacity: 0; transform: translateY(16px); } }
 @media (max-width: 759px) and (prefers-reduced-motion: reduce) { .scrim-pane { animation: none; } }
 /* Short landscape phones: keep the pane from swallowing the video */
