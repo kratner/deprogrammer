@@ -1,0 +1,166 @@
+<?php
+/**
+ * FILE: class-cn-abilities.php
+ * PATH: network/wp-plugin/channel-network/includes/class-cn-abilities.php
+ *
+ * Channel Network operations as WordPress abilities, beside Scrim's
+ * (scrim/class-scrim-abilities.php). Keith, 2026-12-10: "Let's mcp and cli enable the
+ * platform wherever possible." Reached through REST (wp-abilities/v1), WP-CLI
+ * (wp scrim ability run channel-network/...) and MCP (network/mcp/scrim-mcp.mjs).
+ *
+ * Privacy: suggestion results leave out email addresses, and settings never return the
+ * YouTube API key (only whether one is set).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class CN_Abilities {
+
+	/** Settings an ability may change. Keys only; credentials stay in wp-admin. */
+	const SETTABLE = [ 'hero', 'hero_captions', 'hero_cc_guard', 'per_channel', 'max_age_days', 'habit_strength', 'exclude_shorts', 'refresh_minutes', 'field_guide', 'source' ];
+
+	public static function init() {
+		add_action( 'wp_abilities_api_categories_init', static function () {
+			wp_register_ability_category( 'channel-network', [
+				'label'       => 'Channel Network',
+				'description' => 'The Deprogramming network page: channel lineup, feeds, highlights, suggestions and settings.',
+			] );
+		} );
+		add_action( 'wp_abilities_api_init', [ __CLASS__, 'register' ] );
+	}
+
+	public static function register() {
+		$a   = [ 'Scrim_Abilities', 'add' ];
+		$req = [ 'Scrim_Abilities', 'req' ];
+		$ro  = [ 'readonly' => true, 'idempotent' => true ];
+		$cat = 'channel-network';
+		$vid = [ 'type' => 'string', 'description' => 'YouTube video link or id.' ];
+
+		$a( 'channel-network/status', 'Network status', 'Lineup size, feed source, last refresh, failing feeds, videos in the stream, next refresh, suggestion counts, plugin version.',
+			static function () {
+				$cache = CN_Feeds::cache();
+				$next  = wp_next_scheduled( CN_Plugin::CRON_HOOK );
+				return [
+					'version'       => CN_VERSION,
+					'channels'      => count( CN_Lineup::channels() ),
+					'source'        => CN_Settings::effective_source(),
+					'refreshed_at'  => $cache['refreshed_at'] ? gmdate( 'c', (int) $cache['refreshed_at'] ) : null,
+					'failing'       => array_values( array_map( static fn( $c ) => $c['name'] ?? '', array_filter( $cache['channels'], static fn( $c ) => ! $c['ok'] ) ) ),
+					'stream_videos' => count( CN_Feeds::stream() ),
+					'next_refresh'  => $next ? gmdate( 'c', $next ) : null,
+					'suggestions'   => CN_Suggestions::counts(),
+					'page'          => get_permalink( (int) ( get_posts( [ 'post_type' => 'page', 'meta_key' => CN_Page::META, 'meta_value' => '1', 'numberposts' => 1, 'fields' => 'ids' ] )[0] ?? 0 ) ) ?: null, // phpcs:ignore WordPress.DB.SlowDBQuery
+				];
+			}, null, $ro, $cat );
+
+		$a( 'channel-network/refresh-feeds', 'Refresh feeds', 'Fetches every channel in the lineup now (normally on a schedule). Returns OK/failing counts and errors.',
+			static function () {
+				delete_transient( CN_Feeds::LOCK );
+				return CN_Feeds::refresh_all();
+			}, null, [ 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/list-highlights', 'List highlights', 'Highlighted videos in the curator\'s order (the first current one is the hero): position, id, title, channel, note, added, current.',
+			static fn() => array_map( static fn( $h, $i ) => [
+				'pos'     => $i + 1,
+				'id'      => $h['id'],
+				'title'   => $h['title'],
+				'channel' => CN_Highlights::card( $h, $i )['channel_name'],
+				'note'    => $h['note'] ?? '',
+				'added'   => gmdate( 'c', (int) ( $h['added'] ?? 0 ) ),
+				'current' => CN_Highlights::is_current( $h ),
+			], CN_Highlights::all(), array_keys( CN_Highlights::all() ) ), null, $ro, $cat );
+
+		$a( 'channel-network/add-highlight', 'Highlight a video', 'Adds a YouTube video to Highlighted (top = it becomes the hero video). Title defaults to the video\'s own.',
+			static function ( $in ) {
+				$id = CN_Highlights::video_id( (string) $in['video'] );
+				if ( '' === $id ) {
+					return new WP_Error( 'cn_video', 'Give a YouTube video link or id.' );
+				}
+				return CN_Highlights::add( $id, [ 'title' => $in['title'] ?? '', 'note' => $in['note'] ?? '', 'position' => ( $in['position'] ?? 'top' ) ] );
+			}, $req( [ 'video' => $vid, 'title' => [ 'type' => 'string' ], 'note' => [ 'type' => 'string' ], 'position' => [ 'type' => 'string', 'enum' => [ 'top', 'bottom' ], 'default' => 'top' ] ], [ 'video' ] ), [], $cat );
+
+		$a( 'channel-network/remove-highlight', 'Remove a highlight', 'Takes a video out of Highlighted.',
+			static function ( $in ) {
+				$id = CN_Highlights::video_id( (string) $in['video'] );
+				return [ 'removed' => '' !== $id && CN_Highlights::remove( $id ) ];
+			}, $req( [ 'video' => $vid ], [ 'video' ] ), [ 'destructive' => true, 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/move-highlight', 'Move a highlight', 'Moves a highlighted video up or down one place.',
+			static function ( $in ) {
+				$id = CN_Highlights::video_id( (string) $in['video'] );
+				return [ 'moved' => '' !== $id && CN_Highlights::move( $id, 'up' === $in['direction'] ? -1 : 1 ) ];
+			}, $req( [ 'video' => $vid, 'direction' => [ 'type' => 'string', 'enum' => [ 'up', 'down' ] ] ], [ 'video', 'direction' ] ), [], $cat );
+
+		$a( 'channel-network/list-suggestions', 'List suggestions', 'Channel (kind "channel") or highlight (kind "highlight") suggestions from visitors, by status. Email addresses are left out.',
+			static function ( $in = null ) {
+				$kind = ( $in['kind'] ?? 'channel' ) === 'highlight' ? CN_Highlights::KIND : null;
+				$rows = null === $kind ? CN_Suggestions::query( sanitize_key( $in['status'] ?? 'new' ), 500 ) : CN_Suggestions::query( sanitize_key( $in['status'] ?? 'new' ), 500, $kind );
+				return array_map( static fn( $r ) => [
+					'id'       => (int) $r->id,
+					'created'  => $r->created_at,
+					'input'    => $r->channel_input,
+					'title'    => $r->title ?? '',
+					'times'    => (int) $r->times,
+					'category' => $r->category ?? '',
+					'reason'   => $r->reason,
+					'status'   => $r->status,
+					'akismet'  => $r->akismet,
+				], $rows );
+			}, $req( [ 'status' => [ 'type' => 'string', 'enum' => CN_Suggestions::STATUSES, 'default' => 'new' ], 'kind' => [ 'type' => 'string', 'enum' => [ 'channel', 'highlight' ], 'default' => 'channel' ] ], [] ), $ro, $cat );
+
+		$a( 'channel-network/set-suggestion-status', 'Set suggestion status', 'Marks suggestions (by id) with a status, optionally with a note.',
+			static fn( $in ) => [ 'updated' => CN_Suggestions::set_status( array_map( 'intval', $in['ids'] ), $in['status'], $in['note'] ?? '' ) ],
+			$req( [ 'ids' => [ 'type' => 'array', 'items' => [ 'type' => 'integer' ], 'minItems' => 1 ], 'status' => [ 'type' => 'string', 'enum' => CN_Suggestions::STATUSES ], 'note' => [ 'type' => 'string' ] ], [ 'ids', 'status' ] ), [ 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/list-lineup', 'List the lineup', 'Every channel on the page (name, channelId, url, category); "added" marks ones added in wp-admin rather than in the repo\'s lineup file.',
+			static function () {
+				$added = array_column( CN_Lineup_Admin::all(), 'channelId' );
+				return array_map( static fn( $c ) => [ 'name' => $c['name'] ?? '', 'channelId' => $c['channelId'] ?? '', 'url' => $c['url'] ?? '', 'category' => $c['category'] ?? '', 'added' => in_array( $c['channelId'] ?? '', $added, true ) ], CN_Lineup::channels() );
+			}, null, $ro, $cat );
+
+		$a( 'channel-network/add-channel', 'Add a channel', 'Adds a YouTube channel (URL, @handle or channel id) to the lineup in a category.',
+			static fn( $in ) => CN_Lineup_Admin::add( (string) $in['channel'], (string) ( $in['category'] ?? '' ) ),
+			$req( [ 'channel' => [ 'type' => 'string' ], 'category' => [ 'type' => 'string' ] ], [ 'channel' ] ), [], $cat );
+
+		$a( 'channel-network/remove-channel', 'Remove an added channel', 'Removes a channel that was added in wp-admin (channels in the repo\'s lineup file are changed there).',
+			static fn( $in ) => [ 'removed' => (bool) CN_Lineup_Admin::remove( (string) $in['channel'] ) ],
+			$req( [ 'channel' => [ 'type' => 'string', 'description' => 'Channel id (UC…).' ] ], [ 'channel' ] ), [ 'destructive' => true, 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/get-settings', 'Get settings', 'The network settings. The YouTube API key is never returned: api_key_set says whether one is configured.',
+			static function () {
+				$s = CN_Settings::all();
+				$s['api_key_set'] = '' !== CN_Settings::api_key();
+				unset( $s['api_key'] );
+				return $s;
+			}, null, $ro, $cat );
+
+		$a( 'channel-network/update-settings', 'Update settings', 'Changes some settings: ' . implode( ', ', self::SETTABLE ) . '. Values are validated as in wp-admin; returns the settings after the change.',
+			static function ( $in ) {
+				$cur = CN_Settings::all();
+				$cur['api_key'] = ''; // '' = keep the saved key
+				foreach ( self::SETTABLE as $k ) {
+					if ( array_key_exists( $k, $in ) ) {
+						$cur[ $k ] = $in[ $k ];
+					}
+				}
+				update_option( CN_Settings::OPTION, CN_Settings::sanitize( $cur ) );
+				$s = CN_Settings::all();
+				$s['api_key_set'] = '' !== CN_Settings::api_key();
+				unset( $s['api_key'] );
+				return $s;
+			},
+			[ 'type' => 'object', 'properties' => [
+				'hero'            => [ 'type' => 'integer', 'enum' => [ 0, 1 ] ],
+				'hero_captions'   => [ 'type' => 'string', 'enum' => [ 'on', 'viewer', 'off' ] ],
+				'hero_cc_guard'   => [ 'type' => 'string', 'enum' => [ 'move', 'allow' ] ],
+				'per_channel'     => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 15 ],
+				'max_age_days'    => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 60 ],
+				'habit_strength'  => [ 'type' => 'integer', 'minimum' => 0, 'maximum' => 30 ],
+				'exclude_shorts'  => [ 'type' => 'integer', 'enum' => [ 0, 1 ] ],
+				'refresh_minutes' => [ 'type' => 'integer', 'minimum' => 15, 'maximum' => 1440 ],
+				'field_guide'     => [ 'type' => 'integer', 'enum' => [ 0, 1 ] ],
+				'source'          => [ 'type' => 'string', 'enum' => [ 'auto', 'rss', 'api' ] ],
+			], 'additionalProperties' => false, 'minProperties' => 1 ],
+			[ 'idempotent' => true ], $cat );
+	}
+}
