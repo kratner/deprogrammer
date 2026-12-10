@@ -163,7 +163,7 @@ class Scrim_Model {
 			return null;
 		}
 		$vid = self::fields( $t['types']['video']['fields'], $in['video'] ?? [] );
-		$out = [ 'scrim' => 1, 'video' => [ 'provider' => $vid['provider'] ?? 'youtube', 'id' => $vid['id'] ?? '' ], 'cues' => [] ];
+		$out = [ 'scrim' => 1, 'video' => [ 'provider' => $vid['provider'] ?? 'youtube', 'id' => $vid['id'] ?? '' ] ] + self::fields( $t['stage'] ?? [], $in ) + [ 'cues' => [] ];
 		$count = 0;
 		foreach ( array_slice( (array) ( $in['cues'] ?? [] ), 0, 50 ) as $c ) {
 			if ( ! is_array( $c ) ) {
@@ -253,6 +253,11 @@ class Scrim_Model {
 
 	/** The published stage for a video, or null. */
 	public static function stage_for( $provider, $id ) {
+		static $memo = [];
+		$key = $provider . ':' . $id;
+		if ( array_key_exists( $key, $memo ) ) {
+			return $memo[ $key ];
+		}
 		$q = get_posts( [
 			'post_type'      => self::STAGE,
 			'post_status'    => 'publish',
@@ -261,7 +266,7 @@ class Scrim_Model {
 			'meta_value'     => $provider . ':' . $id, // phpcs:ignore WordPress.DB.SlowDBQuery
 			'orderby'        => 'modified',
 		] );
-		return $q ? self::doc( $q[0] ) : null;
+		return $memo[ $key ] = $q ? self::doc( $q[0] ) : null;
 	}
 
 	/** Inline saved panes ("ref" children and numeric cue panes); cycles and missing panes are cut. */
@@ -334,25 +339,26 @@ class Scrim_Model {
 	}
 
 	public static function video_meta( $id ) {
-		$ck  = 'scrim_vm_' . $id;
+		$ck  = 'scrim_vm2_' . $id; // v2 adds the channel
 		$hit = get_transient( $ck );
 		if ( is_array( $hit ) ) {
 			return $hit;
 		}
-		$out = [ 'title' => '', 'description' => '' ];
+		$out = [ 'title' => '', 'description' => '', 'channel' => '', 'channel_id' => '' ];
 		$key = (string) apply_filters( 'scrim_youtube_api_key', '' );
 		if ( '' !== $key ) {
 			$r  = wp_remote_get( add_query_arg( [ 'part' => 'snippet', 'id' => $id, 'key' => $key ], 'https://www.googleapis.com/youtube/v3/videos' ), [ 'timeout' => 8 ] );
 			$sn = json_decode( (string) wp_remote_retrieve_body( $r ), true )['items'][0]['snippet'] ?? null;
 			if ( $sn ) {
 				$desc = trim( preg_replace( '/\s+/', ' ', (string) ( $sn['description'] ?? '' ) ) );
-				$out  = [ 'title' => (string) ( $sn['title'] ?? '' ), 'description' => wp_html_excerpt( $desc, 220, '…' ) ];
+				$out  = [ 'title' => (string) ( $sn['title'] ?? '' ), 'description' => wp_html_excerpt( $desc, 220, '…' ), 'channel' => (string) ( $sn['channelTitle'] ?? '' ), 'channel_id' => (string) ( $sn['channelId'] ?? '' ) ];
 			}
 		}
 		if ( '' === $out['title'] ) {
 			$r = wp_remote_get( add_query_arg( [ 'url' => rawurlencode( 'https://www.youtube.com/watch?v=' . $id ), 'format' => 'json' ], 'https://www.youtube.com/oembed' ), [ 'timeout' => 8 ] );
 			$j = json_decode( (string) wp_remote_retrieve_body( $r ), true );
 			$out['title'] = (string) ( $j['title'] ?? '' );
+			$out['channel'] = (string) ( $j['author_name'] ?? '' );
 		}
 		$out = array_map( 'sanitize_text_field', $out );
 		set_transient( $ck, $out, DAY_IN_SECONDS );

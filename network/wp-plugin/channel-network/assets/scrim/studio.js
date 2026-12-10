@@ -1,0 +1,1155 @@
+/* FILE: studio.js
+   PATH: network/wp-plugin/channel-network/assets/scrim/studio.js
+   Scrim Studio (kratner/planning #82), the overlay editor in wp-admin.
+   - Library: stages and panes; open, duplicate, delete; drag a pane onto a stage.
+   - Pane Designer: fields from scrim/types.json, compound panes (inline or saved panes),
+     drag and resize children, keyframes on the pane's own timeline.
+   - Stage: the real hero for the stage's video in an iframe at a chosen screen size;
+     drag and resize cues, a timeline track per cue, caption warnings with fixes.
+   Reads come from the boot data; writes go through the scrim/* abilities over REST, so
+   they are validated exactly as WP-CLI and MCP writes are. Modern browsers only (admin). */
+(function () {
+	'use strict';
+
+	const B = window.SCRIM_STUDIO;
+	const root = document.getElementById('scrim-studio');
+	if (!B || !root || !window.Scrim) return;
+	const Scrim = window.Scrim;
+	const T = B.types;
+
+	/* ================= helpers ================= */
+	function h(tag, props, ...kids) {
+		const m = /^([a-z0-9]+)((?:[.#][\w-]+)*)$/i.exec(tag);
+		const e = document.createElement(m ? m[1] : tag);
+		if (m && m[2]) m[2].replace(/([.#])([\w-]+)/g, (_, k, v) => { if (k === '.') e.classList.add(v); else e.id = v; });
+		for (const [k, v] of Object.entries(props || {})) {
+			if (v == null || v === false) continue;
+			if (k === 'text') e.textContent = v;
+			else if (k === 'html') e.innerHTML = v;
+			else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+			else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+			else if (k === 'value') e.value = v;
+			else if (k === 'checked') e.checked = !!v;
+			else e.setAttribute(k, v === true ? '' : v);
+		}
+		for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+		return e;
+	}
+	const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
+	const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+	const r1 = (v) => Math.round(v * 10) / 10;
+	const r2 = (v) => Math.round(v * 100) / 100;
+	const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+	const human = (k) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()).replace(/\bcc\b/i, 'CC');
+	const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+	const typing = (e) => e && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (e && e.target && e.target.isContentEditable);
+	function parseVideo(s) {
+		s = String(s || '').trim();
+		const m = /(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{6,20})/.exec(s);
+		if (m) return m[1];
+		return /^[A-Za-z0-9_-]{6,20}$/.test(s) ? s : '';
+	}
+	const thumb = (id, q) => 'https://i.ytimg.com/vi/' + id + '/' + (q || 'mqdefault') + '.jpg';
+
+	let toastTimer;
+	function toast(msg, kind) {
+		let t = document.querySelector('.sst-toast');
+		if (!t) { t = h('div.sst-toast', { role: 'status', 'aria-live': 'polite' }); document.body.append(t); }
+		t.className = 'sst-toast is-on' + (kind ? ' is-' + kind : '');
+		t.textContent = msg;
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => t.classList.remove('is-on'), kind === 'err' ? 7000 : 2600);
+	}
+
+	/* ================= REST ================= */
+	function url(path, query) {
+		let u = B.rest + path.replace(/^\//, '');
+		if (query) u += (u.includes('?') ? '&' : '?') + query;
+		return u;
+	}
+	function qs(prefix, v) {
+		if (v == null) return [];
+		if (typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => qs(prefix + '[' + k + ']', x));
+		return [encodeURIComponent(prefix) + '=' + encodeURIComponent(typeof v === 'boolean' ? (v ? '1' : '0') : v)];
+	}
+	async function req(path, opts) {
+		opts = opts || {};
+		const init = { method: opts.method || 'GET', headers: { 'X-WP-Nonce': B.nonce }, credentials: 'same-origin' };
+		if (opts.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
+		const r = await fetch(url(path, opts.query), init);
+		let j = null;
+		try { j = await r.json(); } catch (e) { /* empty */ }
+		if (!r.ok) throw new Error((j && (j.message || j.code)) || 'HTTP ' + r.status);
+		return j;
+	}
+	function ability(name, input) {
+		const method = B.abilities[name] || 'POST';
+		const path = 'wp-abilities/v1/abilities/' + name + '/run';
+		if (method === 'POST') return req(path, { method, body: { input: input || {} } });
+		return req(path, { method, query: input ? qs('input', input).join('&') : '' });
+	}
+	const metaCache = new Map();
+	const metaReady = new Map(); /* video id -> { title, description } once fetched */
+	function videoMeta(id) {
+		if (!metaCache.has(id)) metaCache.set(id, req('scrim/v1/studio/video', { query: 'id=' + encodeURIComponent(id) }).catch(() => ({ id, title: '' })));
+		return metaCache.get(id);
+	}
+
+	/* ================= store ================= */
+	const store = {
+		panes: new Map(B.panes.map((p) => [p.id, p])),
+		stages: new Map(B.stages.map((p) => [p.id, p]))
+	};
+	const paneTitle = (id) => { const p = store.panes.get(id); return p ? p.title || 'Pane ' + id : 'Missing pane ' + id; };
+	const typeLabel = (t) => (T.types[t] && T.types[t].label) || t;
+
+	/* Pane documents with saved panes inlined, keeping the tree 1:1 with the source so
+	   Studio can map selections to DOM: missing panes and cycles become placeholders. */
+	function placeholder(text) {
+		return { scrim: 1, type: 'text', glass: true, aspect: 3, props: { text, size: 26, color: '#ffb4b4', align: 'center' } };
+	}
+	function resolve(node, seen) {
+		if (!node || !T.types[node.type]) return placeholder('Unknown pane');
+		const n = clone(node);
+		if (n.type === 'video' && n.props && n.props.id && (!n.props.title || !n.props.description)) {
+			const meta = metaReady.get(n.props.id);
+			if (meta) {
+				if (!n.props.title) n.props.title = meta.title || '';
+				if (!n.props.description) n.props.description = meta.description || '';
+			} else {
+				videoMeta(n.props.id).then((m) => { metaReady.set(n.props.id, m); if (app.editor && app.editor.refresh) app.editor.refresh(); });
+			}
+		}
+		if (n.type === 'group') {
+			n.children = (n.children || []).map((c) => {
+				const out = { x: c.x, y: c.y, w: c.w, h: c.h };
+				if (c.ref) {
+					const p = store.panes.get(c.ref);
+					out.pane = !p ? placeholder('Missing pane') : seen.has(c.ref) ? placeholder('Loop: pane contains itself') : resolve(p.doc, new Set([...seen, c.ref]));
+					out.pane.ref = c.ref;
+				} else out.pane = resolve(c.pane, seen);
+				return out;
+			});
+		}
+		return n;
+	}
+
+	function defaultsOf(specs) { const o = {}; for (const [k, s] of Object.entries(specs)) o[k] = clone(s.default); return o; }
+	function newNode(type, root) {
+		const c = defaultsOf(T.common);
+		const n = { scrim: 1, type, props: defaultsOf(T.types[type].fields) };
+		n.name = root ? 'New ' + typeLabel(type).toLowerCase() : '';
+		if (root) n.aspect = c.aspect;
+		n.glass = type === 'group' || type === 'video' ? true : false;
+		n.length = c.length;
+		n.loop = c.loop;
+		if (type === 'group') n.children = [];
+		if (type === 'text') n.props.size = root ? 40 : 30;
+		return n;
+	}
+	function newCue(pane, t) { return Object.assign(defaultsOf(T.cue), { pane, at: r1(t || 0), dur: 8, x: 4, y: 6, w: 32 }); }
+
+	/* Who uses a saved pane (for delete warnings and "used in" lists). */
+	function usersOf(id) {
+		const out = [];
+		const walk = (n) => (n && n.children || []).some((c) => c.ref === id || walk(c.pane));
+		for (const p of store.panes.values()) if (p.id !== id && walk(p.doc)) out.push('pane “' + p.title + '”');
+		for (const s of store.stages.values()) if ((s.doc && s.doc.cues || []).some((c) => c.pane === id || walk(typeof c.pane === 'object' ? c.pane : null))) out.push('stage “' + s.title + '”');
+		return out;
+	}
+
+	/* ================= form controls (from types.json specs) ================= */
+	function control(spec, value, set, key) {
+		const v = value === undefined ? spec.default : value;
+		const id = 'sst-f-' + Math.random().toString(36).slice(2, 8);
+		let c;
+		switch (spec.kind) {
+			case 'longtext':
+			case 'html':
+				c = h('textarea', { id, rows: spec.kind === 'html' ? 8 : 3, class: spec.kind === 'html' ? 'is-code' : null, value: v || '', disabled: spec.kind === 'html' && !B.canHtml, oninput: (e) => set(e.target.value) });
+				break;
+			case 'number':
+				c = h('input', { id, type: 'number', step: 'any', min: spec.min, max: spec.max, value: v, oninput: (e) => { if (e.target.value === '' || isNaN(+e.target.value)) return; set(clamp(+e.target.value, spec.min ?? -Infinity, spec.max ?? Infinity)); } });
+				break;
+			case 'bool':
+				c = h('input', { id, type: 'checkbox', checked: !!v, onchange: (e) => set(e.target.checked) });
+				break;
+			case 'enum':
+				c = h('select', { id, onchange: (e) => set(e.target.value) }, (spec.options || []).map((o) => h('option', { value: o, selected: String(o) === String(v) ? true : null, text: spec.optionLabels && spec.optionLabels[o] || human(String(o)) })));
+				break;
+			case 'color': {
+				const hex = /^#[0-9a-f]{6}$/i.test(v || '') ? v : null;
+				const pick = h('input', { type: 'color', value: hex || '#ffffff', 'aria-label': 'Pick a color', oninput: (e) => { text.value = e.target.value; set(e.target.value); } });
+				const text = h('input', { id, type: 'text', value: v || '', spellcheck: 'false', oninput: (e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) pick.value = e.target.value; set(e.target.value); } });
+				c = h('div.sst-color', {}, pick, text);
+				break;
+			}
+			case 'video':
+				c = h('input', { id, type: 'text', value: v || '', placeholder: 'YouTube link or id', spellcheck: 'false', onchange: (e) => { const vid = parseVideo(e.target.value); e.target.value = vid; set(vid); } });
+				break;
+			case 'url':
+				c = h('input', { id, type: 'url', value: v || '', placeholder: 'https://', oninput: (e) => set(e.target.value) });
+				break;
+			default:
+				c = h('input', { id, type: 'text', value: v || '', oninput: (e) => set(e.target.value) });
+		}
+		const label = spec.label || human(key || '');
+		if (spec.kind === 'bool') return h('label.sst-field.is-check', { for: id }, c, h('span', { text: label }));
+		return h('div.sst-field', {}, h('label', { for: id, text: label }), c, spec.kind === 'html' && !B.canHtml ? h('p.sst-note', { text: 'Only users who may post unfiltered HTML can change this.' }) : null);
+	}
+	const put = (el, ...kids) => el.append(...kids.flat().filter((k) => k != null && k !== false)); /* append, skipping empty slots */
+	const section = (title, ...kids) => h('section.sst-sec', {}, title ? h('h3', { text: title }) : null, ...kids);
+
+	/* ================= shared timeline ================= */
+	/* rows: [{ id, label, start, end, sel, warn, draft }], end null = to the end. */
+	function Timeline(o) {
+		let pps = o.pps || 24, drag = null;
+		const ruler = h('div.sst-tl-ruler');
+		const lanes = h('div.sst-tl-lanes');
+		const head = h('div.sst-tl-playhead');
+		const inner = h('div.sst-tl-inner', {}, ruler, lanes, head);
+		const scroll = h('div.sst-tl-scroll', {}, inner);
+		const zoom = h('input', { type: 'range', min: 2, max: 200, value: pps, 'aria-label': 'Timeline zoom', oninput: (e) => { pps = +e.target.value; render(); } });
+		const fit = h('button.sst-btn.is-ghost', { type: 'button', text: 'Fit', onclick: () => { pps = clamp((scroll.clientWidth - 160) / Math.max(1, o.duration()), 2, 200); zoom.value = pps; render(); } });
+		const el = h('div.sst-tl', {}, h('div.sst-tl-tools', {}, o.tools || null, h('span.sst-spacer'), h('span.sst-tl-zoom', {}, 'Zoom', zoom, fit)), scroll);
+		const X = (t) => 160 + t * pps;
+		const T2 = (clientX) => Math.max(0, (clientX - inner.getBoundingClientRect().left - 160) / pps);
+
+		function render() {
+			const dur = Math.max(1, o.duration());
+			inner.style.width = X(dur) + 40 + 'px';
+			ruler.textContent = '';
+			const steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+			const step = steps.find((s) => s * pps >= 64) || 600;
+			for (let t = 0; t <= dur + 1e-6; t += step) ruler.append(h('span.sst-tick', { style: { left: X(t) + 'px' }, text: step < 1 ? t.toFixed(step < 0.5 ? 2 : 1) + 's' : fmt(t).replace(/\.0$/, '') }));
+			ruler.append(h('span.sst-tl-end', { style: { left: X(dur) + 'px' } }));
+			lanes.textContent = '';
+			const rows = o.rows();
+			if (!rows.length) lanes.append(h('div.sst-tl-empty', { text: o.empty || 'Nothing here yet.' }));
+			rows.forEach((r) => {
+				const end = r.end == null ? dur : r.end;
+				const bar = h('div.sst-bar' + (r.sel ? '.is-sel' : '') + (r.warn ? '.is-warn' : '') + (r.draft ? '.is-draft' : ''), {
+					style: { left: X(r.start) + 'px', width: Math.max(6, (end - r.start) * pps) + 'px' }, title: r.label + ' · ' + fmt(r.start) + ' to ' + (r.end == null ? 'the end' : fmt(end))
+				}, h('span.sst-bar-h.is-l'), h('span.sst-bar-t', { text: r.label }), r.end == null ? h('span.sst-bar-inf', { text: '→' }) : h('span.sst-bar-h.is-r'));
+				bar.addEventListener('pointerdown', (e) => {
+					e.preventDefault();
+					o.onSelect(r.id);
+					const mode = e.target.classList.contains('is-l') ? 'l' : e.target.classList.contains('is-r') ? 'r' : 'm';
+					drag = { r, mode, x: e.clientX, start: r.start, end: r.end, moved: false };
+					try { bar.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+				});
+				bar.addEventListener('pointermove', (e) => {
+					if (!drag || drag.r !== r) return;
+					const dt = (e.clientX - drag.x) / pps;
+					if (Math.abs(e.clientX - drag.x) > 2) drag.moved = true;
+					if (!drag.moved) return;
+					let s = drag.start, en = drag.end;
+					const snap = (v) => Math.round(v * 10) / 10;
+					if (drag.mode === 'm') { s = snap(Math.max(0, drag.start + dt)); if (en != null) en = snap(s + (drag.end - drag.start)); }
+					else if (drag.mode === 'l') { s = snap(clamp(drag.start + dt, 0, (en == null ? dur : en) - 0.1)); }
+					else { en = snap(Math.max(s + 0.1, drag.end + dt)); }
+					o.onChange(r.id, s, en, false);
+					bar.style.left = X(s) + 'px';
+					bar.style.width = Math.max(6, ((en == null ? dur : en) - s) * pps) + 'px';
+				});
+				bar.addEventListener('pointerup', () => {
+					if (drag && drag.r === r && drag.moved) o.onChange(r.id, null, null, true);
+					drag = null;
+				});
+				lanes.append(h('div.sst-lane' + (r.sel ? '.is-sel' : ''), {}, h('div.sst-lane-label', { text: r.label, title: r.label, onclick: () => o.onSelect(r.id) }), bar));
+			});
+			tick();
+		}
+		let scrubbing = false;
+		const seekAt = (e) => o.onSeek(clamp(T2(e.clientX), 0, o.duration()), scrubbing);
+		ruler.addEventListener('pointerdown', (e) => { scrubbing = true; try { ruler.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ } seekAt(e); });
+		ruler.addEventListener('pointermove', (e) => { if (scrubbing) seekAt(e); });
+		ruler.addEventListener('pointerup', (e) => { scrubbing = false; seekAt(e); o.onSeek(null, false, true); });
+		lanes.addEventListener('pointerdown', (e) => { if (e.target === lanes || e.target.classList.contains('sst-lane')) o.onSeek(clamp(T2(e.clientX), 0, o.duration()), false, true); });
+
+		let lastFollow = 0;
+		function tick() {
+			const t = o.time();
+			head.style.left = X(t) + 'px';
+			if (o.playing && o.playing() && performance.now() - lastFollow > 500) {
+				const x = X(t), vw = scroll.clientWidth;
+				if (x < scroll.scrollLeft + 160 || x > scroll.scrollLeft + vw - 40) scroll.scrollLeft = x - 200;
+				lastFollow = performance.now();
+			}
+		}
+		return { el, render, tick, setPps: (v) => { pps = v; zoom.value = v; render(); } };
+	}
+
+	/* ================= app shell ================= */
+	const app = { editor: null, tab: localStorage.getItem('sst-tab') || 'stages', q: '' };
+	const headTitle = h('div.sst-head-title');
+	const headActions = h('div.sst-head-actions');
+	const libList = h('div.sst-lib-list');
+	const tabs = h('div.sst-tabs', { role: 'tablist' });
+	const lib = h('aside.sst-lib', {},
+		tabs,
+		h('div.sst-lib-search', {}, h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search the library', oninput: (e) => { app.q = e.target.value.toLowerCase(); renderLib(); } })),
+		libList,
+		h('div.sst-lib-new', {},
+			h('button.sst-btn', { type: 'button', text: '+ New stage', onclick: () => newStageDialog() }),
+			h('button.sst-btn', { type: 'button', text: '+ New pane', onclick: () => newPaneDialog() }))
+	);
+	const main = h('main.sst-main');
+	root.textContent = '';
+	root.removeAttribute('aria-busy');
+	root.append(
+		h('header.sst-head', {}, h('div.sst-brand', {}, h('span.sst-logo', { 'aria-hidden': 'true' }), h('strong', { text: 'Scrim Studio' }), h('span.sst-site', { text: B.site.name || '' })), headTitle, headActions),
+		h('div.sst-body', {}, lib, main)
+	);
+
+	function renderTabs() {
+		tabs.textContent = '';
+		[['stages', 'Stages', store.stages.size], ['panes', 'Panes', store.panes.size]].forEach(([k, label, n]) => {
+			tabs.append(h('button.sst-tab' + (app.tab === k ? '.is-on' : ''), { type: 'button', role: 'tab', 'aria-selected': app.tab === k ? 'true' : 'false', onclick: () => { app.tab = k; localStorage.setItem('sst-tab', k); renderLib(); } }, label, h('span.sst-count', { text: n })));
+		});
+	}
+	function miniPane(doc) {
+		const box = h('div.sst-mini');
+		try {
+			const ctx = { still: true, nodes: [] };
+			box.append(Scrim.renderPane(resolve(doc, new Set()), ctx));
+			requestAnimationFrame(() => ctx.nodes.forEach((n) => n._fit && n._fit()));
+		} catch (e) { /* a broken doc just shows nothing */ }
+		return box;
+	}
+	function renderLib() {
+		renderTabs();
+		libList.textContent = '';
+		const cur = app.editor && app.editor.ref;
+		const match = (s) => !app.q || String(s).toLowerCase().includes(app.q);
+		if (app.tab === 'stages') {
+			const items = [...store.stages.values()].filter((s) => match(s.title) || match(s.doc && s.doc.video && s.doc.video.id));
+			if (!items.length) libList.append(h('p.sst-empty', { text: app.q ? 'No stage matches.' : 'No stages yet. A stage holds the overlays for one video.' }));
+			items.forEach((s) => {
+				const vid = s.doc && s.doc.video && s.doc.video.id;
+				libList.append(h('button.sst-item' + (cur && cur.kind === 'stage' && cur.id === s.id ? '.is-on' : ''), { type: 'button', onclick: () => open('stage', s.id) },
+					h('img.sst-item-thumb', { src: vid ? thumb(vid, 'default') : '', alt: '', loading: 'lazy' }),
+					h('span.sst-item-text', {}, h('span.sst-item-title', { text: s.title || 'Untitled stage' }),
+						h('span.sst-item-sub', {}, h('span.sst-badge' + (s.status === 'publish' ? '.is-live' : ''), { text: s.status === 'publish' ? 'Live' : 'Draft' }), ' ', ((s.doc && s.doc.cues) || []).length + ' cues'))));
+			});
+		} else {
+			const items = [...store.panes.values()].filter((p) => match(p.title) || match(p.doc && p.doc.type));
+			if (!items.length) libList.append(h('p.sst-empty', { text: app.q ? 'No pane matches.' : 'No panes yet. Panes are the overlays you place on videos.' }));
+			items.forEach((p) => {
+				const it = h('button.sst-item.is-pane' + (cur && cur.kind === 'pane' && cur.id === p.id ? '.is-on' : ''), { type: 'button', draggable: 'true', title: 'Open, or drag onto a stage', onclick: () => open('pane', p.id) },
+					miniPane(p.doc),
+					h('span.sst-item-text', {}, h('span.sst-item-title', { text: p.title || 'Untitled pane' }),
+						h('span.sst-item-sub', {}, h('span.sst-badge' + (p.status === 'publish' ? '.is-live' : ''), { text: p.status === 'publish' ? 'Ready' : 'Draft' }), ' ', typeLabel(p.doc && p.doc.type))));
+				it.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/scrim-pane', String(p.id)); e.dataTransfer.effectAllowed = 'copy'; document.body.classList.add('sst-dragging-pane'); });
+				it.addEventListener('dragend', () => document.body.classList.remove('sst-dragging-pane'));
+				libList.append(it);
+			});
+		}
+	}
+
+	function setHead(title, actions) {
+		headTitle.textContent = '';
+		headActions.textContent = '';
+		if (title) headTitle.append(title);
+		(actions || []).forEach((a) => a && headActions.append(a));
+	}
+
+	function canLeave() { return !(app.editor && app.editor.dirty()) || window.confirm('You have unsaved changes. Leave them?'); }
+	function open(kind, id, seed) {
+		if (!canLeave()) return;
+		if (app.editor) app.editor.destroy();
+		main.textContent = '';
+		app.editor = kind === 'pane' ? PaneEditor(id, seed) : kind === 'stage' ? StageEditor(id, seed) : Home();
+		if (kind === 'pane' || kind === 'stage') { app.tab = kind + 's'; }
+		const hash = kind && kind !== 'home' ? kind + (id ? '=' + id : '') : '';
+		history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
+		renderLib();
+	}
+	window.addEventListener('beforeunload', (e) => { if (app.editor && app.editor.dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+	/* Keyboard: save, delete, nudge, play. The canvas iframe forwards its keys here. */
+	function onKey(e) {
+		const ed = app.editor;
+		if (!ed) return;
+		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (ed.save) ed.save(); return; }
+		if (typing(e)) return;
+		if ((e.key === 'Delete' || e.key === 'Backspace') && ed.removeSel) { e.preventDefault(); ed.removeSel(); }
+		else if (e.key.startsWith('Arrow') && ed.nudge) { e.preventDefault(); const d = e.shiftKey ? 2 : 0.5; ed.nudge(e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0, e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0); }
+		else if (e.key === ' ' && ed.toggle) { e.preventDefault(); ed.toggle(); }
+		else if (e.key === 'Escape' && ed.deselect) ed.deselect();
+	}
+	document.addEventListener('keydown', onKey);
+
+	/* ================= dialogs ================= */
+	function dialog(title, body, onClose) {
+		const d = h('dialog.sst-dialog', {}, h('form', { method: 'dialog' }, h('header', {}, h('h2', { text: title }), h('button.sst-x', { value: 'cancel', 'aria-label': 'Close', text: '×' })), body));
+		document.body.append(d);
+		d.addEventListener('close', () => { d.remove(); if (onClose) onClose(); });
+		d.showModal();
+		return d;
+	}
+	function newPaneDialog() {
+		const grid = h('div.sst-typegrid');
+		const d = dialog('New pane', h('div', {}, h('p.sst-note', { text: 'Pick what the pane is. A compound pane holds other panes, including saved ones.' }), grid));
+		Object.entries(T.types).forEach(([k, t]) => {
+			const n = newNode(k, true);
+			grid.append(h('button.sst-typecard', { type: 'button', onclick: () => { d.close(); open('pane', null, { title: n.name, doc: n }); } }, miniPane(k === 'group' ? sampleGroup() : sampleOf(n)), h('strong', { text: t.label })));
+		});
+	}
+	function sampleOf(n) {
+		const s = clone(n);
+		if (s.type === 'text') s.props.text = 'Text';
+		if (s.type === 'neon') s.props.text = 'NEON';
+		if (s.type === 'image' && !s.props.src) return Object.assign(newNode('shape', true), { props: { shape: 'rect', fill: 'rgba(255,255,255,.06)', stroke: '#7d8a84', strokeWidth: 1, radius: 6 } });
+		if (s.type === 'video' && !s.props.id && B.videos[0]) s.props.id = B.videos[0].id;
+		if (s.type === 'html') { s.type = 'text'; s.props = { text: '</>', size: 50, align: 'center', color: '#4db748', font: 'mono' }; }
+		return s;
+	}
+	function sampleGroup() {
+		const g = newNode('group', true);
+		g.children = [{ x: 6, y: 18, w: 40, h: 64, pane: sampleOf(newNode('shape')) }, { x: 52, y: 25, w: 42, h: 50, pane: Object.assign(newNode('text'), { props: Object.assign(defaultsOf(T.types.text.fields), { text: 'Aa', size: 70 }) }) }];
+		return g;
+	}
+	function newStageDialog() {
+		const input = h('input', { type: 'text', placeholder: 'Paste a YouTube link or video id', spellcheck: 'false' });
+		const list = h('div.sst-vidlist');
+		const go = async (id) => {
+			id = parseVideo(id);
+			if (!id) { toast('That is not a YouTube link or id.', 'err'); return; }
+			d.close();
+			const m = await videoMeta(id);
+			if (m.stage) { toast('This video already has a stage. Opening it.'); open('stage', m.stage); return; }
+			open('stage', null, { video: id, title: m.title || id });
+		};
+		B.videos.forEach((v) => list.append(h('button.sst-vid', { type: 'button', onclick: () => go(v.id) }, h('img', { src: thumb(v.id), alt: '', loading: 'lazy' }), h('span', {}, h('strong', { text: v.title }), h('small', { text: v.note || '' })))));
+		const d = dialog('New stage', h('div', {}, h('p.sst-note', { text: 'A stage holds the overlays for one video. Pick a video:' }),
+			h('div.sst-row', {}, input, h('button.sst-btn.is-primary', { type: 'button', text: 'Use this video', onclick: () => go(input.value) })),
+			B.videos.length ? h('h3', { text: 'Highlights' }) : null, list));
+		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(input.value); } });
+	}
+
+	/* ================= home ================= */
+	function Home() {
+		setHead(h('span', { text: 'Overlays for ' + (B.site.name || 'this site') }), []);
+		const live = [...store.stages.values()].filter((s) => s.status === 'publish').length;
+		main.append(h('div.sst-home', {},
+			h('h1', { text: 'Scrim Studio' }),
+			h('p.sst-lead', { text: 'Design panes, then place them on a video with a stage. What you see in the stage is what visitors see.' }),
+			h('div.sst-home-cards', {},
+				h('button.sst-homecard', { type: 'button', onclick: () => newStageDialog() }, h('strong', { text: 'New stage' }), h('span', { text: 'Pick a video and place panes on its timeline.' })),
+				h('button.sst-homecard', { type: 'button', onclick: () => newPaneDialog() }, h('strong', { text: 'New pane' }), h('span', { text: 'Text, image, shape, neon, video, HTML5, or a compound pane.' }))),
+			h('p.sst-note', { text: store.panes.size + ' panes · ' + store.stages.size + ' stages (' + live + ' live). Shortcuts: ⌘/Ctrl+S saves, arrows nudge, Delete removes, Space plays or pauses.' })));
+		return { ref: null, dirty: () => false, destroy() {} };
+	}
+
+	/* ================= common editor header ================= */
+	function headFor(st, kind, onSave, extra) {
+		const title = h('input.sst-title', { type: 'text', value: st.title, 'aria-label': (kind === 'pane' ? 'Pane' : 'Stage') + ' name', oninput: (e) => { st.title = e.target.value; st.markDirty(); } });
+		const status = h('select.sst-status', { 'aria-label': 'Status', onchange: (e) => { st.status = e.target.value; st.markDirty(); } },
+			h('option', { value: 'publish', selected: st.status === 'publish' ? true : null, text: kind === 'stage' ? 'Live on the site' : 'Ready to use' }),
+			h('option', { value: 'draft', selected: st.status === 'draft' ? true : null, text: kind === 'stage' ? 'Draft (not shown)' : 'Draft (not shown on the site)' }));
+		const save = h('button.sst-btn.is-primary.sst-save', { type: 'button', text: 'Save', onclick: onSave });
+		st.saveBtn = save;
+		setHead(h('div.sst-titlebox', {}, h('span.sst-kind', { text: kind === 'pane' ? 'Pane' : 'Stage' }), title), [status, ...(extra || []), save]);
+	}
+	function dirtyState(st) {
+		st.isDirty = false;
+		st.markDirty = () => { st.isDirty = true; if (st.saveBtn) { st.saveBtn.textContent = 'Save'; st.saveBtn.classList.add('is-dirty'); } };
+		st.markClean = () => { st.isDirty = false; if (st.saveBtn) { st.saveBtn.textContent = 'Saved'; st.saveBtn.classList.remove('is-dirty'); } };
+	}
+
+	/* ================= Pane Designer ================= */
+	function PaneEditor(id, seed) {
+		const rec = id ? store.panes.get(id) : null;
+		if (id && !rec) { toast('That pane no longer exists.', 'err'); return Home(); }
+		const st = { id: rec ? rec.id : null, title: rec ? rec.title : (seed && seed.title) || 'New pane', status: rec ? rec.status : 'publish', doc: clone(rec ? rec.doc : seed.doc), sel: [], t: 0, playing: false, kf: -1, zoom: +(localStorage.getItem('sst-pane-zoom') || 40) };
+		dirtyState(st);
+
+		const nodeAt = (p) => { let n = st.doc; for (const i of p) { const c = n && n.children && n.children[i]; if (!c || c.ref) return null; n = c.pane; } return n; };
+		const childAt = (p) => (p.length ? (nodeAt(p.slice(0, -1)) || {}).children[p[p.length - 1]] : null);
+		const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+		const layers = h('div.sst-layers');
+		const backdrop = h('div.sst-backdrop');
+		const frame = h('div.sst-pe-frame');
+		const overlay = h('div.sst-pe-ov');
+		const canvas = h('div.sst-pe-canvas', {}, backdrop, frame, overlay);
+		const zoomSel = h('select', { 'aria-label': 'Preview size', onchange: (e) => { st.zoom = +e.target.value; localStorage.setItem('sst-pane-zoom', st.zoom); layout(); } },
+			[20, 30, 40, 60, 80, 100].map((z) => h('option', { value: z, selected: z === st.zoom ? true : null, text: z + '% of the video width' })));
+		const inspector = h('div.sst-insp');
+		const kfForm = h('div.sst-kf');
+		const playBtn = h('button.sst-btn.is-ghost.sst-play', { type: 'button', 'aria-label': 'Play', text: '▶', onclick: () => toggle() });
+		const timeOut = h('span.sst-time', { text: fmt(0) });
+		const tl = Timeline({
+			pps: 80,
+			tools: [playBtn, timeOut, h('button.sst-btn.is-ghost', { type: 'button', text: '+ Keyframe', onclick: () => addKey() })],
+			empty: 'No keyframes. Add one to animate the selected part (fade, slide, scale, rotate, blur).',
+			duration: () => (nodeAt(st.sel) || st.doc).length || st.doc.length || 4,
+			time: () => st.t,
+			playing: () => st.playing,
+			rows: () => {
+				const n = nodeAt(st.sel);
+				return n ? (n.anim || []).map((k, i) => ({ id: i, label: k.prop + ' ' + k.from + ' → ' + k.to, start: k.t, end: k.t + k.d, sel: i === st.kf })) : [];
+			},
+			onSelect: (i) => { st.kf = i; tl.render(); renderKf(); },
+			onChange: (i, s, e, done) => {
+				const n = nodeAt(st.sel);
+				if (!n) return;
+				if (!done) { n.anim[i].t = s; n.anim[i].d = r2(Math.max(0, e - s)); applyTime(); renderKf(); }
+				else { st.markDirty(); refresh(); }
+			},
+			onSeek: (t, scrubbing) => { if (t == null) return; st.t = t; st.playing = false; playBtn.textContent = '▶'; applyTime(); tl.tick(); timeOut.textContent = fmt(t); }
+		});
+		const body = h('div.sst-pe', {},
+			h('div.sst-col.sst-col-layers', {}, h('h3.sst-colh', { text: 'Layers' }), layers),
+			h('div.sst-col.sst-col-canvas', {}, h('div.sst-canvas-tools', {}, h('span.sst-note', { text: 'Preview at' }), zoomSel), canvas),
+			h('div.sst-col.sst-col-insp', {}, inspector),
+			h('div.sst-pe-tl', {}, tl.el, kfForm));
+		main.append(body);
+		if (B.videos[0]) backdrop.style.backgroundImage = 'url(' + thumb(B.videos[0].id, 'hqdefault') + ')';
+
+		const actions = [];
+		if (st.id) actions.push(h('button.sst-btn.is-ghost', { type: 'button', text: 'Duplicate', onclick: () => open('pane', null, { title: 'Copy of ' + st.title, doc: clone(st.doc) }) }));
+		if (st.id) actions.push(h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Delete', onclick: () => del() }));
+		headFor(st, 'pane', () => save(), actions);
+		if (!st.id) st.markDirty(); else st.markClean();
+
+		let view = null;
+		function refresh() {
+			frame.textContent = '';
+			const ctx = { still: false, nodes: [] };
+			const res = resolve(st.doc, new Set(st.id ? [st.id] : []));
+			const el = Scrim.renderPane(res, ctx);
+			frame.append(el);
+			view = { res, ctx, el };
+			requestAnimationFrame(() => { ctx.nodes.forEach((n) => n._fit && n._fit()); drawOverlay(); });
+			applyTime();
+			renderLayers();
+			tl.render();
+		}
+		const refreshSoon = debounce(refresh, 120);
+		function elAt(p) { let n = view && view.res; for (const i of p) { if (!n || !n.children || !n.children[i]) return null; n = n.children[i].pane; } return n && n._el; }
+		function layout() {
+			const r = canvas.getBoundingClientRect();
+			let bw = r.width - 32, bh = bw * 9 / 16;
+			if (bh > r.height - 32) { bh = r.height - 32; bw = bh * 16 / 9; }
+			Object.assign(backdrop.style, { width: bw + 'px', height: bh + 'px' });
+			frame.style.width = bw * st.zoom / 100 + 'px';
+			requestAnimationFrame(drawOverlay);
+		}
+		const ro = new ResizeObserver(layout);
+		ro.observe(canvas);
+
+		/* Selection boxes for the children of the group being edited. */
+		function drawOverlay() {
+			overlay.textContent = '';
+			if (!view) return;
+			const c = canvas.getBoundingClientRect();
+			const selNode = nodeAt(st.sel);
+			const ctxPath = selNode && selNode.type === 'group' ? st.sel : st.sel.length ? st.sel.slice(0, -1) : null;
+			const g = ctxPath ? nodeAt(ctxPath) : null;
+			const rootEl = view.el.getBoundingClientRect();
+			overlay.append(h('div.sst-box.is-root' + (st.sel.length === 0 ? '.is-sel' : ''), { style: box(rootEl, c) }));
+			if (!g) return;
+			(g.children || []).forEach((ch, i) => {
+				const p = ctxPath.concat(i);
+				const e = elAt(p);
+				if (!e) return;
+				const slot = e.parentElement;
+				const sel = same(p, st.sel);
+				const b = h('div.sst-box' + (sel ? '.is-sel' : ''), { style: box(slot.getBoundingClientRect(), c), title: layerName(ch) }, sel ? h('span.sst-box-knob', { 'aria-hidden': 'true' }) : null);
+				b.addEventListener('pointerdown', (ev) => startDrag(ev, p, slot, ev.target.classList.contains('sst-box-knob')));
+				overlay.append(b);
+			});
+		}
+		function box(r, c) { return { left: r.left - c.left + 'px', top: r.top - c.top + 'px', width: r.width + 'px', height: r.height + 'px' }; }
+		function startDrag(ev, p, slot, resize) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			const boxEl = ev.currentTarget;
+			if (!same(p, st.sel)) { st.sel = p; st.kf = -1; renderLayers(); renderInspector(); renderKf(); tl.render(); boxEl.classList.add('is-sel'); }
+			const ch = childAt(p);
+			if (!ch) { drawOverlay(); return; }
+			const par = slot.parentElement.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+			const s = { x: ev.clientX, y: ev.clientY, cx: ch.x, cy: ch.y, cw: ch.w, chh: ch.h, moved: false };
+			const move = (e) => {
+				const dx = (e.clientX - s.x) / par.width * 100, dy = (e.clientY - s.y) / par.height * 100;
+				if (Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y) > 2) s.moved = true;
+				if (!s.moved) return;
+				if (resize) {
+					ch.w = r1(clamp(s.cw + dx, 1, 200));
+					ch.h = r1(e.shiftKey ? clamp(s.chh * ch.w / s.cw, 1, 200) : clamp(s.chh + dy, 1, 200));
+				} else {
+					ch.x = r1(clamp(s.cx + dx, -100, 200));
+					ch.y = r1(clamp(s.cy + dy, -100, 200));
+				}
+				Object.assign(slot.style, { left: ch.x + '%', top: ch.y + '%', width: ch.w + '%', height: ch.h + '%' });
+				Object.assign(boxEl.style, box(slot.getBoundingClientRect(), cr));
+			};
+			const up = () => {
+				window.removeEventListener('pointermove', move);
+				if (s.moved) { st.markDirty(); renderInspector(); refresh(); } else drawOverlay();
+			};
+			window.addEventListener('pointermove', move);
+			window.addEventListener('pointerup', up, { once: true });
+		}
+		canvas.addEventListener('pointerdown', (e) => { if (e.target === canvas || e.target === backdrop || e.target === overlay) select([]); });
+
+		function layerName(c) { return c.ref ? '↗ ' + paneTitle(c.ref) : (c.pane && (c.pane.name || typeLabel(c.pane.type))) || 'Part'; }
+		function renderLayers() {
+			layers.textContent = '';
+			const row = (label, p, depth, kind) => {
+				const sel = same(p, st.sel);
+				const item = h('div.sst-layer' + (sel ? '.is-sel' : ''), { style: { paddingLeft: 10 + depth * 16 + 'px' } },
+					h('button.sst-layer-name', { type: 'button', onclick: () => select(p) }, h('span.sst-layer-type', { text: kind }), h('span', { text: label })));
+				if (sel && p.length) item.append(h('span.sst-layer-acts', {},
+					h('button', { type: 'button', title: 'Move up (drawn underneath)', text: '↑', onclick: () => reorder(p, -1) }),
+					h('button', { type: 'button', title: 'Move down (drawn on top)', text: '↓', onclick: () => reorder(p, 1) }),
+					h('button', { type: 'button', title: 'Remove', text: '✕', onclick: () => removeSel() })));
+				layers.append(item);
+			};
+			const walk = (n, p, depth) => {
+				(n.children || []).forEach((c, i) => {
+					const cp = p.concat(i);
+					row(layerName(c), cp, depth, c.ref ? 'saved' : typeShort(c.pane && c.pane.type));
+					if (!c.ref && c.pane && c.pane.type === 'group') walk(c.pane, cp, depth + 1);
+				});
+			};
+			row(st.title || 'Pane', [], 0, typeShort(st.doc.type));
+			walk(st.doc, [], 1);
+			const g = nodeAt(st.sel);
+			const target = g && g.type === 'group' ? st.sel : st.doc.type === 'group' ? [] : null;
+			if (target) {
+				const add = h('select.sst-add', { 'aria-label': 'Add a part', onchange: (e) => { if (e.target.value) addChild(target, e.target.value); e.target.value = ''; } },
+					h('option', { value: '', text: '+ Add to ' + (target.length ? 'this group' : 'the pane') + '…' }),
+					h('optgroup', { label: 'New' }, Object.entries(T.types).map(([k, t]) => h('option', { value: 'new:' + k, text: t.label }))),
+					store.panes.size ? h('optgroup', { label: 'Saved panes' }, [...store.panes.values()].filter((p) => p.id !== st.id).map((p) => h('option', { value: 'ref:' + p.id, text: p.title }))) : null);
+				layers.append(add);
+			} else if (st.doc.type !== 'group') {
+				layers.append(h('p.sst-note', { text: 'To combine parts, make this a compound pane (Type, on the right).' }));
+			}
+		}
+		const typeShort = (t) => ({ text: 'Aa', image: 'img', shape: '◻', neon: 'neon', video: '▶', html: '</>', group: '▦' }[t] || t);
+
+		function addChild(p, v) {
+			const g = nodeAt(p);
+			const pa = (p.length ? null : st.doc.aspect) || 1.6;
+			let c;
+			if (v.startsWith('ref:')) {
+				const rid = +v.slice(4), a = (store.panes.get(rid).doc.aspect || 1.6);
+				c = { x: 8, y: 8, w: 40, h: r1(clamp(40 * pa / a, 5, 100)), ref: rid };
+			} else {
+				const t = v.slice(4);
+				c = { x: 8, y: 8, w: 50, h: 40, pane: newNode(t) };
+				if (t === 'text') c.pane.props.text = 'Text';
+				if (t === 'neon') c.pane.props.text = 'LIVE';
+			}
+			g.children = g.children || [];
+			g.children.push(c);
+			st.markDirty();
+			rebuild(p.concat(g.children.length - 1));
+		}
+		function reorder(p, d) {
+			const g = nodeAt(p.slice(0, -1)), i = p[p.length - 1], j = i + d;
+			if (j < 0 || j >= g.children.length) return;
+			[g.children[i], g.children[j]] = [g.children[j], g.children[i]];
+			st.markDirty();
+			rebuild(p.slice(0, -1).concat(j));
+		}
+		function removeSel() {
+			if (!st.sel.length) return;
+			const g = nodeAt(st.sel.slice(0, -1));
+			g.children.splice(st.sel[st.sel.length - 1], 1);
+			st.markDirty();
+			rebuild(st.sel.slice(0, -1));
+		}
+		function select(p) { st.sel = p; st.kf = -1; renderLayers(); drawOverlay(); renderInspector(); renderKf(); tl.render(); }
+		function rebuild(p) { st.sel = p; st.kf = -1; refresh(); renderInspector(); renderKf(); } /* structure changed */
+
+		function renderInspector() {
+			inspector.textContent = '';
+			const p = st.sel, ch = childAt(p), n = nodeAt(p);
+			if (ch) {
+				const geo = (k, label) => control({ kind: 'number', min: k === 'w' || k === 'h' ? 1 : -100, max: 200, label }, ch[k], (v) => { ch[k] = v; st.markDirty(); refreshSoon(); }, k);
+				put(inspector, section('Place in the group', h('div.sst-grid2', {}, geo('x', 'Left %'), geo('y', 'Top %'), geo('w', 'Width %'), geo('h', 'Height %'))));
+			}
+			if (ch && ch.ref) {
+				const src = store.panes.get(ch.ref);
+				put(inspector, section('Saved pane', h('p', { text: src ? src.title : 'This saved pane is missing.' }),
+					h('p.sst-note', { text: 'Changes to the saved pane show everywhere it is used.' }),
+					h('div.sst-row', {}, src ? h('button.sst-btn', { type: 'button', text: 'Open it', onclick: () => open('pane', ch.ref) }) : null,
+						src ? h('button.sst-btn.is-ghost', { type: 'button', text: 'Copy it in here', title: 'Stop following the saved pane and edit a copy', onclick: () => { ch.pane = clone(src.doc); delete ch.pane.scrim; delete ch.ref; st.markDirty(); rebuild(p); } }) : null)));
+				return;
+			}
+			if (!n) return;
+			const set = (k, root) => (v) => { (root ? n : (n.props = n.props || {}))[k] = v; st.markDirty(); if (k === 'name' && !p.length) renderLayers(); refreshSoon(); };
+			const typeSel = h('select', { onchange: (e) => changeType(n, e.target.value) }, Object.entries(T.types).map(([k, t]) => h('option', { value: k, selected: k === n.type ? true : null, text: t.label })));
+			const common = [h('div.sst-field', {}, h('label', { text: 'Type' }), typeSel), control(T.common.name, n.name, set('name', true), 'name')];
+			if (!p.length) common.push(control(T.common.aspect, n.aspect, set('aspect', true), 'aspect'));
+			common.push(control(T.common.glass, n.glass, set('glass', true), 'glass'));
+			put(inspector, section(p.length ? 'Part' : 'Pane', ...common));
+			const fields = T.types[n.type].fields;
+			if (Object.keys(fields).length) put(inspector, section(typeLabel(n.type), ...Object.entries(fields).map(([k, s]) => control(s, (n.props || {})[k], set(k), k))));
+			put(inspector, section('Timeline', h('div.sst-grid2', {}, control(T.common.length, n.length, (v) => { n.length = v; st.markDirty(); tl.render(); }, 'length'), control(T.common.loop, n.loop, (v) => { n.loop = v; st.markDirty(); }, 'loop')),
+				h('p.sst-note', { text: (n.anim || []).length + ' keyframes. Edit them in the timeline below.' })));
+			if (!p.length && st.id) {
+				const used = usersOf(st.id);
+				put(inspector, section('Used in', h('p.sst-note', { text: used.length ? used.join(', ') : 'Not used yet. Add it to a stage, or inside a compound pane.' })));
+			}
+		}
+		function changeType(n, t) {
+			if (t === n.type) return;
+			const fresh = newNode(t, false);
+			n.type = t;
+			n.props = Object.assign(fresh.props, ['text', 'color'].reduce((o, k) => (n.props && n.props[k] !== undefined && fresh.props[k] !== undefined ? Object.assign(o, { [k]: n.props[k] }) : o), {}));
+			if (t === 'group') n.children = n.children || []; else delete n.children;
+			st.markDirty();
+			rebuild(st.sel);
+		}
+
+		/* Keyframes */
+		function addKey() {
+			const n = nodeAt(st.sel);
+			if (!n) { toast('Select a part of the pane first.'); return; }
+			n.anim = n.anim || [];
+			n.anim.push({ t: r1(st.t), d: 0.6, prop: 'opacity', from: 0, to: 1, ease: 'out' });
+			st.kf = n.anim.length - 1;
+			st.markDirty();
+			refresh();
+			renderKf();
+		}
+		const PROP = { opacity: [0, 1, 0.05, 'Opacity (0-1)'], x: [-200, 200, 1, 'Move across (% of pane)'], y: [-200, 200, 1, 'Move down (% of pane)'], scale: [0, 5, 0.05, 'Scale'], rotate: [-720, 720, 1, 'Rotate (°)'], blur: [0, 40, 0.5, 'Blur (px)'] };
+		function renderKf() {
+			kfForm.textContent = '';
+			const n = nodeAt(st.sel), k = n && n.anim && n.anim[st.kf];
+			if (!k) return;
+			const upd = (f) => (v) => { k[f] = v; st.markDirty(); tl.render(); applyTime(); };
+			const pr = PROP[k.prop] || PROP.opacity;
+			kfForm.append(h('div.sst-kf-row', {},
+				control({ kind: 'enum', options: T.anim.props, label: 'Property', optionLabels: Object.fromEntries(Object.entries(PROP).map(([a, b]) => [a, b[3]])) }, k.prop, (v) => { k.prop = v; st.markDirty(); refresh(); renderKf(); }),
+				control({ kind: 'number', min: 0, max: 3600, label: 'Starts (s)' }, k.t, upd('t')),
+				control({ kind: 'number', min: 0, max: 3600, label: 'Lasts (s)' }, k.d, upd('d')),
+				control({ kind: 'number', min: pr[0], max: pr[1], label: 'From' }, k.from, upd('from')),
+				control({ kind: 'number', min: pr[0], max: pr[1], label: 'To' }, k.to, upd('to')),
+				control({ kind: 'enum', options: T.anim.eases, label: 'Easing' }, k.ease, upd('ease')),
+				h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Remove', onclick: () => { n.anim.splice(st.kf, 1); st.kf = -1; st.markDirty(); refresh(); renderKf(); } })));
+		}
+
+		/* Preview playback on the pane's own clock (the same rules as the page). */
+		function applyTime() {
+			if (!view) return;
+			view.ctx.nodes.forEach((n) => {
+				let local = st.t;
+				const len = n.length || 0;
+				if (len > 0) local = n.loop === false ? Math.min(local, len) : local % len;
+				Scrim.animate(n, local);
+			});
+		}
+		let raf = 0, last = 0;
+		function toggle() {
+			st.playing = !st.playing;
+			playBtn.textContent = st.playing ? '❚❚' : '▶';
+			playBtn.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
+			last = performance.now();
+			if (st.playing) loop();
+		}
+		function loop() {
+			if (!st.playing) return;
+			const now = performance.now();
+			st.t += (now - last) / 1000;
+			last = now;
+			const len = st.doc.length || 4;
+			if (st.t > len) st.t = st.doc.loop === false ? (st.playing = false, len) : st.t % len;
+			applyTime();
+			tl.tick();
+			timeOut.textContent = fmt(st.t);
+			raf = requestAnimationFrame(loop);
+		}
+
+		async function save() {
+			st.saveBtn.disabled = true;
+			try {
+				const r = await ability('scrim/save-pane', Object.assign({ title: st.title || 'Untitled pane', status: st.status, doc: st.doc }, st.id ? { id: st.id } : {}));
+				store.panes.set(r.id, r);
+				const fresh = !st.id;
+				st.id = r.id;
+				st.doc = clone(r.doc);
+				st.markClean();
+				toast('Saved “' + r.title + '”.');
+				if (fresh) { open('pane', r.id); return; }
+				refresh();
+				renderInspector();
+				renderLib();
+			} catch (e) { toast('Not saved: ' + e.message, 'err'); } finally { st.saveBtn.disabled = false; }
+		}
+		async function del() {
+			const used = usersOf(st.id);
+			if (!window.confirm('Delete “' + st.title + '”?' + (used.length ? '\n\nIt is used in ' + used.join(', ') + '. Those places will show nothing for it.' : '') + '\n\nIt goes to the trash.')) return;
+			try {
+				await ability('scrim/delete-pane', { id: st.id });
+				store.panes.delete(st.id);
+				st.isDirty = false;
+				toast('Moved to the trash.');
+				open('home');
+			} catch (e) { toast('Not deleted: ' + e.message, 'err'); }
+		}
+
+		refresh();
+		renderInspector();
+		layout();
+		return {
+			ref: { kind: 'pane', id: st.id },
+			dirty: () => st.isDirty,
+			save, removeSel, toggle, refresh,
+			deselect: () => select([]),
+			nudge: (dx, dy) => { const c = childAt(st.sel); if (!c) return; c.x = r1(c.x + dx); c.y = r1(c.y + dy); st.markDirty(); refresh(); renderInspector(); },
+			destroy() { st.playing = false; cancelAnimationFrame(raf); ro.disconnect(); }
+		};
+	}
+
+	/* ================= Stage editor ================= */
+	const PRESETS = {
+		'1920x1080': 'Desktop 1920 × 1080',
+		'1440x900': 'Laptop 1440 × 900',
+		'1280x800': 'Laptop 1280 × 800',
+		'820x1180': 'Tablet 820 × 1180',
+		'390x844': 'Phone 390 × 844'
+	};
+	function StageEditor(id, seed) {
+		const rec = id ? store.stages.get(id) : null;
+		if (id && !rec) { toast('That stage no longer exists.', 'err'); return Home(); }
+		const doc = clone(rec ? rec.doc : { scrim: 1, video: { provider: 'youtube', id: seed.video }, captions: 'inherit', cues: [] });
+		doc.cues = doc.cues || [];
+		doc.captions = doc.captions || 'inherit';
+		const st = { id: rec ? rec.id : null, title: rec ? rec.title : 'Stage: ' + (seed.title || seed.video), status: rec ? rec.status : 'draft', doc, sel: -1, preview: false, zone: localStorage.getItem('sst-zone') !== '0', preset: localStorage.getItem('sst-preset') || '1440x900', scrub: null, scrubUntil: 0, paused: false, dur: 0 };
+		dirtyState(st);
+		const vid = doc.video.id;
+		videoMeta(vid).then((m) => { st.vtitle = m.title || vid; if (st.sel < 0) renderInspector(); });
+		const effCaptions = () => (st.doc.captions && st.doc.captions !== 'inherit' ? st.doc.captions : B.site.captions || 'on');
+		const effGuard = (c) => (c.ccGuard && c.ccGuard !== 'inherit' ? c.ccGuard : B.site.ccGuard || 'move');
+
+		const iframe = h('iframe.sst-canvas', { title: 'Stage canvas: the page as visitors see it', src: 'about:blank' });
+		const scaler = h('div.sst-scaler', {}, iframe);
+		const catcher = h('div.sst-catch', { 'aria-hidden': 'true' });
+		const stagebox = h('div.sst-stagebox', {}, scaler, catcher);
+		const presetSel = h('select', { 'aria-label': 'Screen size', onchange: (e) => { st.preset = e.target.value; localStorage.setItem('sst-preset', st.preset); fitFrame(); loadCanvas(); } },
+			Object.entries(PRESETS).map(([k, v]) => h('option', { value: k, selected: k === st.preset ? true : null, text: v })));
+		const zoneBtn = h('button.sst-btn.is-ghost.sst-toggle', { type: 'button', 'aria-pressed': st.zone ? 'true' : 'false', text: 'Caption area', onclick: () => { st.zone = !st.zone; zoneBtn.setAttribute('aria-pressed', st.zone ? 'true' : 'false'); localStorage.setItem('sst-zone', st.zone ? '1' : '0'); } });
+		const previewBtn = h('button.sst-btn.is-ghost.sst-toggle', { type: 'button', 'aria-pressed': 'false', text: 'Preview as visitors see it', onclick: () => { st.preview = !st.preview; previewBtn.setAttribute('aria-pressed', st.preview ? 'true' : 'false'); if (st.preview) st.sel = -1; mount(); renderInspector(); tl.render(); } });
+		const addSel = h('select.sst-add', { 'aria-label': 'Add a pane at the playhead', onchange: (e) => { if (e.target.value) addCue(+e.target.value); e.target.value = ''; } });
+		const playBtn = h('button.sst-btn.is-ghost.sst-play', { type: 'button', text: '❚❚', 'aria-label': 'Pause', onclick: () => toggle() });
+		const timeOut = h('span.sst-time', { text: '0:00.0' });
+		const inspector = h('div.sst-insp');
+		const tl = Timeline({
+			pps: 8,
+			tools: [playBtn, timeOut, addSel],
+			empty: 'No cues yet. Add a pane at the playhead, or drag one from the Panes list onto the video.',
+			duration: () => st.dur || Math.max(60, ...st.doc.cues.map((c) => (c.at || 0) + (c.dur || 0) + 10)),
+			time: () => now(),
+			playing: () => !st.paused,
+			rows: () => st.doc.cues.map((c, i) => ({ id: i, label: cueLabel(c), start: c.at || 0, end: c.dur > 0 ? (c.at || 0) + c.dur : null, sel: i === st.sel, warn: warnings[i], draft: isDraft(c) })),
+			onSelect: (i) => select(i, true),
+			onChange: (i, s, e, done) => {
+				const c = st.doc.cues[i];
+				if (!done) { c.at = s; if (e != null) c.dur = r1(e - s); seek(c.at + 0.05, true); renderInspector(); }
+				else { st.markDirty(); mount(); tl.render(); }
+			},
+			onSeek: (t, scrubbing, done) => { if (t != null) seek(t, scrubbing); }
+		});
+		const body = h('div.sst-se', {},
+			h('div.sst-se-tools', {}, h('span.sst-note', { text: 'Screen' }), presetSel, zoneBtn, previewBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Drag panes to place them · drag the edge knob to resize' })),
+			h('div.sst-se-stage', {}, stagebox),
+			h('div.sst-col.sst-col-insp', {}, inspector),
+			h('div.sst-se-tl', {}, tl.el));
+		main.append(body);
+
+		const actions = [h('a.sst-btn.is-ghost', { href: 'https://www.youtube.com/watch?v=' + vid, target: '_blank', rel: 'noopener', text: 'YouTube ↗' })];
+		if (st.id) actions.push(h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Delete', onclick: () => del() }));
+		headFor(st, 'stage', () => save(), actions);
+		if (!st.id) st.markDirty(); else st.markClean();
+
+		function fillAdd() {
+			addSel.textContent = '';
+			addSel.append(h('option', { value: '', text: '+ Add a pane at the playhead…' }), ...[...store.panes.values()].map((p) => h('option', { value: p.id, text: p.title + (p.status === 'draft' ? ' (draft)' : '') })));
+		}
+		fillAdd();
+		const cueLabel = (c) => (typeof c.pane === 'number' ? paneTitle(c.pane) : (c.pane && (c.pane.name || typeLabel(c.pane.type))) || 'Inline pane');
+		const isDraft = (c) => typeof c.pane === 'number' && store.panes.get(c.pane) && store.panes.get(c.pane).status === 'draft';
+
+		/* ---- canvas (iframe) ---- */
+		let W = null, D = null, hero = null, heroApi = null, entry = null, selBox = null, zoneEl = null, warnings = [];
+		function fitFrame() {
+			const [pw, ph] = st.preset.split('x').map(Number);
+			const r = stagebox.getBoundingClientRect();
+			const k = Math.min((r.width - 24) / pw, (r.height - 24) / ph, 1);
+			Object.assign(iframe.style, { width: pw + 'px', height: ph + 'px', transform: 'scale(' + k + ')' });
+			Object.assign(scaler.style, { width: pw * k + 'px', height: ph * k + 'px' });
+			st.k = k;
+		}
+		const ro = new ResizeObserver(fitFrame);
+		ro.observe(stagebox);
+		function loadCanvas() {
+			entry = null; W = D = hero = heroApi = null;
+			iframe.src = B.canvas + '&video=' + encodeURIComponent(vid) + '&captions=' + encodeURIComponent(effCaptions());
+		}
+		iframe.addEventListener('load', () => {
+			try { W = iframe.contentWindow; D = iframe.contentDocument; } catch (e) { return; }
+			hero = D && D.querySelector('[data-scrim-hero]');
+			if (!hero || !W.Scrim) return;
+			const wait = () => {
+				heroApi = (W.Scrim.heroes || []).find((x) => x.el === hero);
+				if (!heroApi) { setTimeout(wait, 50); return; }
+				heroApi.ensure();
+				heroApi.setPaused(st.paused);
+				selBox = D.body.appendChild(Object.assign(D.createElement('div'), { className: 'sst-sel', hidden: true }));
+				selBox.innerHTML = '<span class="sst-sel-tag"></span><span class="sst-knob sst-knob--r"></span>';
+				zoneEl = D.body.appendChild(Object.assign(D.createElement('div'), { className: 'sst-cc-zone', hidden: true }));
+				zoneEl.innerHTML = '<span>Captions</span>';
+				D.addEventListener('pointerdown', onCanvasDown);
+				D.addEventListener('keydown', onKey);
+				mount();
+			};
+			wait();
+		});
+		function mount() {
+			if (!W || !hero) return;
+			if (entry) entry.destroy();
+			hero.classList.toggle('is-studio-edit', !st.preview);
+			const res = { scrim: 1, video: st.doc.video, cues: st.doc.cues.map((c) => Object.assign({}, c, { pane: typeof c.pane === 'number' ? (store.panes.get(c.pane) ? Object.assign(resolve(store.panes.get(c.pane).doc, new Set([c.pane])), { ref: c.pane }) : placeholder('Missing pane')) : resolve(c.pane, new Set()) })) };
+			entry = W.Scrim.stage(hero, res, { edit: !st.preview, clock: now });
+		}
+		function ctl() { return heroApi && heroApi.player(); }
+		function now() {
+			if (st.scrub != null) {
+				const c = ctl(), t = c ? c.time() : st.scrub;
+				if (performance.now() < st.scrubUntil && Math.abs(t - st.scrub) > 0.4) return st.scrub;
+				st.scrub = null;
+			}
+			const c = ctl();
+			return c ? c.time() : 0;
+		}
+		function seek(t, live) {
+			st.scrub = t;
+			st.scrubUntil = performance.now() + 1500;
+			const c = ctl();
+			if (c && c.seek) c.seek(t);
+		}
+		function toggle() {
+			st.paused = !st.paused;
+			if (heroApi) heroApi.setPaused(st.paused);
+			playBtn.textContent = st.paused ? '▶' : '❚❚';
+			playBtn.setAttribute('aria-label', st.paused ? 'Play' : 'Pause');
+		}
+
+		/* Drag / resize cues inside the canvas. */
+		let drag = null;
+		function onCanvasDown(e) {
+			if (st.preview || !entry) return;
+			const knob = e.target.closest && e.target.closest('.sst-knob');
+			const wrap = knob ? entry.cues[st.sel] && entry.cues[st.sel].wrap : e.target.closest && e.target.closest('.scrim-cue');
+			if (!wrap) { if (!e.target.closest('.scrim-pane, .scrim-hero-controls')) select(-1); return; }
+			e.preventDefault();
+			const i = +wrap.getAttribute('data-cue');
+			if (i !== st.sel) select(i);
+			const c = st.doc.cues[i];
+			const lr = entry.layer.getBoundingClientRect();
+			drag = { i, c, wrap, knob: !!knob, x: e.clientX, y: e.clientY, cx: c.x, cy: c.y, cw: c.w, lr, moved: false };
+			D.addEventListener('pointermove', onCanvasMove);
+			D.addEventListener('pointerup', onCanvasUp, { once: true });
+		}
+		function onCanvasMove(e) {
+			if (!drag) return;
+			const dx = (e.clientX - drag.x) / drag.lr.width * 100, dy = (e.clientY - drag.y) / drag.lr.height * 100;
+			if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 2) drag.moved = true;
+			if (!drag.moved) return;
+			const c = drag.c;
+			if (drag.knob) {
+				const a = c.anchor || 'tl', sign = a === 'tr' || a === 'br' ? -1 : 1, f = a === 'c' ? 2 : 1;
+				c.w = r1(clamp(drag.cw + sign * f * dx, 1, 100));
+				drag.wrap.style.width = c.w + '%';
+			} else {
+				c.x = r1(clamp(drag.cx + dx, 0, 100));
+				c.y = r1(clamp(drag.cy + dy, 0, 100));
+				drag.wrap.style.left = c.x + '%';
+				drag.wrap.style.top = c.y + '%';
+			}
+		}
+		function onCanvasUp() {
+			D.removeEventListener('pointermove', onCanvasMove);
+			if (drag && drag.moved) { st.markDirty(); mount(); renderInspector(); }
+			drag = null;
+		}
+
+		/* Drop a pane from the library onto the video. */
+		catcher.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('text/scrim-pane')) { e.preventDefault(); catcher.classList.add('is-over'); } });
+		catcher.addEventListener('dragleave', () => catcher.classList.remove('is-over'));
+		catcher.addEventListener('drop', (e) => {
+			e.preventDefault();
+			catcher.classList.remove('is-over');
+			document.body.classList.remove('sst-dragging-pane');
+			const pid = +e.dataTransfer.getData('text/scrim-pane');
+			if (!pid || !entry) return;
+			const fr = iframe.getBoundingClientRect(), k = st.k || 1;
+			const px = (e.clientX - fr.left) / k, py = (e.clientY - fr.top) / k;
+			const lr = entry.layer.getBoundingClientRect();
+			addCue(pid, { x: r1(clamp((px - lr.left) / lr.width * 100, 0, 95)), y: r1(clamp((py - lr.top) / lr.height * 100, 0, 95)) });
+		});
+
+		function addCue(pid, pos) {
+			const c = Object.assign(newCue(pid, now()), pos || {});
+			st.doc.cues.push(c);
+			st.markDirty();
+			mount();
+			select(st.doc.cues.length - 1);
+		}
+		function select(i, jump) {
+			st.sel = i;
+			const c = st.doc.cues[i];
+			if (c && jump) {
+				const t = now(), end = c.dur > 0 ? c.at + c.dur : Infinity;
+				if (t < c.at || t >= end) seek(c.at + 0.05);
+			}
+			tl.render();
+			renderInspector();
+		}
+		function removeSel() {
+			if (st.sel < 0) return;
+			st.doc.cues.splice(st.sel, 1);
+			st.sel = -1;
+			st.markDirty();
+			mount();
+			tl.render();
+			renderInspector();
+		}
+
+		/* ---- per-frame: playhead, selection box, caption zone, warnings ---- */
+		let raf = 0, lastWarn = '';
+		function clip(a, b) { return a && b && Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top); }
+		function frame() {
+			raf = requestAnimationFrame(frame);
+			const c = ctl();
+			if (c && c.duration && c.duration() > 0 && Math.abs((st.dur || 0) - c.duration()) > 0.5) { st.dur = c.duration(); tl.render(); }
+			const t = now();
+			timeOut.textContent = fmt(t) + (st.dur ? ' / ' + fmt(st.dur) : '');
+			tl.tick();
+			if (!entry || !hero || !selBox) return;
+			const ccOn = effCaptions() !== 'off';
+			const z = ccOn ? W.Scrim.captions.zone(hero, true) : null;
+			warnings = entry.cues.map((q) => !q.wrap.hidden && clip(z, q.wrap.getBoundingClientRect()));
+			const sig = warnings.join();
+			if (sig !== lastWarn) { lastWarn = sig; tl.render(); renderWarn(); }
+			const q = !st.preview && entry.cues[st.sel];
+			const hit = q && warnings[st.sel];
+			if (q && !q.wrap.hidden) {
+				const r = q.wrap.getBoundingClientRect();
+				Object.assign(selBox.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+				selBox.hidden = false;
+				selBox.classList.toggle('is-warn', !!hit);
+				selBox.firstChild.textContent = cueLabel(st.doc.cues[st.sel]) + (hit ? ' · over captions' : '');
+				const kn = selBox.lastChild, right = !['tr', 'br'].includes(st.doc.cues[st.sel].anchor);
+				kn.className = 'sst-knob ' + (right ? 'sst-knob--r' : 'sst-knob--l');
+				kn.hidden = entry.layer.classList.contains('is-stacked');
+			} else selBox.hidden = true;
+			const showZone = z && !st.preview && (st.zone || drag || hit);
+			zoneEl.hidden = !showZone;
+			if (showZone) { Object.assign(zoneEl.style, { left: z.left + 'px', top: z.top + 'px', width: z.right - z.left + 'px', height: z.bottom - z.top + 'px' }); zoneEl.classList.toggle('is-hit', !!hit); }
+		}
+		raf = requestAnimationFrame(frame);
+
+		/* ---- inspector ---- */
+		const warnBox = h('div.sst-warnbox');
+		function renderWarn() {
+			warnBox.textContent = '';
+			const c = st.doc.cues[st.sel];
+			if (!c || !warnings[st.sel]) return;
+			const g = effGuard(c);
+			warnBox.append(h('div.sst-warn', { role: 'status' },
+				h('strong', { text: g === 'move' ? 'This pane is over the captions area.' : 'This pane covers the captions.' }),
+				h('p', { text: g === 'move' ? 'Visitors see it lifted clear of the captions while they show, if there is room above. Keep captions readable for everyone who needs them.' : 'Viewers who rely on captions will not be able to read them under this pane.' }),
+				h('div.sst-row', {},
+					g !== 'move' ? h('button.sst-btn', { type: 'button', text: 'Move clear of captions', onclick: () => { c.ccGuard = 'move'; st.markDirty(); renderInspector(); } }) : null,
+					g !== 'allow' ? h('button.sst-btn.is-ghost', { type: 'button', text: 'Keep it here anyway', onclick: () => { c.ccGuard = 'allow'; st.markDirty(); renderInspector(); } }) : null,
+					h('button.sst-btn.is-ghost', { type: 'button', text: 'Turn captions off for this video', onclick: () => { if (!window.confirm('Turn captions off for this video? Viewers can still turn them on with the CC button.')) return; st.doc.captions = 'off'; st.markDirty(); loadCanvas(); renderInspector(); } }))));
+		}
+		function renderInspector() {
+			inspector.textContent = '';
+			const c = st.doc.cues[st.sel];
+			if (!c) {
+				const capSpec = Object.assign({}, T.stage.captions, { optionLabels: { inherit: 'Site setting (' + human(B.site.captions || 'on') + ')', on: 'Always on', viewer: 'Viewer’s YouTube setting', off: 'Off' } });
+				put(inspector, 
+					section('Video', h('div.sst-video', {}, h('img', { src: thumb(vid), alt: '' }), h('span', { text: st.vtitle || vid }))),
+					section('Captions', control(capSpec, st.doc.captions, (v) => { st.doc.captions = v; st.markDirty(); loadCanvas(); }, 'captions'),
+						h('p.sst-note', { text: 'Panes over the captions area are flagged. The site setting for panes over captions is “' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + '”; each cue can override it.' })),
+					section('Cues', st.doc.cues.length ? h('ol.sst-cuelist', {}, st.doc.cues.map((q, i) => h('li', {}, h('button', { type: 'button', onclick: () => select(i, true) }, h('strong', { text: cueLabel(q) }), h('small', { text: fmt(q.at) + (q.dur > 0 ? ' – ' + fmt(q.at + q.dur) : ' → end') }))))) : h('p.sst-note', { text: 'No cues yet.' })),
+					st.status === 'draft' ? h('p.sst-note.is-hint', { text: 'This stage is a draft. Set it to “Live on the site” and save to show it on this video.' }) : null);
+				return;
+			}
+			const set = (k, re) => (v) => { c[k] = v; st.markDirty(); if (re !== false) mountSoon(); if (k === 'at' || k === 'dur') tl.render(); };
+			const paneSel = h('select', { onchange: (e) => { c.pane = +e.target.value; st.markDirty(); mount(); tl.render(); renderInspector(); } },
+				typeof c.pane !== 'number' ? h('option', { value: '', selected: true, text: 'Inline pane' }) : null,
+				[...store.panes.values()].map((p) => h('option', { value: p.id, selected: p.id === c.pane ? true : null, text: p.title + (p.status === 'draft' ? ' (draft)' : '') })));
+			const F = (k) => control(T.cue[k], c[k], set(k), k);
+			put(inspector, 
+				section('Pane', h('div.sst-field', {}, h('label', { text: 'Shows' }), paneSel),
+					h('div.sst-row', {}, typeof c.pane === 'number' ? h('button.sst-btn.is-ghost', { type: 'button', text: 'Edit this pane', onclick: () => open('pane', c.pane) }) : null),
+					isDraft(c) ? h('p.sst-note.is-hint', { text: 'This pane is a draft, so visitors won’t see it. Set it to “Ready to use” in the pane.' }) : null),
+				warnBox,
+				section('Timing', h('div.sst-grid2', {}, F('at'), F('dur')), h('div.sst-row', {}, h('button.sst-btn.is-ghost', { type: 'button', text: 'Start at playhead', onclick: () => { c.at = r1(now()); st.markDirty(); mount(); tl.render(); renderInspector(); } }), h('button.sst-btn.is-ghost', { type: 'button', text: 'End at playhead', onclick: () => { const t = now(); if (t > c.at) { c.dur = r1(t - c.at); st.markDirty(); mount(); tl.render(); renderInspector(); } } }))),
+				section('Position', h('div.sst-grid3', {}, F('x'), F('y'), F('w')), F('anchor'), entry && entry.layer.classList.contains('is-stacked') ? h('p.sst-note.is-hint', { text: 'On this screen size cues stack at the top. Pick a wider screen to place them.' }) : null),
+				section('Motion', h('div.sst-grid2', {}, F('enter'), F('exit')), F('play')),
+				section('Captions and phones', control(Object.assign({}, T.cue.ccGuard, { optionLabels: { inherit: 'Site setting (' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + ')', move: 'Move clear of captions', allow: 'Leave it over captions' } }), c.ccGuard, set('ccGuard', false), 'ccGuard'), F('small')),
+				h('div.sst-row.sst-insp-foot', {},
+					h('button.sst-btn.is-ghost', { type: 'button', text: 'Duplicate', onclick: () => { const d = clone(c); d.at = r1((c.dur > 0 ? c.at + c.dur : c.at + 4)); st.doc.cues.push(d); st.markDirty(); mount(); select(st.doc.cues.length - 1, true); } }),
+					h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Remove cue', onclick: () => removeSel() })));
+			renderWarn();
+		}
+		const mountSoon = debounce(mount, 150);
+
+		async function save() {
+			st.saveBtn.disabled = true;
+			try {
+				const r = await ability('scrim/save-stage', Object.assign({ title: st.title || 'Untitled stage', status: st.status, doc: st.doc }, st.id ? { id: st.id } : {}));
+				store.stages.set(r.id, r);
+				const fresh = !st.id;
+				st.id = r.id;
+				st.doc = Object.assign(clone(r.doc), { captions: r.doc.captions || 'inherit' });
+				st.markClean();
+				metaCache.delete(vid);
+				toast('Saved “' + r.title + '”' + (r.status === 'publish' ? '. It is live on this video.' : ' as a draft.'));
+				if (fresh) { open('stage', r.id); return; }
+				mount();
+				tl.render();
+				renderInspector();
+				renderLib();
+			} catch (e) { toast('Not saved: ' + e.message, 'err'); } finally { st.saveBtn.disabled = false; }
+		}
+		async function del() {
+			if (!window.confirm('Delete “' + st.title + '”? Its video will show no overlays. It goes to the trash.')) return;
+			try {
+				await ability('scrim/delete-stage', { id: st.id });
+				store.stages.delete(st.id);
+				st.isDirty = false;
+				toast('Moved to the trash.');
+				open('home');
+			} catch (e) { toast('Not deleted: ' + e.message, 'err'); }
+		}
+
+		fitFrame();
+		loadCanvas();
+		renderInspector();
+		tl.render();
+		return {
+			ref: { kind: 'stage', id: st.id },
+			dirty: () => st.isDirty,
+			save, removeSel, toggle,
+			refresh: () => mount(),
+			deselect: () => select(-1),
+			nudge: (dx, dy) => { const c = st.doc.cues[st.sel]; if (!c) return; c.x = r1(clamp(c.x + dx, 0, 100)); c.y = r1(clamp(c.y + dy, 0, 100)); st.markDirty(); mount(); renderInspector(); },
+			destroy() { cancelAnimationFrame(raf); ro.disconnect(); if (entry) entry.destroy(); iframe.src = 'about:blank'; }
+		};
+	}
+
+	/* ================= start ================= */
+	const m = /^#(pane|stage)(?:=(\d+))?$/.exec(location.hash);
+	if (m && m[2]) open(m[1], +m[2]); else open('home');
+})();

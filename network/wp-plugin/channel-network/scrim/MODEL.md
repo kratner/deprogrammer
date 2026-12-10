@@ -71,6 +71,7 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
 {
   "scrim": 1,
   "video": { "provider": "youtube", "id": "zQgydA0UdIU" },
+  "captions": "inherit",
   "cues": [
     { "pane": 123, "at": 5, "dur": 20, "x": 4, "y": 8, "w": 34, "anchor": "tl",
       "enter": "flip", "exit": "fade", "play": "loop", "ccGuard": "inherit" }
@@ -88,19 +89,43 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
   and `inherit` uses the site setting. With `allow`, signed-in editors see a "Covers
   captions" tag. See the captions section in the 1.9.0 notes and #82.
 - **`pane`:** either a saved pane's id or an inline pane.
+- **`captions`** (stage): `inherit` uses the site setting; `on`, `viewer` (the viewer's
+  YouTube choice) or `off` set captions for this video only. Studio's "Turn captions off
+  for this video" sets `off`.
 
 ## Runtime (assets/scrim/scrim-panes.js)
 
 - `Scrim.types[type]` holds `render(node, el, ctx)` and an optional `tick(node, el, t)`.
   `Scrim.renderPane(node)` builds the DOM tree.
-- `Scrim.stage(hero, doc, ctl)` mounts each cue in `.scrim-cues`. While the video plays,
+- `Scrim.stage(hero, doc, opts)` mounts each cue in `.scrim-cues`. While the video plays,
   it reads `ctl.time()` on each animation frame, shows and hides cues with their
   enter/exit transitions, and drives each pane's keyframes in local time.
 - **Reduced motion and Save-Data:** cues whose window includes 0 s show still, with no
   keyframes, enter animations or embeds.
 - **Without JavaScript:** only the server-rendered info pane shows.
 
-## Not in v1
+## Scrim Studio (#82, plugin 1.12.0)
 
-Studio editing (#82), the starter overlay library (#83), themes (#84), and stages
-for sources other than the hero.
+wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
+`assets/scrim/studio.js|css`, `canvas.css`).
+
+- **Library:** stages and panes, with live mini previews. Drag a pane onto a stage's video.
+- **Pane Designer:** forms built from `types.json`; compound panes with new or saved parts
+  (layers tree, reorder, drag and resize, "copy it in here" to stop following a saved
+  pane); keyframes on the pane's own timeline; a "Used in" list.
+- **Stage:** an iframe renders the host's real page around the hero (the
+  `scrim_studio_canvas` action; for Channel Network, `CN_Page::studio_canvas`) at a chosen
+  screen size, so media queries and the two-column layout match what visitors get. Cues
+  are dragged and resized there, and a timeline has a track per cue (move, trim, seek).
+  The caption area is drawn; a cue over it gets a warning with three fixes: move clear,
+  keep it here, or turn captions off for this video. "Preview as visitors see it" plays
+  with the real transitions and caption guard.
+- Saves go through the `scrim/save-*` abilities over REST, so Studio, WP-CLI and MCP share
+  one validator. Runtime hooks Studio uses: `Scrim.stage(hero, doc, { edit, clock })`,
+  `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's
+  `ensure()` and `setPaused()`, and the YouTube adapter's `seek(t)`.
+
+## Not yet
+
+The starter overlay library (#83), themes (#84), and stages for sources other than the
+hero.
