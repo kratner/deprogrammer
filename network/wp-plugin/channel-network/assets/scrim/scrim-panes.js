@@ -214,14 +214,19 @@
 		if (by.blur) s.filter = 'blur(' + v('blur', 0) + 'px)';
 	}
 
+	Scrim.animate = animate; /* Studio scrubs pane timelines with it */
+
 	/* ---------- Stage: cues on the hero's clock ---------- */
-	Scrim.stage = function (hero, doc) {
+	/* opts.edit (Studio): cues appear and go without transitions, captions guard off (Studio
+	   warns instead), and every cue whose window includes the time shows. */
+	Scrim.stage = function (hero, doc, opts) {
+		opts = opts || {};
 		var stage = hero.querySelector('[data-scrim-stage]');
 		if (!stage || !doc || !doc.cues) return null;
 		var layer = el('div', 'scrim-cues', stage);
 		var still = reduce || hero.classList.contains('is-still');
 		var heroGuard = hero.getAttribute('data-cc-guard') || 'move';
-		var cues = doc.cues.map(function (c) {
+		var cues = doc.cues.map(function (c, i) {
 			var ctx = { still: still, nodes: [] };
 			var wrap = el('div', 'scrim-cue scrim-cue--' + (c.anchor || 'tl'), layer);
 			wrap.style.left = (c.x || 0) + '%';
@@ -229,12 +234,13 @@
 			wrap.style.width = (c.w || 30) + '%';
 			wrap.style.setProperty('--scrim-cue-w2', Math.min(100, (c.w || 30) * 2.4) + '%');
 			if (c.small === 'hide') wrap.setAttribute('data-small', 'hide');
-			wrap.setAttribute('data-scrim-guard', '');
+			if (!opts.edit) wrap.setAttribute('data-scrim-guard', '');
+			wrap.setAttribute('data-cue', String(i));
 			var g = c.ccGuard && c.ccGuard !== 'inherit' ? c.ccGuard : heroGuard;
 			wrap.setAttribute('data-cc-guard', g);
 			wrap.hidden = true;
-			var fx = el('div', 'scrim-cue-fx scrim-enter--' + (c.enter || 'flip') + ' scrim-exit--' + (c.exit || 'fade'), wrap);
-			fx.appendChild(Scrim.renderPane(c.pane, ctx));
+			var fx = el('div', 'scrim-cue-fx' + (opts.edit ? '' : ' scrim-enter--' + (c.enter || 'flip') + ' scrim-exit--' + (c.exit || 'fade')), wrap);
+			if (c.pane && typeof c.pane === 'object') fx.appendChild(Scrim.renderPane(c.pane, ctx));
 			return { c: c, wrap: wrap, fx: fx, nodes: ctx.nodes, on: false, timer: null };
 		});
 
@@ -254,7 +260,8 @@
 				if (q.wrap.getBoundingClientRect().bottom > limit - 8) q.wrap.classList.add('is-squeezed');
 			});
 		}
-		if ('ResizeObserver' in window) new ResizeObserver(fit).observe(layer);
+		var ro = 'ResizeObserver' in window ? new ResizeObserver(fit) : null;
+		if (ro) ro.observe(layer);
 
 		function show(q) {
 			clearTimeout(q.timer);
@@ -263,14 +270,14 @@
 			q.fx.classList.remove('is-out');
 			q.fx.classList.add('is-in');
 			q.nodes.forEach(function (n) { if (n._fit) n._fit(); if (n._show) n._show(); });
-			requestAnimationFrame(function () { fit(); if (Scrim.guard) Scrim.guard(hero); });
+			requestAnimationFrame(function () { fit(); if (Scrim.guard && !opts.edit) Scrim.guard(hero); });
 		}
 		function hide(q) {
 			q.on = false;
 			q.fx.classList.remove('is-in');
 			q.fx.classList.add('is-out');
 			q.nodes.forEach(function (n) { if (n._hide) n._hide(); });
-			q.timer = setTimeout(function () { if (!q.on) { q.wrap.hidden = true; fit(); } }, still ? 0 : 450);
+			q.timer = setTimeout(function () { if (!q.on) { q.wrap.hidden = true; fit(); } }, still || opts.edit ? 0 : 450);
 		}
 		function frame(t) {
 			cues.forEach(function (q) {
@@ -287,14 +294,26 @@
 			});
 		}
 
-		var entry = { hero: hero, cues: cues, frame: frame, fit: fit };
+		var alive = true;
+		var entry = { hero: hero, cues: cues, frame: frame, fit: fit, layer: layer,
+			destroy: function () {
+				alive = false;
+				if (ro) ro.disconnect();
+				cues.forEach(function (q) { clearTimeout(q.timer); q.nodes.forEach(function (n) { if (n._hide) n._hide(); }); });
+				layer.remove();
+				Scrim.stages = (Scrim.stages || []).filter(function (x) { return x !== entry; });
+				if (Scrim.guard) Scrim.guard(hero);
+			} };
 		(Scrim.stages = Scrim.stages || []).push(entry);
 
-		if (still) { frame(0); return entry; }
+		if (still && !opts.clock) { frame(0); return entry; }
 		var h = Scrim.heroes && Scrim.heroes.filter(function (x) { return x.el === hero; })[0];
 		var last = -1;
 		(function loop() {
-			var ctl = h && h.player(), t = ctl && hero.classList.contains('is-playing') ? ctl.time() : (last < 0 ? 0 : last);
+			if (!alive) return;
+			var t;
+			if (opts.clock) t = opts.clock();
+			else { var ctl = h && h.player(); t = ctl && hero.classList.contains('is-playing') ? ctl.time() : (last < 0 ? 0 : last); }
 			if (t !== last) { frame(t); last = t; }
 			requestAnimationFrame(loop);
 		})();

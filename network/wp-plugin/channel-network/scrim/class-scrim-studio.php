@@ -1,0 +1,133 @@
+<?php
+/**
+ * FILE: class-scrim-studio.php
+ * PATH: network/wp-plugin/channel-network/scrim/class-scrim-studio.php
+ *
+ * Scrim Studio (kratner/planning #82): the overlay editor in wp-admin.
+ * - Library of panes and stages (open, duplicate, delete; drag a pane onto a stage).
+ * - Pane Designer: element types from scrim/types.json, compound panes with nested and
+ *   saved panes, drag and resize children, its own keyframe timeline.
+ * - Stage: the source video plays in a canvas that renders the real hero at a chosen
+ *   screen size; drag and resize cues, a timeline track per cue, caption warnings.
+ * All reads and writes go through the scrim/* abilities over REST (one permission check,
+ * the same validation as WP-CLI and MCP). The page itself only boots the data.
+ *
+ * Host plugins supply the canvas (the page around the hero) with the
+ * 'scrim_studio_canvas' action, and suggested videos with 'scrim_studio_videos'.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class Scrim_Studio {
+
+	const PAGE = 'scrim-studio';
+
+	public static function init() {
+		add_action( 'admin_menu', [ __CLASS__, 'menu' ], 11 ); // after the host's top-level menu
+		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'assets' ] );
+		add_action( 'admin_post_scrim_canvas', [ __CLASS__, 'canvas' ] );
+		add_action( 'rest_api_init', [ __CLASS__, 'routes' ] );
+	}
+
+	public static function menu() {
+		$parent = apply_filters( 'scrim_admin_parent', 'tools.php' );
+		add_submenu_page( is_string( $parent ) ? $parent : 'tools.php', 'Scrim Studio', 'Scrim Studio', 'manage_options', self::PAGE, [ __CLASS__, 'render' ], 1 );
+	}
+
+	public static function is_page( $hook ) {
+		return is_string( $hook ) && false !== strpos( $hook, self::PAGE );
+	}
+
+	public static function assets( $hook ) {
+		if ( ! self::is_page( $hook ) ) {
+			return;
+		}
+		$url = plugins_url( 'assets/scrim/', dirname( __DIR__ ) . '/channel-network.php' );
+		$ver = defined( 'CN_VERSION' ) ? CN_VERSION : '1';
+		wp_enqueue_style( 'scrim-studio-inter', 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap', [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
+		wp_enqueue_style( 'scrim-panes', $url . 'scrim-panes.css', [], $ver );
+		wp_enqueue_style( 'scrim-studio', $url . 'studio.css', [ 'scrim-panes', 'scrim-studio-inter' ], $ver );
+		wp_enqueue_script( 'scrim', $url . 'scrim.js', [], $ver, true );
+		wp_enqueue_script( 'scrim-panes', $url . 'scrim-panes.js', [ 'scrim' ], $ver, true );
+		wp_enqueue_script( 'scrim-studio', $url . 'studio.js', [ 'scrim-panes' ], $ver, true );
+		wp_add_inline_script( 'scrim-studio', 'window.SCRIM_STUDIO = ' . wp_json_encode( self::boot(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+		add_filter( 'admin_body_class', static fn( $c ) => $c . ' scrim-studio-page' );
+	}
+
+	private static function items( $type ) {
+		return array_map( static function ( $p ) {
+			return [
+				'id'       => $p->ID,
+				'uid'      => Scrim_Sync::ensure_uid( $p->ID ),
+				'title'    => $p->post_title,
+				'status'   => $p->post_status,
+				'modified' => $p->post_modified,
+				'doc'      => Scrim_Model::doc( $p ),
+			];
+		}, get_posts( [ 'post_type' => $type, 'post_status' => [ 'publish', 'draft' ], 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ] ) );
+	}
+
+	private static function boot() {
+		$abilities = [];
+		foreach ( wp_get_abilities() as $ab ) {
+			if ( 0 !== strpos( $ab->get_name(), 'scrim/' ) ) {
+				continue;
+			}
+			$a = $ab->get_meta()['annotations'] ?? [];
+			$abilities[ $ab->get_name() ] = ! empty( $a['readonly'] ) ? 'GET' : ( ! empty( $a['destructive'] ) ? 'DELETE' : 'POST' );
+		}
+		$site = (array) apply_filters( 'scrim_studio_site', [ 'captions' => 'on', 'ccGuard' => 'move', 'name' => get_bloginfo( 'name' ) ] );
+		return [
+			'types'     => Scrim_Model::types(),
+			'panes'     => self::items( Scrim_Model::PANE ),
+			'stages'    => self::items( Scrim_Model::STAGE ),
+			'videos'    => array_values( (array) apply_filters( 'scrim_studio_videos', [] ) ),
+			'site'      => $site,
+			'abilities' => $abilities,
+			'rest'      => esc_url_raw( rest_url() ),
+			'nonce'     => wp_create_nonce( 'wp_rest' ),
+			'canvas'    => admin_url( 'admin-post.php?action=scrim_canvas' ),
+			'canHtml'   => current_user_can( 'unfiltered_html' ),
+			'version'   => defined( 'CN_VERSION' ) ? CN_VERSION : '',
+		];
+	}
+
+	public static function render() {
+		echo '<div id="scrim-studio" class="sst" aria-busy="true"><p class="sst-loading">Loading Scrim Studio…</p></div>';
+		echo '<noscript><p>Scrim Studio needs JavaScript.</p></noscript>';
+	}
+
+	/** The canvas the Stage editor shows: the host's real page around the hero, for one video. */
+	public static function canvas() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.', 403 );
+		}
+		$video = isset( $_GET['video'] ) ? preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_GET['video'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		$cc    = isset( $_GET['captions'] ) ? sanitize_key( wp_unslash( $_GET['captions'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( '' === $video ) {
+			wp_die( 'No video.', 400 );
+		}
+		nocache_headers();
+		header( 'X-Frame-Options: SAMEORIGIN' );
+		if ( has_action( 'scrim_studio_canvas' ) ) {
+			do_action( 'scrim_studio_canvas', $video, in_array( $cc, [ 'on', 'viewer', 'off' ], true ) ? $cc : 'on' );
+		} else {
+			echo '<!doctype html><p>No canvas for this site.</p>';
+		}
+		exit;
+	}
+
+	public static function routes() {
+		register_rest_route( 'scrim/v1', '/studio/video', [
+			'methods'             => 'GET',
+			'permission_callback' => static fn() => current_user_can( 'manage_options' ),
+			'args'                => [ 'id' => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,20}$', 'required' => true ] ],
+			'callback'            => static function ( $r ) {
+				$id = (string) $r['id'];
+				$st = Scrim_Model::stage_for( 'youtube', $id );
+				$q  = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => [ 'publish', 'draft' ], 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => 'youtube:' . $id ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				return [ 'id' => $id, 'stage' => $q ? (int) $q[0] : null, 'live' => (bool) $st ] + Scrim_Model::video_meta( $id );
+			},
+		] );
+	}
+}

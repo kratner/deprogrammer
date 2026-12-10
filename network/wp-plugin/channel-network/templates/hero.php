@@ -17,7 +17,7 @@ $cn_h_img   = 'https://i.ytimg.com/vi/' . $cn_hero['id'];
 $cn_h_watch = CN_Highlights::watch_url( $cn_hero['id'] );
 $cn_h_lang  = strtolower( substr( (string) get_locale(), 0, 2 ) ) ?: 'en';
 ?>
-<section class="scrim-hero" id="cn-hero" data-scrim-hero data-provider="youtube" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" data-captions="<?php echo esc_attr( CN_Settings::get( 'hero_captions' ) ); ?>" data-cc-guard="<?php echo esc_attr( CN_Settings::get( 'hero_cc_guard' ) ); ?>" data-lang="<?php echo esc_attr( $cn_h_lang ); ?>"<?php echo current_user_can( 'manage_options' ) ? ' data-scrim-editor' : ''; ?> aria-labelledby="cn-hero-h">
+<section class="scrim-hero" id="cn-hero" data-scrim-hero data-provider="youtube" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" data-captions="<?php echo esc_attr( $cn_hero['captions'] ?? CN_Page::hero_captions() ); ?>" data-cc-guard="<?php echo esc_attr( CN_Settings::get( 'hero_cc_guard' ) ); ?>" data-lang="<?php echo esc_attr( $cn_h_lang ); ?>"<?php echo current_user_can( 'manage_options' ) ? ' data-scrim-editor' : ''; ?> aria-labelledby="cn-hero-h">
 	<div class="scrim-hero-media" aria-hidden="true">
 		<img class="scrim-hero-ambient" src="<?php echo esc_url( $cn_h_img . '/hqdefault.jpg' ); ?>" alt="" width="480" height="360" decoding="async">
 		<div class="scrim-hero-frame">

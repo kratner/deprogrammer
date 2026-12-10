@@ -5,7 +5,7 @@
 
    - Provider adapters (Scrim.providers): video is always an embed, never hosted. Every
      adapter returns the same controller, so stages and cues work the same for any
-     service: play(), pause(), mute(), unmute(), isMuted(), time(), duration(), state(), on(ev, fn)
+     service: play(), pause(), mute(), unmute(), isMuted(), time(), seek(t), duration(), state(), on(ev, fn)
      with events 'ready', 'playing', 'paused', 'ended', 'error', plus captions(on) and
      captionsShowing(). YouTube is the only adapter so far; Vimeo etc. plug in beside it.
    - Captions (Scrim.captions): the hero keeps captions readable. While they show, the
@@ -80,6 +80,7 @@
 					try { var t = player.getOption('captions', 'track'); return !!(t && t.languageCode); } catch (e) { return false; }
 				},
 				time: function () { return ready ? player.getCurrentTime() || 0 : 0; },
+				seek: function (t) { if (ready) player.seekTo(Math.max(0, t), true); },
 				duration: function () { return ready ? player.getDuration() || 0 : 0; },
 				/* 'loading' | 'playing' | 'paused' | 'ended' | 'buffering' | 'cued' | 'unstarted' */
 				state: function () {
@@ -144,8 +145,8 @@
 	}
 	Scrim.captions = {
 		/* The caption area of a hero in viewport pixels, or null when captions are off. */
-		zone: function (hero) {
-			if (!hero.classList.contains('is-cc')) return null;
+		zone: function (hero, always) {
+			if (!always && !hero.classList.contains('is-cc')) return null; /* always: Studio shows it with captions off too */
 			var f = hero.querySelector('[data-scrim-player] iframe'), frame = hero.querySelector('.scrim-hero-frame') || hero;
 			if (!f) return null;
 			var v = rectOf(f), w = v.right - v.left, h = v.bottom - v.top;
@@ -219,7 +220,7 @@
 		var info = { video_id: id, video_title: (hero.getAttribute('data-title') || '').slice(0, 100), section: 'hero' };
 
 		hero.classList.add('is-js');
-		Scrim.heroes.push({ el: hero, player: function () { return ctl; } });
+		Scrim.heroes.push({ el: hero, player: function () { return ctl; }, ensure: function () { return ensure(); }, setPaused: function (p) { userPaused = !!p; apply(); } }); /* Studio drives the hero */
 		if (!auto) hero.classList.add('is-still');
 
 		function ensure() {

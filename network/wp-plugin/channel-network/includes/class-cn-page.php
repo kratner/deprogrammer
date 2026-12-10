@@ -133,8 +133,14 @@ final class CN_Page {
 
 	/** Channel avatar: the real YouTube avatar when known, else a coloured monogram. */
 	/** The Scrim stage (cues, refs inlined) for the hero video, or null. Memoized per request. */
+	/** True while rendering Scrim Studio's canvas: Studio mounts its own (unsaved) stage. */
+	public static $canvas = false;
+
 	public static function hero_stage() {
 		static $memo = false;
+		if ( self::$canvas ) {
+			return null;
+		}
 		if ( false === $memo ) {
 			$cur  = CN_Highlights::current();
 			$doc  = $cur ? Scrim_Model::stage_for( 'youtube', $cur[0]['id'] ) : null;
@@ -144,6 +150,64 @@ final class CN_Page {
 			}
 		}
 		return $memo;
+	}
+
+	/**
+	 * Scrim Studio's canvas (#82): this page's header, the real hero for $video and the
+	 * page column as placeholders, so Studio shows a stage exactly as visitors see it at
+	 * whatever screen size its iframe has. Admins only (Scrim_Studio::canvas checks).
+	 */
+	public static function studio_canvas( $video, $captions ) {
+		self::$canvas = true;
+		$h = null;
+		foreach ( CN_Highlights::all() as $i => $x ) {
+			if ( $x['id'] === $video ) {
+				$h = CN_Highlights::card( $x, $i );
+				break;
+			}
+		}
+		if ( ! $h ) {
+			$m = Scrim_Model::video_meta( $video );
+			$h = CN_Highlights::card( [ 'id' => $video, 'title' => '' !== $m['title'] ? $m['title'] : $video, 'channel' => $m['channel'] ?? '', 'channel_id' => $m['channel_id'] ?? '' ], 0 );
+		}
+		$cn_hero             = $h;
+		$cn_hero['captions'] = $captions;
+		$v                   = CN_VERSION;
+		$scrim               = CN_URL . 'assets/scrim/';
+		?><!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scrim canvas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&amp;display=swap">
+<link rel="stylesheet" href="<?php echo esc_url( CN_URL . 'assets/network.css?ver=' . $v ); ?>">
+<link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim.css?ver=' . $v ); ?>">
+<link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim-panes.css?ver=' . $v ); ?>">
+<link rel="stylesheet" href="<?php echo esc_url( $scrim . 'canvas.css?ver=' . $v ); ?>">
+</head><body class="cn scrim-canvas">
+<header class="cn-top">
+	<div class="cn-wrap cn-top-row">
+		<div class="cn-brand">
+			<span class="cn-logo"><img class="cn-logo-light" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-light.svg' ); ?>" alt="" width="137" height="34"><img class="cn-logo-dark" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-dark.svg' ); ?>" alt="" width="137" height="34"><img class="cn-logo-mark" src="<?php echo esc_url( CN_URL . 'assets/logo/mark.svg' ); ?>" alt="" width="34" height="34"></span>
+			<span class="cn-brand-sep" aria-hidden="true">/</span>
+			<span class="cn-title"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></span>
+		</div>
+	</div>
+	<div class="cn-wrap scrim-canvas-chips"><span></span><span></span><span></span><span></span><span></span></div>
+</header>
+<div class="cn-layout cn-layout--hero">
+	<?php include CN_DIR . 'templates/hero.php'; ?>
+	<div class="cn-flow"><div class="cn-wrap scrim-canvas-ghost" aria-hidden="true"><i></i><i></i><b></b><b></b><b></b><b></b></div></div>
+</div>
+<script src="<?php echo esc_url( $scrim . 'scrim.js?ver=' . $v ); ?>"></script>
+<script src="<?php echo esc_url( $scrim . 'scrim-panes.js?ver=' . $v ); ?>"></script>
+</body></html>
+		<?php
+	}
+
+	/** The hero video's captions mode: its stage's own choice, else the site setting. */
+	public static function hero_captions() {
+		$cur = CN_Highlights::current();
+		$doc = $cur ? Scrim_Model::stage_for( 'youtube', $cur[0]['id'] ) : null;
+		$c   = $doc['captions'] ?? 'inherit';
+		return in_array( $c, [ 'on', 'viewer', 'off' ], true ) ? $c : CN_Settings::get( 'hero_captions' );
 	}
 
 	public static function avatar_html( array $channel, $size = 32, $class = 'cn-avatar', $eager = false ) {
