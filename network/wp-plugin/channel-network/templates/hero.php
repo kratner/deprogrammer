@@ -18,8 +18,11 @@ $cn_h_watch = CN_Highlights::watch_url( $cn_hero['id'] );
 ?>
 <section class="scrim-hero" id="cn-hero" data-scrim-hero data-provider="youtube" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>" data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" aria-labelledby="cn-hero-h">
 	<div class="scrim-hero-media" aria-hidden="true">
+		<img class="scrim-hero-ambient" src="<?php echo esc_url( $cn_h_img . '/hqdefault.jpg' ); ?>" alt="" width="480" height="360" decoding="async">
+		<div class="scrim-hero-frame">
 		<img class="scrim-hero-poster" src="<?php echo esc_url( $cn_h_img . '/hqdefault.jpg' ); ?>" srcset="<?php echo esc_attr( $cn_h_img . '/hqdefault.jpg 480w, ' . $cn_h_img . '/sddefault.jpg 640w, ' . $cn_h_img . '/maxresdefault.jpg 1280w' ); ?>" sizes="100vw" alt="" width="1280" height="720" fetchpriority="high" decoding="async" onerror="this.removeAttribute('srcset')">
 		<div class="scrim-hero-player" data-scrim-player></div>
+		</div>
 		<div class="scrim-hero-shade"></div>
 	</div>
 

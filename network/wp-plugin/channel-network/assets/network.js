@@ -823,6 +823,7 @@
 			items.forEach(function (li, i) { li.hidden = i >= shown; });
 			moreRow.hidden = shown >= items.length;
 		}
+		if (!box.hidden) paint(); // opened by the server (the hero took the only current highlight)
 		btn.addEventListener('click', function () {
 			var open = box.hidden;
 			box.hidden = !open;
