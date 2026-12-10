@@ -615,6 +615,7 @@ body.admin-bar .cn-top { top: 32px; }
 	.cn-hl-body { padding: 8px 8px 8px 0; }
 }
 .cn-hl-grid { margin-top: clamp(20px, 2.4vw, 28px); }
+.cn-hl-archive { margin-bottom: clamp(16px, 2.4vw, 32px); } /* room before the next section (1.8.2) */
 .cn-hl-form {
 	margin: 0 0 20px; padding: clamp(14px, 2vw, 20px); max-width: 640px;
 	background: var(--cn-surface); border-radius: var(--cn-r-lg); box-shadow: var(--cn-shadow-sm), 0 0 0 1px var(--cn-line);
