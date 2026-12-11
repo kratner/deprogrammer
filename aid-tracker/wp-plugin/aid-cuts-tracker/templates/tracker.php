@@ -18,8 +18,8 @@ $kofi     = ACT_Page::support_url();
 $est      = $act['estimates'] ?? [];
 $proj     = $est['projection'] ?? [];
 $fund     = $act['funding'] ?? [];
-$page     = get_queried_object();
-$intro    = trim( (string) $page->post_content );
+$act_page = get_queried_object();
+$intro    = trim( (string) $act_page->post_content );
 $n        = static fn( $v ) => number_format_i18n( (float) $v );
 $m        = static fn( $v ) => number_format_i18n( $v / 1e6, 1 ) . 'M';
 $d        = static fn( $s ) => $s ? date_i18n( 'j M Y', strtotime( $s ) ) : '';
@@ -73,7 +73,7 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 
 	<section class="act-hero">
 		<p class="act-kicker"><?php esc_html_e( 'US foreign-aid cuts, 2025 to 2030', 'aid-cuts-tracker' ); ?></p>
-		<h1 class="act-h1"><?php echo esc_html( get_the_title( $page ) ); ?></h1>
+		<h1 class="act-h1"><?php echo esc_html( get_the_title( $act_page ) ); ?></h1>
 		<p class="act-lede">
 			<?php if ( $intro ) : ?>
 				<?php echo esc_html( wp_strip_all_tags( $intro ) ); ?>
