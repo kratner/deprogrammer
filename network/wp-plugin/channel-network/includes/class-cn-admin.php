@@ -98,6 +98,9 @@ final class CN_Admin {
 		$new   = CN_Suggestions::counts()['new'] + CN_Suggestions::counts( CN_Highlights::KIND )['new'] + CN_Suggestions::counts( 'feedback' )['new'];
 		$badge = $new ? ' <span class="awaiting-mod">' . (int) $new . '</span>' : '';
 		add_menu_page( 'Channel Network', 'Channel Network' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 'dashicons-video-alt3', 26 );
+		// The page's own entry, first: without it the top-level link opens the first submenu
+		// (Scrim panes, since 1.10.0) and the queues and settings can't be reached (1.13.2).
+		add_submenu_page( self::SLUG, 'Channel Network', 'Network &amp; queues' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 0 );
 	}
 
 	public static function register_settings() {
