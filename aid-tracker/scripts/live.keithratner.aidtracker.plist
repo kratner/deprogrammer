@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- FILE: live.keithratner.aidtracker.plist
+     PATH: aid-tracker/scripts/live.keithratner.aidtracker.plist
+     Runs monthly-refresh.sh on the 1st of each month at 09:00 (on wake if asleep).
+     Install: cp to ~/Library/LaunchAgents/ and launchctl bootstrap gui/$(id -u) <that file>. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>live.keithratner.aidtracker</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/keithratner/Projects/deprogrammer/aid-tracker/scripts/monthly-refresh.sh</string>
+	</array>
+	<key>StartCalendarInterval</key>
+	<dict><key>Day</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+	<key>StandardOutPath</key><string>/Users/keithratner/Projects/deprogrammer/aid-tracker/data/raw/launchd.log</string>
+	<key>StandardErrorPath</key><string>/Users/keithratner/Projects/deprogrammer/aid-tracker/data/raw/launchd.log</string>
+</dict>
+</plist>

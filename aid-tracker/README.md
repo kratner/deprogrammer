@@ -41,6 +41,22 @@ cuts against independent estimates and counted deaths as they are published, fro
    1080×1350 for Instagram) in headless Chrome from `scripts/share-card.html`.
 4. Check the page locally, then deploy (below).
 
+## Monthly refresh
+
+`scripts/monthly-refresh.sh` runs on the 1st of each month at 09:00 on Keith's Mac
+(LaunchAgent `live.keithratner.aidtracker`, plist in `scripts/`; runs on wake if the Mac was
+asleep). It runs `check-sources.py` (report only), runs `build-data.py`, and when the funding
+data changed (ignoring timestamps) uploads `tracker.json`, clears the site cache, checks the
+page, and commits that file on master. It then sends the summary to Keith's phone. Log:
+`data/raw/refresh-<date>.log`.
+
+New estimates still go in by hand: the HQ recurring item "Review Aid Cuts Tracker sources"
+(monthly, hq.keithratner.live) is steps 1 and 3 of "Updating" above, using that log.
+
+Install or reinstall:
+`cp aid-tracker/scripts/live.keithratner.aidtracker.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/live.keithratner.aidtracker.plist`.
+Run now: `launchctl kickstart gui/$(id -u)/live.keithratner.aidtracker`.
+
 ## Local test
 
 With the network's Docker site running (`network/dev/`):
