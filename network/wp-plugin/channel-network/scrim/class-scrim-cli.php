@@ -100,6 +100,23 @@ class Scrim_CLI {
 	}
 
 	/**
+	 * Install the starter panes, or bring back ones you deleted.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--restore]
+	 * : Also re-add starter panes deleted earlier. Existing panes are never changed.
+	 */
+	public function starter( $args, $assoc ) {
+		$r = Scrim_Starter::install( ! empty( $assoc['restore'] ) );
+		foreach ( $r['created'] as $l ) {
+			\WP_CLI::log( 'created ' . $l );
+		}
+		$miss = Scrim_Starter::missing();
+		\WP_CLI::success( count( $r['created'] ) . ' created' . ( $miss ? '; not installed: ' . implode( ', ', $miss ) : '' ) );
+	}
+
+	/**
 	 * Export panes and stages as a bundle (JSON with permanent uids).
 	 *
 	 * ## OPTIONS

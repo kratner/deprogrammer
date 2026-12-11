@@ -5,7 +5,7 @@
  *
  * Plugin Name:       Channel Network
  * Description:       The "Deprogramming" page: a curated network of YouTube news & politics channels with their latest videos, hand-picked highlights, plus visitor channel and member highlight suggestions.
- * Version:           1.13.2
+ * Version:           1.14.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Keith Ratner
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CN_VERSION', '1.13.2' );
+define( 'CN_VERSION', '1.14.0' );
 define( 'CN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CN_URL', plugin_dir_url( __FILE__ ) );
 
@@ -36,12 +36,14 @@ require_once CN_DIR . 'includes/class-cn-members.php';
 require_once CN_DIR . 'includes/class-cn-admin.php';
 require_once CN_DIR . 'scrim/class-scrim-model.php'; // Scrim overlay model (#81); self-contained for #85
 require_once CN_DIR . 'scrim/class-scrim-sync.php';  // import/export bundles
+require_once CN_DIR . 'scrim/class-scrim-starter.php'; // starter pane set (#83)
 require_once CN_DIR . 'scrim/class-scrim-abilities.php'; // abilities: REST, WP-CLI, MCP
 require_once CN_DIR . 'includes/class-cn-abilities.php';
 require_once CN_DIR . 'scrim/class-scrim-studio.php'; // Scrim Studio editor (#82)
 
 Scrim_Model::init();
 Scrim_Sync::init();
+Scrim_Starter::init();
 Scrim_Abilities::init();
 CN_Abilities::init();
 Scrim_Studio::init();

@@ -336,6 +336,11 @@
 						h('span.sst-item-sub', {}, h('span.sst-badge' + (s.status === 'publish' ? '.is-live' : ''), { text: s.status === 'publish' ? 'Live' : 'Draft' }), ' ', ((s.doc && s.doc.cues) || []).length + ' cues'))));
 			});
 		} else {
+			if (B.starterMissing && !app.q) libList.append(h('button.sst-btn.is-ghost.sst-starter', { type: 'button', text: 'Restore starter panes (' + B.starterMissing + ')', title: 'Bring back the ready-made panes that were deleted. Your own panes are not changed.', onclick: async (e) => {
+				e.target.disabled = true;
+				try { const r = await ability('scrim/install-starter', { restore: true }); toast('Added ' + r.created.length + ' starter panes.'); setTimeout(() => location.reload(), 700); }
+				catch (err) { toast('Not added: ' + err.message, 'err'); e.target.disabled = false; }
+			} }));
 			const items = [...store.panes.values()].filter((p) => match(p.title) || match(p.doc && p.doc.type));
 			if (!items.length) libList.append(h('p.sst-empty', { text: app.q ? 'No pane matches.' : 'No panes yet. Panes are the overlays you place on videos.' }));
 			items.forEach((p) => {

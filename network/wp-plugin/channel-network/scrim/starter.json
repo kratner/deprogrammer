@@ -1,0 +1,735 @@
+{
+ "scrim_bundle": 1,
+ "exported": "2026-12-11T00:00:00Z",
+ "site": "starter",
+ "panes": [
+  {
+   "uid": "cd68f5fe-5e3c-5f26-87ce-4f3bbc92458d",
+   "title": "Starter: Lower third (name and role)",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Lower third",
+    "aspect": 3.6,
+    "glass": true,
+    "length": 6,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.8,
+      "prop": "x",
+      "from": -5,
+      "to": 0,
+      "ease": "out"
+     },
+     {
+      "t": 0,
+      "d": 0.6,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 5,
+      "y": 16,
+      "w": 1.2,
+      "h": 68,
+      "pane": {
+       "scrim": 1,
+       "type": "shape",
+       "props": {
+        "shape": "rect",
+        "fill": "#4db748",
+        "strokeWidth": 0
+       }
+      }
+     },
+     {
+      "x": 10,
+      "y": 12,
+      "w": 85,
+      "h": 20,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "SPEAKER",
+        "font": "mono",
+        "size": 75,
+        "weight": "800",
+        "color": "#4db748"
+       }
+      }
+     },
+     {
+      "x": 10,
+      "y": 34,
+      "w": 85,
+      "h": 36,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "Full Name",
+        "size": 80,
+        "weight": "800",
+        "color": "#f2f5f3"
+       }
+      }
+     },
+     {
+      "x": 10,
+      "y": 70,
+      "w": 85,
+      "h": 20,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "Role or title",
+        "size": 75,
+        "weight": "400",
+        "color": "#c9d3cd"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "2c1f6937-2bbc-5073-a7c8-d7974e21ffa5",
+   "title": "Starter: Source citation",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Source",
+    "aspect": 3.2,
+    "glass": true,
+    "length": 6,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.7,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 6,
+      "y": 10,
+      "w": 88,
+      "h": 20,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "SOURCE",
+        "font": "mono",
+        "size": 75,
+        "weight": "800",
+        "color": "#4db748"
+       }
+      }
+     },
+     {
+      "x": 6,
+      "y": 32,
+      "w": 88,
+      "h": 34,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "Publication, “Article title”",
+        "size": 70,
+        "weight": "600",
+        "color": "#f2f5f3"
+       }
+      }
+     },
+     {
+      "x": 6,
+      "y": 68,
+      "w": 88,
+      "h": 22,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "Date · link or reference",
+        "size": 70,
+        "weight": "400",
+        "color": "#c9d3cd"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "a02cfd13-aa54-51ad-afe4-7d6945625429",
+   "title": "Starter: Fact check",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Fact check",
+    "aspect": 2.6,
+    "glass": true,
+    "length": 6,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "scale",
+      "from": 0.92,
+      "to": 1,
+      "ease": "out"
+     },
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 5,
+      "y": 9,
+      "w": 30,
+      "h": 20,
+      "pane": {
+       "scrim": 1,
+       "type": "shape",
+       "props": {
+        "shape": "rect",
+        "fill": "#f0b429",
+        "strokeWidth": 0,
+        "radius": 50
+       }
+      }
+     },
+     {
+      "x": 5,
+      "y": 9,
+      "w": 30,
+      "h": 20,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "FACT CHECK",
+        "font": "mono",
+        "size": 58,
+        "weight": "800",
+        "color": "#1a1405",
+        "align": "center"
+       }
+      }
+     },
+     {
+      "x": 5,
+      "y": 34,
+      "w": 90,
+      "h": 26,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "The claim, in one line",
+        "size": 70,
+        "weight": "800",
+        "color": "#f2f5f3"
+       }
+      }
+     },
+     {
+      "x": 5,
+      "y": 62,
+      "w": 90,
+      "h": 30,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "What the record shows, with the source.",
+        "size": 50,
+        "weight": "400",
+        "color": "#c9d3cd",
+        "valign": "top"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "d9eafc9f-140a-5c24-8f7d-721d46ff3d3a",
+   "title": "Starter: Quote card",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Quote",
+    "aspect": 2.2,
+    "glass": true,
+    "length": 8,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.7,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 4,
+      "y": 0,
+      "w": 14,
+      "h": 48,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "“",
+        "font": "serif",
+        "size": 100,
+        "weight": "800",
+        "color": "#4db748"
+       }
+      }
+     },
+     {
+      "x": 14,
+      "y": 14,
+      "w": 80,
+      "h": 52,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "A line worth repeating, quoted exactly.",
+        "font": "serif",
+        "size": 34,
+        "weight": "600",
+        "color": "#f2f5f3",
+        "valign": "top"
+       }
+      }
+     },
+     {
+      "x": 14,
+      "y": 72,
+      "w": 80,
+      "h": 18,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "— Who said it, where",
+        "size": 70,
+        "weight": "400",
+        "color": "#c9d3cd"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "7687e4dd-ab07-5fbe-9599-6d7d0fa59135",
+   "title": "Starter: Key number",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Key number",
+    "aspect": 1.6,
+    "glass": true,
+    "length": 6,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "scale",
+      "from": 0.92,
+      "to": 1,
+      "ease": "out"
+     },
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 6,
+      "y": 8,
+      "w": 88,
+      "h": 56,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "71%",
+        "font": "display",
+        "size": 90,
+        "weight": "800",
+        "color": "#4db748"
+       }
+      }
+     },
+     {
+      "x": 6,
+      "y": 64,
+      "w": 88,
+      "h": 28,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "What the number measures",
+        "size": 48,
+        "weight": "600",
+        "color": "#f2f5f3",
+        "valign": "top"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "aa60aa98-6bc6-5a1e-9d88-7542059e7311",
+   "title": "Starter: Chapter title",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Chapter",
+    "aspect": 4.5,
+    "glass": false,
+    "length": 6,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.7,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 0,
+      "y": 6,
+      "w": 100,
+      "h": 30,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "CHAPTER 2",
+        "font": "mono",
+        "size": 70,
+        "weight": "800",
+        "color": "#4db748",
+        "align": "center"
+       }
+      }
+     },
+     {
+      "x": 0,
+      "y": 38,
+      "w": 100,
+      "h": 52,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "The part of the story this starts",
+        "size": 72,
+        "weight": "800",
+        "color": "#f2f5f3",
+        "align": "center"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "b91c2be6-542d-530a-a816-37e699ecf2a0",
+   "title": "Starter: Context note",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Context",
+    "aspect": 2.4,
+    "glass": true,
+    "length": 10,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.8,
+      "prop": "x",
+      "from": -5,
+      "to": 0,
+      "ease": "out"
+     },
+     {
+      "t": 0,
+      "d": 0.6,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 6,
+      "y": 8,
+      "w": 88,
+      "h": 18,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "CONTEXT",
+        "font": "mono",
+        "size": 75,
+        "weight": "800",
+        "color": "#4db748"
+       }
+      }
+     },
+     {
+      "x": 6,
+      "y": 30,
+      "w": 88,
+      "h": 62,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "Two or three lines of background the viewer needs to follow this part of the video.",
+        "size": 26,
+        "weight": "400",
+        "color": "#f2f5f3",
+        "valign": "top"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "bec16a36-379d-57e6-9d93-a6d02e6e12fb",
+   "title": "Starter: Live tag",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "neon",
+    "name": "Live",
+    "aspect": 3,
+    "props": {
+     "text": "LIVE",
+     "color": "#ff4d4d",
+     "effect": "pulse",
+     "font": "display"
+    }
+   }
+  },
+  {
+   "uid": "dcb865e3-c409-550c-b237-6dd3a0c1f0ce",
+   "title": "Starter: Neon headline",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "neon",
+    "name": "Neon headline",
+    "aspect": 5,
+    "props": {
+     "text": "DEPROGRAMMING",
+     "color": "#4db748",
+     "effect": "flicker",
+     "font": "display"
+    }
+   }
+  },
+  {
+   "uid": "5b025910-0bf0-5589-aa17-914cf807c58f",
+   "title": "Starter: Topic tag",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Topic tag",
+    "aspect": 4,
+    "glass": false,
+    "length": 6,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "scale",
+      "from": 0.92,
+      "to": 1,
+      "ease": "out"
+     },
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 100,
+      "pane": {
+       "scrim": 1,
+       "type": "shape",
+       "props": {
+        "shape": "rect",
+        "fill": "rgba(77,183,72,0.16)",
+        "stroke": "#4db748",
+        "strokeWidth": 1.5,
+        "radius": 50
+       }
+      }
+     },
+     {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 100,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "#Topic",
+        "font": "mono",
+        "size": 50,
+        "weight": "800",
+        "color": "#4db748",
+        "align": "center"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "uid": "aea33588-5e3a-5466-b13c-41241ed88d7e",
+   "title": "Starter: Call to action",
+   "status": "publish",
+   "doc": {
+    "scrim": 1,
+    "type": "group",
+    "name": "Call to action",
+    "aspect": 4,
+    "glass": false,
+    "length": 6,
+    "loop": false,
+    "props": {},
+    "anim": [
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "scale",
+      "from": 0.92,
+      "to": 1,
+      "ease": "out"
+     },
+     {
+      "t": 0,
+      "d": 0.5,
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "ease": "out"
+     }
+    ],
+    "children": [
+     {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 100,
+      "pane": {
+       "scrim": 1,
+       "type": "shape",
+       "props": {
+        "shape": "rect",
+        "fill": "#4db748",
+        "strokeWidth": 0,
+        "radius": 50
+       }
+      }
+     },
+     {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 100,
+      "pane": {
+       "scrim": 1,
+       "type": "text",
+       "props": {
+        "text": "Watch the full video  →",
+        "size": 44,
+        "weight": "800",
+        "color": "#04120a",
+        "align": "center"
+       }
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "stages": []
+}
