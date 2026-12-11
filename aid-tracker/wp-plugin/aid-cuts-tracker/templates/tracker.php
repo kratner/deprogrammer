@@ -11,7 +11,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require_once ACT_DIR . 'includes/icons.php';
+
 $act      = ACT_Page::data();
+$kofi     = ACT_Page::support_url();
 $est      = $act['estimates'] ?? [];
 $proj     = $est['projection'] ?? [];
 $fund     = $act['funding'] ?? [];
@@ -56,9 +59,13 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 			<span class="act-brand-sep" aria-hidden="true">/</span>
 			<span class="act-crumb"><?php esc_html_e( 'Tracker', 'aid-cuts-tracker' ); ?></span>
 		</div>
+		<div class="act-top-actions">
+			<a class="act-pill act-pill-tip" href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="topbar"><?php echo act_icon( 'kofi' ); // phpcs:ignore ?><span><?php esc_html_e( 'Tip', 'aid-cuts-tracker' ); ?></span></a>
+			<a class="act-pill" href="#act-share-end" data-act-share-top><?php echo act_icon( 'share' ); // phpcs:ignore ?><span><?php esc_html_e( 'Share', 'aid-cuts-tracker' ); ?></span></a>
 		<button type="button" class="act-theme" aria-label="<?php esc_attr_e( 'Switch light or dark', 'aid-cuts-tracker' ); ?>" hidden>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z"/></svg>
 		</button>
+		</div>
 	</div>
 </header>
 
@@ -133,6 +140,7 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 			</div>
 			<?php endif; ?>
 		</div>
+		<?php include ACT_DIR . 'templates/share.php'; ?>
 	</section>
 
 	<section class="act-section" aria-labelledby="act-timeline-h">
@@ -297,6 +305,15 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 	</section>
 	<?php endif; ?>
 
+	<section class="act-section act-support" id="act-share-end" aria-labelledby="act-support-h">
+		<div class="act-support-copy">
+			<h2 id="act-support-h"><?php esc_html_e( 'Keep this tracker going', 'aid-cuts-tracker' ); ?></h2>
+			<p><?php esc_html_e( 'The Deprogrammer Project is independent and reader-supported, with no ads and no paywall. Every new estimate on this page is checked against its source by hand. A tip of any size helps keep it updated through 2030.', 'aid-cuts-tracker' ); ?></p>
+			<a class="act-kofi" href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="band"><?php echo act_icon( 'kofi' ); // phpcs:ignore ?><span><?php esc_html_e( 'Tip on Ko-fi', 'aid-cuts-tracker' ); ?></span></a>
+		</div>
+		<?php include ACT_DIR . 'templates/share.php'; ?>
+	</section>
+
 	<section class="act-section act-sources" aria-labelledby="act-src-h">
 		<h2 id="act-src-h"><?php esc_html_e( 'Sources and method', 'aid-cuts-tracker' ); ?></h2>
 		<dl>
@@ -359,6 +376,7 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 	<div class="act-wrap">
 		<a href="<?php echo esc_url( home_url( '/network/' ) ); ?>"><?php esc_html_e( 'Deprogramming network', 'aid-cuts-tracker' ); ?></a>
 		&middot; <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></a>
+		&middot; <a href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="footer"><?php esc_html_e( 'Support on Ko-fi', 'aid-cuts-tracker' ); ?></a>
 	</div>
 </footer>
 <?php wp_footer(); ?>

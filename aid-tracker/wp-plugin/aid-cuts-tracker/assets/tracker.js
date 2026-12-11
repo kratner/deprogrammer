@@ -36,6 +36,79 @@
 	}
 	window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { listeners.forEach(function (fn) { fn(); }); });
 
+	/* ---- Sharing ---- */
+	function track(method) {
+		// GA4 through the site's existing Google tag, when present (no new scripts).
+		if (typeof window.gtag === 'function') { window.gtag('event', 'share', { method: method, content_type: 'page', item_id: 'aid-cuts' }); }
+	}
+	function shareSetup() {
+		var S = (window.ACT && window.ACT.share) || { url: location.href.split('#')[0], title: document.title, text: document.title };
+		var tagged = function (src) { return S.url + (S.url.indexOf('?') < 0 ? '?' : '&') + 'utm_source=' + src + '&utm_medium=share'; };
+		function copy(text) {
+			if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text); }
+			var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+			document.body.appendChild(t); t.select();
+			try { document.execCommand('copy'); } finally { document.body.removeChild(t); }
+			return Promise.resolve();
+		}
+		document.querySelectorAll('[data-act-share]').forEach(function (box) {
+			var msg = box.querySelector('.act-share-msg');
+			var say = function (t) { msg.textContent = t; clearTimeout(box._t); box._t = setTimeout(function () { msg.textContent = ''; }, 6000); };
+			var nat = box.querySelector('[data-share=native]');
+			if (nat && navigator.share) { nat.hidden = false; }
+			box.querySelectorAll('[data-share=copy],[data-share=substack]').forEach(function (b) { b.hidden = false; });
+			box.addEventListener('click', function (ev) {
+				var b = ev.target.closest('[data-share]'); if (!b) { return; }
+				var kind = b.getAttribute('data-share');
+				track(kind);
+				if (kind === 'native') {
+					ev.preventDefault();
+					navigator.share({ title: S.title, text: S.text, url: tagged('native') }).catch(function () {});
+				} else if (kind === 'copy') {
+					copy(tagged('copy')).then(function () { say('Link copied.'); });
+				} else if (kind === 'substack') {
+					copy(tagged('substack')).then(function () { say('Link copied. Paste it into a Substack Note or post; it shows as a preview card with the map.'); });
+					window.open('https://substack.com/notes', '_blank', 'noopener');
+				} else if (kind === 'instagram') {
+					// Phones that can share files send the image straight to the Instagram app;
+					// elsewhere the link downloads it.
+					if (navigator.canShare && window.fetch && window.File) {
+						ev.preventDefault();
+						fetch(S.ig).then(function (r) { return r.blob(); }).then(function (blob) {
+							var file = new File([blob], 'aid-cuts-tracker.png', { type: 'image/png' });
+							if (navigator.canShare({ files: [file] })) {
+								copy(S.url).catch(function () {});
+								say('Link copied for your caption or link sticker.');
+								return navigator.share({ files: [file], title: S.title, text: S.text + ' ' + S.url });
+							}
+							var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'aid-cuts-tracker-instagram.png';
+							document.body.appendChild(a); a.click(); a.remove();
+							say('Image saved. Post it on Instagram and add deprogrammer.org/aid-cuts as a link sticker or in your bio.');
+						}).catch(function () {});
+					} else {
+						say('Image saved. Post it on Instagram and add deprogrammer.org/aid-cuts as a link sticker or in your bio.');
+					}
+				} else {
+					// Facebook / X / Bluesky open their own share window from the link.
+					var href = b.getAttribute('href');
+					if (href) {
+						ev.preventDefault();
+						window.open(href.replace(encodeURIComponent(S.url), encodeURIComponent(tagged(kind))), 'act-share', 'width=600,height=640,noopener');
+					}
+				}
+			});
+		});
+		// Top-bar Share: the native sheet on phones, else jump to the share row at the end.
+		var top = document.querySelector('[data-act-share-top]');
+		if (top && navigator.share) {
+			top.addEventListener('click', function (ev) { ev.preventDefault(); track('native-topbar'); navigator.share({ title: S.title, text: S.text, url: tagged('native') }).catch(function () {}); });
+		}
+		document.querySelectorAll('[data-kofi]').forEach(function (a) {
+			a.addEventListener('click', function () { if (typeof window.gtag === 'function') { window.gtag('event', 'kofi_click', { placement: a.getAttribute('data-kofi'), page: 'aid-cuts' }); } });
+		});
+	}
+	shareSetup();
+
 	if (!window.ACT || !window.d3) { return; }
 
 	Promise.all([

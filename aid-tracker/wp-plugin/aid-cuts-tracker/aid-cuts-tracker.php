@@ -5,7 +5,7 @@
  *
  * Plugin Name: Aid Cuts Tracker
  * Description: Projected vs estimated deaths from the 2025 US foreign-aid cuts (Lancet 2025 projection, independent estimates, counted deaths), with a timeline to 2030 and a world heat map. Renders any page with post meta _act_page = 1.
- * Version:     1.0.0
+ * Version:     1.1.0
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: aid-cuts-tracker
@@ -18,16 +18,109 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACT_VERSION', '1.0.0' );
+define( 'ACT_VERSION', '1.1.0' );
 define( 'ACT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ACT_URL', plugin_dir_url( __FILE__ ) );
 
 final class ACT_Page {
 	const META = '_act_page';
 
+	const KOFI = 'https://ko-fi.com/deprogrammer'; // fallback when the network plugin isn't active
+
 	public static function init() {
 		add_filter( 'template_include', [ __CLASS__, 'template' ], 99 );
 		add_action( 'wp_enqueue_scripts', [ __CLASS__, 'assets' ], 100 );
+		add_action( 'wp_head', [ __CLASS__, 'share_meta' ], 2 );
+		// Yoast SEO prints generic Open Graph / Twitter tags; on this page ours replace them
+		// (with the share image and the live figures). Its description gets ours too.
+		add_filter( 'wpseo_frontend_presenters', [ __CLASS__, 'drop_yoast_social' ] );
+		add_filter( 'wpseo_metadesc', static fn( $d ) => self::is_page() ? self::description() : $d );
+	}
+
+	/** The Ko-fi page: the network plugin's Support link when set, else the project's page. */
+	public static function support_url() {
+		if ( class_exists( 'CN_Settings' ) && CN_Settings::get( 'support_url' ) ) {
+			return (string) CN_Settings::get( 'support_url' );
+		}
+		return self::KOFI;
+	}
+
+	public static function share_title() {
+		$p = self::data()['estimates']['projection'] ?? [];
+		return sprintf( '%s: %s projected deaths by 2030', get_the_title( get_queried_object() ), number_format_i18n( $p['total']['central'] ?? 0 ) );
+	}
+
+	public static function description() {
+		$d  = self::data()['estimates'] ?? [];
+		$p  = $d['projection'] ?? [];
+		$ic = null;
+		foreach ( $d['estimates'] ?? [] as $e ) {
+			if ( 'impact-counter-1yr' === $e['id'] ) {
+				$ic = $e;
+			}
+		}
+		return sprintf(
+			'The Lancet projects %1$s deaths by 2030 from the 2025 US aid cuts, %2$s million of them children. Tracking it against the estimates%3$s and counted deaths as they come in, with a map of where the aid stopped.',
+			number_format_i18n( $p['total']['central'] ?? 0 ),
+			number_format_i18n( ( $p['under5']['central'] ?? 0 ) / 1e6, 1 ),
+			$ic ? sprintf( ' (%s in year one)', number_format_i18n( $ic['total'] ) ) : ''
+		);
+	}
+
+	public static function share_text() {
+		$p = self::data()['estimates']['projection'] ?? [];
+		return sprintf( '%s projected deaths by 2030 from the US aid cuts, %s million of them children. Tracking the projection against what has happened so far:', number_format_i18n( $p['total']['central'] ?? 0 ), number_format_i18n( ( $p['under5']['central'] ?? 0 ) / 1e6, 1 ) );
+	}
+
+	public static function image( $name ) {
+		$f = ACT_DIR . "assets/share/{$name}.png";
+		return ACT_URL . "assets/share/{$name}.png?v=" . ( file_exists( $f ) ? filemtime( $f ) : 0 );
+	}
+
+	public static function drop_yoast_social( $presenters ) {
+		if ( ! self::is_page() ) {
+			return $presenters;
+		}
+		return array_values( array_filter( $presenters, static fn( $p ) => ! preg_match( '/Open_Graph|Twitter/', get_class( $p ) ) ) );
+	}
+
+	/** Open Graph + Twitter card tags: Facebook, Instagram link stickers, Bluesky, X, Substack, iMessage. */
+	public static function share_meta() {
+		if ( ! self::is_page() ) {
+			return;
+		}
+		$url   = get_permalink( get_queried_object() );
+		$title = self::share_title();
+		$desc  = self::description();
+		$img   = self::image( 'og' );
+		$alt   = 'Deprogrammer Project: ' . $title . '. World map of US aid cuts by country, highest in red.';
+		$tags  = [
+			[ 'property', 'og:type', 'article' ],
+			[ 'property', 'og:site_name', get_bloginfo( 'name' ) ],
+			[ 'property', 'og:url', $url ],
+			[ 'property', 'og:title', $title ],
+			[ 'property', 'og:description', $desc ],
+			[ 'property', 'og:image', $img ],
+			[ 'property', 'og:image:secure_url', $img ],
+			[ 'property', 'og:image:type', 'image/png' ],
+			[ 'property', 'og:image:width', '1200' ],
+			[ 'property', 'og:image:height', '630' ],
+			[ 'property', 'og:image:alt', $alt ],
+			[ 'property', 'og:locale', 'en_US' ],
+			[ 'property', 'article:modified_time', gmdate( 'c', strtotime( (string) ( self::data()['built'] ?? 'now' ) ) ) ],
+			[ 'name', 'twitter:card', 'summary_large_image' ],
+			[ 'name', 'twitter:title', $title ],
+			[ 'name', 'twitter:description', $desc ],
+			[ 'name', 'twitter:image', $img ],
+			[ 'name', 'twitter:image:alt', $alt ],
+		];
+		if ( ! defined( 'WPSEO_VERSION' ) ) {
+			$tags[] = [ 'name', 'description', $desc ];
+		}
+		echo "\n<!-- Aid Cuts Tracker share tags -->\n";
+		foreach ( $tags as $t ) {
+			printf( '<meta %s="%s" content="%s">' . "\n", esc_attr( $t[0] ), esc_attr( $t[1] ), esc_attr( $t[2] ) );
+		}
 	}
 
 	public static function is_page() {
@@ -79,6 +172,12 @@ final class ACT_Page {
 			[
 				'data'  => ACT_URL . 'data/tracker.json?v=' . rawurlencode( self::data_version() ),
 				'world' => ACT_URL . 'assets/vendor/countries-110m.json',
+				'share' => [
+					'url'   => get_permalink( get_queried_object() ),
+					'title' => self::share_title(),
+					'text'  => self::share_text(),
+					'ig'    => self::image( 'ig' ),
+				],
 			]
 		);
 	}

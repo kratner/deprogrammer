@@ -1,0 +1,101 @@
+<!doctype html>
+<!--
+  FILE: share-card.html
+  PATH: aid-tracker/scripts/share-card.html
+
+  The tracker's share images, rendered by make-share-images.py with headless Chrome:
+    ?size=og   1200x630  link previews (Facebook, X, Bluesky, Substack, iMessage)
+    ?size=ig   1080x1350 Instagram post (portrait 4:5)
+  Reads the plugin's data/tracker.json and the vendored map, so the figures always match
+  the page. Needs Chrome's --allow-file-access-from-files.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<style>
+	* { box-sizing: border-box; margin: 0; }
+	html, body { background: #0b0d10; }
+	body { font-family: Inter, system-ui, sans-serif; color: #eef0f3; overflow: hidden; }
+	.card { position: relative; overflow: hidden; display: grid; }
+	.og { width: 1200px; height: 630px; grid-template-columns: 560px 1fr; padding: 56px 56px 48px; gap: 24px; }
+	.ig { width: 1080px; height: 1350px; grid-template-rows: auto auto 1fr auto; padding: 80px 72px 64px; }
+	.brand { display: flex; align-items: center; gap: 14px; font-weight: 600; color: #9099a6; font-size: 22px; }
+	.brand img { height: 40px; }
+	.kicker { margin-top: 28px; font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #eb6263; }
+	.num { font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+	.og .num { font-size: 104px; margin-top: 10px; }
+	.ig .num { font-size: 150px; margin-top: 18px; }
+	.lede { color: #cdd2d9; font-weight: 500; line-height: 1.25; }
+	.og .lede { font-size: 34px; margin-top: 12px; }
+	.ig .lede { font-size: 46px; margin-top: 18px; }
+	.facts { display: grid; gap: 10px; color: #cdd2d9; }
+	.og .facts { margin-top: 26px; font-size: 22px; }
+	.ig .facts { margin-top: 34px; font-size: 32px; gap: 16px; }
+	.facts b { color: #fff; font-variant-numeric: tabular-nums; }
+	.dot { display: inline-block; width: .55em; height: .55em; border-radius: 50%; margin-right: .5em; vertical-align: .05em; }
+	.map { position: relative; }
+	.og .map { align-self: center; margin-right: -30px; }
+	.ig .map { margin: 24px -24px 0; }
+	.map svg { display: block; width: 100%; height: auto; }
+	.maplabel { color: #9099a6; font-size: 18px; margin-top: 4px; }
+	.ig .maplabel { font-size: 26px; text-align: center; }
+	.foot { display: flex; justify-content: space-between; align-items: end; color: #9099a6; }
+	.og .foot { position: absolute; left: 56px; right: 56px; bottom: 34px; font-size: 20px; }
+	.ig .foot { font-size: 28px; }
+	.url { color: #4db748; font-weight: 700; white-space: nowrap; }
+	.ig .brand img { height: 64px; }
+	.ig .foot span:first-child { max-width: 560px; }
+</style>
+</head>
+<body>
+<div id="card"></div>
+<script src="../wp-plugin/aid-cuts-tracker/assets/vendor/d3.min.js"></script>
+<script src="../wp-plugin/aid-cuts-tracker/assets/vendor/topojson-client.min.js"></script>
+<script>
+(async function () {
+	var size = new URLSearchParams(location.search).get('size') || 'og';
+	var base = '../wp-plugin/aid-cuts-tracker/';
+	var data = await (await fetch(base + 'data/tracker.json')).json();
+	var world = await (await fetch(base + 'assets/vendor/countries-110m.json')).json();
+	var p = data.estimates.projection;
+	var ic = data.estimates.estimates.find(function (e) { return e.id === 'impact-counter-1yr'; });
+	var f = function (v) { return Math.round(v).toLocaleString('en-US'); };
+	var el = document.getElementById('card');
+	el.className = 'card ' + size;
+	var text =
+		'<div>' +
+			'<div class="brand"><img src="' + base + 'assets/logo/logo-dark.svg" alt=""></div>' +
+			'<div class="kicker">US aid cuts · 2025 to 2030</div>' +
+			'<div class="num">' + f(p.total.central) + '</div>' +
+			'<div class="lede">projected deaths by 2030, ' + (p.under5.central / 1e6).toFixed(1) + ' million of them children under five</div>' +
+			'<div class="facts">' +
+				'<div><span class="dot" style="background:#338ced"></span><b>' + f(ic.total) + '</b> estimated deaths in the first year</div>' +
+				'<div><span class="dot" style="background:#4db748"></span>HIV deaths <b>up 26%</b> where USAID clinics closed (Zambia)</div>' +
+			'</div>' +
+		'</div>';
+	var mapHtml = '<div class="map"><div id="m"></div><div class="maplabel">Where the aid stopped: implied deaths by country, FY2025</div></div>';
+	var foot = '<div class="foot"><span>Source: The Lancet, 2025 · USAspending.gov · CGD</span><span class="url">deprogrammer.org/aid-cuts</span></div>';
+	el.innerHTML = size === 'og' ? text + mapHtml + foot : text + mapHtml + foot;
+
+	// Map: same data and red ramp as the page (dark mode, highest = full red).
+	var byId = {};
+	data.countries.forEach(function (c) { if (c.id) { byId[String(c.id).padStart(3, '0')] = c; } });
+	var feats = topojson.feature(world, world.objects.countries).features.filter(function (x) { return x.id !== '010'; });
+	var vals = data.countries.map(function (c) { return c.implied_deaths; }).filter(function (v) { return v > 0; }).sort(d3.ascending);
+	var max = d3.quantile(vals, 0.98);
+	var interp = d3.interpolateRgbBasis(['#33262a', '#55292d', '#7e2a2d', '#ad2b2c', '#dc2f2b', '#ff3d33']);
+	var host = document.getElementById('m');
+	var W = host.clientWidth, H = Math.round(W * 0.52);
+	var proj = d3.geoEqualEarth().fitExtent([[0, 0], [W, H]], { type: 'FeatureCollection', features: feats });
+	var svg = d3.select(host).append('svg').attr('viewBox', [0, 0, W, H]);
+	svg.selectAll('path').data(feats).join('path').attr('d', d3.geoPath(proj))
+		.attr('fill', function (x) { var c = byId[x.id]; return c ? interp(Math.min(1, Math.sqrt(Math.max(0, c.implied_deaths) / max))) : '#232831'; })
+		.attr('stroke', '#0b0d10').attr('stroke-width', 0.6);
+	await document.fonts.ready;
+	document.body.setAttribute('data-ready', '1');
+})();
+</script>
+</body>
+</html>

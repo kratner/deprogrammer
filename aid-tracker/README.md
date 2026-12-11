@@ -24,6 +24,7 @@ cuts against independent estimates and counted deaths as they are published, fro
 | `scripts/build-data.py` | Pulls USAspending (by country and budget account), World Bank population and income levels, merges `estimates.json`, writes the plugin's `data/tracker.json`. Standard library only. |
 | `scripts/check-sources.py` | Looks for new or changed figures (Impact Counter via headless Chrome, new papers citing the Lancet study via Europe PMC) and lists the sources to check by hand. Never edits anything. |
 | `wp-plugin/aid-cuts-tracker/` | The WordPress plugin. Renders any page with post meta `_act_page = 1`. Works without JavaScript; `tracker.js` adds the timeline, live counter and map (d3 7.9.0, topojson-client 3.1.0, world-atlas 2.0.2 110m, all vendored). |
+| `scripts/make-share-images.py` | Renders the share cards from `share-card.html` with the current figures. |
 | `data/raw/` | Cached API pulls and the checker's state (gitignored). |
 
 ## Updating
@@ -35,7 +36,10 @@ cuts against independent estimates and counted deaths as they are published, fro
 2. `python3 -I aid-tracker/scripts/build-data.py` refetches the funding data (USAspending
    updates monthly; FY2026 fills in through September 2026). `--offline` rebuilds from the
    cache.
-3. Check the page locally, then deploy (below).
+3. When a headline figure changes, `python3 -I aid-tracker/scripts/make-share-images.py`
+   redraws the share cards (`assets/share/og.png` 1200×630 for link previews, `ig.png`
+   1080×1350 for Instagram) in headless Chrome from `scripts/share-card.html`.
+4. Check the page locally, then deploy (below).
 
 ## Local test
 
@@ -54,4 +58,14 @@ Then open http://localhost:8088/deprogrammer/aid-cuts/.
 Same host as the network plugin (server details are in the private notes, not here): copy
 `wp-plugin/aid-cuts-tracker/` to the multisite's `wp-content/plugins/`, activate it on
 deprogrammer.org only, and run `wp aid-tracker page` (a draft; add `--publish` to publish).
-A data-only update copies just `data/tracker.json`.
+A data-only update copies just `data/tracker.json` (plus `assets/share/` if the cards were redrawn).
+
+## Sharing
+
+Each page sends its own Open Graph and Twitter card tags (title, description, `og.png`) and
+removes Yoast's, so link previews on Facebook, Bluesky, X and Substack show the card. The
+share row (after the headline figures and again at the end) uses the phone's share sheet when
+there is one, plus Copy link, Facebook, X, Bluesky, Substack (copies the link and opens Notes)
+and Image for Instagram (shares or downloads `ig.png`, since Instagram has no web share link).
+The Ko-fi link comes from the network plugin's `support_url` setting, falling back to
+ko-fi.com/deprogrammer.
