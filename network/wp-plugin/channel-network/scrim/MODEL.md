@@ -111,7 +111,7 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
   keyframes, enter animations or embeds.
 - **Without JavaScript:** only the server-rendered info pane shows.
 
-## Scrim Studio (#82, plugin 1.12.0; 1.13.0)
+## Scrim Studio (#82, plugin 1.12.0; 1.13.0; 1.14.0)
 
 wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
 `assets/scrim/studio.js|css`, `canvas.css`).
@@ -135,6 +135,29 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   Length and description come from the YouTube Data API (`video_meta` `duration`,
   `summary`); without an API key the preview player supplies the length and there is no
   description.
+- **Since 1.14.0:**
+  - **Home is the page as a wall** of videos, section by section in page order (host filter
+    `scrim_studio_wall`; for Channel Network, `CN_Wall::sections()`). Cards with a scrim are
+    lit up (green for live, amber for draft) and play a live preview of their panes: the
+    real stage at 960x540, scaled to the card, on a clock that plays each cue's first
+    seconds in turn, mounted only while on screen. All / Scrimmed / Unscrimmed filter.
+    Clicking any card opens its stage, or a new one seeded for that video.
+  - Sections marked `order` / `pin` are dragged into order and pinned through the host's
+    abilities (`scrim_studio_wall_actions`: Channel Network's `channel-network/order-videos`,
+    `pin-video`, `page-videos`). Highlighted: the curator's order, the first is the hero.
+    Recently watched: only pinned videos keep a place (the `cn_watched_pins` option, with
+    their card data), so they stay at the top after the viewing history updates; dropping a
+    video among the pins pins it, dragging one below them unpins it.
+  - The New stage dialog lists every video on the page, top down, each marked with its scrim.
+  - **Starter panes** (`scrim/starter.json`, `Scrim_Starter`): eleven ready-made panes
+    installed once; "Restore starter panes" in the Panes tab, `wp scrim starter --restore`
+    or the `scrim/install-starter` ability bring back deleted ones.
+- **Scrims in the video player (1.14.0).** Keith, 2026-12-11: visitors see scrims on the
+  "Hero + the video player". A card whose video has a live stage opens in a YouTube API
+  player (`Scrim.providers.youtube.create(mount, id, { player: true })`: controls, sound,
+  fullscreen, no loop) with the stage over it on the player's clock. The stage comes from
+  the public `GET /wp-json/scrim/v1/stage?id=` (published stages and panes only, 404
+  otherwise); the page lists the scrimmed ids in `CN.scrim.videos` so only those fetch.
 - Saves go through the `scrim/save-*` abilities over REST, so Studio, WP-CLI and MCP share
   one validator. Runtime hooks Studio uses: `Scrim.stage(hero, doc, { edit, clock })`,
   `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's
@@ -142,5 +165,4 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
 
 ## Not yet
 
-The starter overlay library (#83), themes (#84), and stages for sources other than the
-hero.
+Themes (#84), and stages for providers other than YouTube.

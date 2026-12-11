@@ -29,6 +29,45 @@ class Scrim_Model {
 		add_action( 'save_post_' . self::STAGE, [ __CLASS__, 'index_stage' ], 10, 2 );
 		add_action( 'edit_form_after_title', [ __CLASS__, 'editor' ] );
 		add_action( 'admin_notices', [ __CLASS__, 'notice' ] );
+		add_action( 'rest_api_init', [ __CLASS__, 'routes' ] );
+	}
+
+	/**
+	 * Public read of one live stage, ready to play (1.14.0): the video player opens any
+	 * card's video with its scrim (Keith, 2026-12-11: scrims on "Hero + the video player").
+	 * Only published stages with published panes; 404 when the video has none.
+	 */
+	public static function routes() {
+		register_rest_route( 'scrim/v1', '/stage', [
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'args'                => [
+				'id'       => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,20}$', 'required' => true ],
+				'provider' => [ 'type' => 'string', 'enum' => [ 'youtube' ], 'default' => 'youtube' ],
+			],
+			'callback'            => static function ( $r ) {
+				$doc = self::stage_for( (string) $r['provider'], (string) $r['id'] );
+				$doc = $doc ? self::prepare_stage( $doc ) : null;
+				if ( ! $doc || ! $doc['cues'] ) {
+					return new WP_Error( 'scrim_no_stage', 'No scrim for this video.', [ 'status' => 404 ] );
+				}
+				unset( $doc['info'] ); // the hero's card; the player has its own title bar
+				$res = rest_ensure_response( $doc );
+				$res->header( 'Cache-Control', 'public, max-age=300' );
+				return $res;
+			},
+		] );
+	}
+
+	/** Video ids that have a published stage, for one provider. @return string[] */
+	public static function live_videos( $provider = 'youtube' ) {
+		global $wpdb;
+		$rows = $wpdb->get_col( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			"SELECT DISTINCT m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = '_scrim_video' AND p.post_type = %s AND p.post_status = 'publish' AND m.meta_value LIKE %s",
+			self::STAGE,
+			$wpdb->esc_like( $provider . ':' ) . '%'
+		) );
+		return array_values( array_filter( array_map( static fn( $v ) => substr( (string) $v, strlen( $provider ) + 1 ), (array) $rows ) ) );
 	}
 
 	public static function register() {

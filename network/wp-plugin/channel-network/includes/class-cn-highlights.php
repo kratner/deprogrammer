@@ -291,6 +291,27 @@ final class CN_Highlights {
 		return true;
 	}
 
+	/**
+	 * Put the given highlights in this order (Scrim Studio's page wall, 1.14.0). They fill
+	 * the places those highlights hold now, so the ones not named (archived ones, say) keep
+	 * theirs. Unknown ids are ignored. Returns how many were placed.
+	 *
+	 * @param string[] $ids
+	 */
+	public static function reorder( array $ids ) {
+		$list  = self::all();
+		$at    = array_flip( array_column( $list, 'id' ) );
+		$ids   = array_values( array_unique( array_filter( array_map( 'strval', $ids ), static fn( $id ) => isset( $at[ $id ] ) ) ) );
+		$slots = array_map( static fn( $id ) => $at[ $id ], $ids );
+		sort( $slots );
+		$items = array_map( static fn( $id ) => $list[ $at[ $id ] ], $ids );
+		foreach ( $slots as $k => $slot ) {
+			$list[ $slot ] = $items[ $k ];
+		}
+		self::save( $list );
+		return count( $ids );
+	}
+
 	/** @param array<string,string> $notes id => note */
 	public static function set_notes( array $notes ) {
 		$list = self::all();

@@ -56,10 +56,13 @@
 	Scrim.loadYouTube = loadYouTube; /* Studio's video preview uses it too */
 
 	Scrim.providers.youtube = {
-		/* Background-style player: muted, no controls, loops. */
+		/* Background-style player: muted, no controls, loops. opts.player (1.14.0): a normal
+		   player instead (controls, sound, keyboard, fullscreen, no loop), for the page's
+		   video player dialog. */
 		create: function (mount, id, opts) {
 			opts = opts || {};
-			var em = emitter(), player = null, ready = false, muted = true, wantPlay = !!opts.autoplay, wantCC = opts.captions;
+			var full = !!opts.player;
+			var em = emitter(), player = null, ready = false, muted = !full, wantPlay = !!opts.autoplay, wantCC = opts.captions;
 			var ctl = {
 				on: em.on,
 				play: function () { wantPlay = true; if (ready) player.playVideo(); },
@@ -81,6 +84,7 @@
 					if (!ready || wantCC === false) return false;
 					try { var t = player.getOption('captions', 'track'); return !!(t && t.languageCode); } catch (e) { return false; }
 				},
+				destroy: function () { wantPlay = false; try { if (player) player.destroy(); } catch (e) { /* gone */ } player = null; ready = false; },
 				time: function () { return ready ? player.getCurrentTime() || 0 : 0; },
 				seek: function (t) { if (ready) player.seekTo(Math.max(0, t), true); },
 				duration: function () { return ready ? player.getDuration() || 0 : 0; },
@@ -97,7 +101,7 @@
 					host: 'https://www.youtube-nocookie.com',
 					videoId: id,
 					playerVars: {
-						autoplay: wantPlay ? 1 : 0, mute: 1, controls: 0, disablekb: 1, fs: 0, rel: 0,
+						autoplay: wantPlay ? 1 : 0, mute: full ? 0 : 1, controls: full ? 1 : 0, disablekb: full ? 0 : 1, fs: full ? 1 : 0, rel: 0,
 						playsinline: 1, iv_load_policy: 3, cc_load_policy: opts.captions === true ? 1 : 0,
 						cc_lang_pref: opts.lang || 'en', modestbranding: 1,
 						origin: window.location.origin
@@ -106,10 +110,16 @@
 						onReady: function () {
 							ready = true;
 							var f = player.getIframe();
-							f.setAttribute('tabindex', '-1');
-							f.setAttribute('aria-hidden', 'true');
-							f.title = opts.title || 'Background video';
-							player.mute();
+							if (full) {
+								f.title = opts.title || 'YouTube video';
+								f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+								f.setAttribute('allowfullscreen', '');
+							} else {
+								f.setAttribute('tabindex', '-1');
+								f.setAttribute('aria-hidden', 'true');
+								f.title = opts.title || 'Background video';
+								player.mute();
+							}
 							if (wantCC === false) ctl.captions(false);
 							if (wantPlay) player.playVideo();
 							em.emit('ready');
@@ -123,7 +133,7 @@
 							else if (e.data === YT.PlayerState.PAUSED) em.emit('paused');
 							else if (e.data === YT.PlayerState.ENDED) {
 								em.emit('ended');
-								if (opts.loop !== false && wantPlay) { player.seekTo(0, true); player.playVideo(); }
+								if (!full && opts.loop !== false && wantPlay) { player.seekTo(0, true); player.playVideo(); }
 							}
 						},
 						onError: function (e) { em.emit('error', e && e.data); }

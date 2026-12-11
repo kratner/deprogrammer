@@ -91,6 +91,27 @@ class CN_Abilities {
 				return [ 'moved' => '' !== $id && CN_Highlights::move( $id, 'up' === $in['direction'] ? -1 : 1 ) ];
 			}, $req( [ 'video' => $vid, 'direction' => [ 'type' => 'string', 'enum' => [ 'up', 'down' ] ] ], [ 'video', 'direction' ] ), [], $cat );
 
+		$sec = [ 'type' => 'string', 'enum' => CN_Wall::EDITABLE, 'description' => 'highlights (its first video is the hero) or watched (Recently watched).' ];
+		$a( 'channel-network/page-videos', 'Videos on the page', 'Every video on the network page, section by section in page order (Highlighted, The Latest, Recently watched, Latest from the network, earlier highlights), with pins and which sections can be ordered.',
+			static fn() => [ 'sections' => CN_Wall::sections() ], null, $ro, $cat );
+
+		$a( 'channel-network/order-videos', 'Order a section', 'Sets the order of a section. highlights: the given videos take their places in that order. watched: the given videos become the pinned ones at the top, in that order (an empty list unpins all). Returns the page\'s sections.',
+			static function ( $in ) {
+				$ids = array_map( static fn( $v ) => CN_Highlights::video_id( (string) $v ), (array) $in['videos'] );
+				$n   = CN_Wall::order( $in['section'], $ids );
+				return [ 'placed' => $n, 'sections' => CN_Wall::sections() ];
+			}, $req( [ 'section' => $sec, 'videos' => [ 'type' => 'array', 'items' => [ 'type' => 'string' ], 'maxItems' => 500 ] ], [ 'section', 'videos' ] ), [ 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/pin-video', 'Pin a video', 'Pins (or unpins) a video in a section. A pinned Recently watched video stays at the top after the viewing history updates; a pinned highlight stays up front. Returns the page\'s sections.',
+			static function ( $in ) {
+				$on = ! isset( $in['pinned'] ) || ! empty( $in['pinned'] );
+				$id = CN_Highlights::video_id( (string) $in['video'] );
+				if ( '' === $id || ! CN_Wall::pin( $in['section'], $id, $on ) ) {
+					return new WP_Error( 'cn_not_in_section', 'That video is not in this section.' );
+				}
+				return [ 'pinned' => $on, 'sections' => CN_Wall::sections() ];
+			}, $req( [ 'section' => $sec, 'video' => $vid, 'pinned' => [ 'type' => 'boolean', 'default' => true ] ], [ 'section', 'video' ] ), [ 'idempotent' => true ], $cat );
+
 		$a( 'channel-network/list-suggestions', 'List suggestions', 'Channel (kind "channel") or highlight (kind "highlight") suggestions from visitors, by status. Email addresses are left out.',
 			static function ( $in = null ) {
 				$kind = ( $in['kind'] ?? 'channel' ) === 'highlight' ? CN_Highlights::KIND : null;

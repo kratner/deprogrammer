@@ -1,0 +1,204 @@
+<?php
+/**
+ * FILE: class-cn-wall.php
+ * PATH: network/wp-plugin/channel-network/includes/class-cn-wall.php
+ *
+ * The page as a wall of videos, for Scrim Studio's home screen (1.14.0, kratner/planning #82).
+ * Keith, 2026-12-11: "the main Scrim Studio admin screen should be the preview of the page
+ * itself, each video being clickable and editable", with drag-and-drop order and pins.
+ *
+ * - Sections in page order: Highlighted (its first video is the hero), The Latest, Recently
+ *   watched, Latest from the network, then earlier highlights. Each item: id, title,
+ *   channel, and pinned / note / flags where they apply.
+ * - Two sections can be ordered and pinned (Keith's answer: "Highlighted + Recently watched"):
+ *   - Highlighted: the curator's order (CN_Highlights::reorder) and its existing pins
+ *     (a pinned highlight stays up front past FRESH_DAYS).
+ *   - Recently watched: pins live in the cn_watched_pins option, an ordered list that keeps
+ *     each video's card data, so a pinned video stays at the top, in the curator's order,
+ *     after /deprogrammer-watched rebuilds watched.json, even once the history no longer
+ *     lists it. Everything not pinned keeps the history's order.
+ * - The other sections are automatic (feeds) and shown read-only.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+final class CN_Wall {
+
+	const PINS     = 'cn_watched_pins';
+	const MAX_PINS = 30;
+	const EDITABLE = [ 'highlights', 'watched' ];
+
+	/** @return array<int, array{id:string,title:string,channelId:string,uploaderId?:string,uploaderName?:string,day?:string}> */
+	public static function watched_pins() {
+		$pins = get_option( self::PINS, [] );
+		return array_values( array_filter( is_array( $pins ) ? $pins : [], static fn( $p ) => is_array( $p ) && CN_Highlights::is_video_id( $p['id'] ?? '' ) ) );
+	}
+
+	private static function save_pins( array $pins ) {
+		update_option( self::PINS, array_slice( array_values( $pins ), 0, self::MAX_PINS ), false );
+		CN_Lineup::reset();
+	}
+
+	/** Only the fields a watched card needs, cleaned. */
+	private static function pin_row( array $it ) {
+		$row = [
+			'id'        => (string) $it['id'],
+			'title'     => mb_substr( sanitize_text_field( (string) ( $it['title'] ?? '' ) ), 0, 300 ),
+			'channelId' => preg_replace( '/[^\w-]/', '', (string) ( $it['channelId'] ?? '' ) ),
+		];
+		foreach ( [ 'uploaderId', 'uploaderName', 'day' ] as $k ) {
+			if ( isset( $it[ $k ] ) ) {
+				$row[ $k ] = mb_substr( sanitize_text_field( (string) $it[ $k ] ), 0, 200 );
+			}
+		}
+		return $row;
+	}
+
+	/**
+	 * Pin or unpin one video in a section. A newly pinned watched video goes to the end of
+	 * the pins. Returns false when the video isn't in that section.
+	 */
+	public static function pin( $section, $id, $on ) {
+		if ( 'highlights' === $section ) {
+			if ( ! CN_Highlights::is_highlighted( $id ) ) {
+				return false;
+			}
+			CN_Highlights::set_state( $id, $on ? 'pin' : 'unpin' );
+			return true;
+		}
+		if ( 'watched' !== $section ) {
+			return false;
+		}
+		$pins = self::watched_pins();
+		$ids  = array_column( $pins, 'id' );
+		if ( ! $on ) {
+			if ( ! in_array( $id, $ids, true ) ) {
+				return false;
+			}
+			self::save_pins( array_filter( $pins, static fn( $p ) => $p['id'] !== $id ) );
+			return true;
+		}
+		if ( in_array( $id, $ids, true ) ) {
+			return true;
+		}
+		$it = self::watched_item( $id );
+		if ( ! $it ) {
+			return false;
+		}
+		$pins[] = self::pin_row( $it );
+		self::save_pins( $pins );
+		return true;
+	}
+
+	/**
+	 * Set a section's order. Highlighted: the given highlights fill their own places in that
+	 * order. Recently watched: the given videos become the pins, in that order (an empty list
+	 * unpins all). Returns how many videos were placed.
+	 *
+	 * @param string[] $ids
+	 */
+	public static function order( $section, array $ids ) {
+		$ids = array_values( array_unique( array_filter( array_map( 'strval', $ids ), [ 'CN_Highlights', 'is_video_id' ] ) ) );
+		if ( 'highlights' === $section ) {
+			return CN_Highlights::reorder( $ids );
+		}
+		if ( 'watched' !== $section ) {
+			return 0;
+		}
+		$old  = array_column( self::watched_pins(), null, 'id' );
+		$pins = [];
+		foreach ( $ids as $id ) {
+			$it = $old[ $id ] ?? self::watched_item( $id );
+			if ( $it ) {
+				$pins[] = self::pin_row( $it );
+			}
+		}
+		self::save_pins( $pins );
+		return count( $pins );
+	}
+
+	private static function watched_item( $id ) {
+		foreach ( CN_Lineup::watched()['items'] as $it ) {
+			if ( $it['id'] === $id ) {
+				return $it;
+			}
+		}
+		return null;
+	}
+
+	// ------------------------------------------------------------------------- the wall
+
+	/** What Scrim Studio shows (the scrim_studio_wall filter): sections in page order. */
+	public static function sections() {
+		CN_Lineup::reset();
+		$hero    = (bool) CN_Settings::get( 'hero' );
+		$current = CN_Highlights::current();
+		$hl      = [];
+		foreach ( $current as $i => $h ) {
+			$card = CN_Highlights::card( $h, $i );
+			$flag = '';
+			if ( 0 === $i && $hero ) {
+				$flag = 'Hero';
+			} elseif ( $i >= CN_Highlights::SHOW ) {
+				$flag = 'Not shown (over ' . CN_Highlights::SHOW . ')';
+			}
+			$hl[] = [
+				'id'      => $h['id'],
+				'title'   => $h['title'],
+				'channel' => $card['channel_name'],
+				'note'    => (string) ( $h['note'] ?? '' ),
+				'pinned'  => ! empty( $h['pinned'] ),
+				'flag'    => $flag,
+			];
+		}
+		$watched = CN_Lineup::watched();
+		$seen    = array_flip( array_column( $watched['items'], 'id' ) );
+		$feed    = static fn( $v ) => [ 'id' => $v['id'], 'title' => $v['title'], 'channel' => $v['channel']['name'] ?? '' ];
+		$uploads = array_values( array_filter( CN_Feeds::stream(), static fn( $v ) => ! isset( $seen[ $v['id'] ] ) ) );
+		$archive = CN_Highlights::archive( array_slice( $current, 0, CN_Highlights::SHOW ) );
+
+		return [
+			[
+				'key'   => 'highlights',
+				'label' => 'Highlighted',
+				'sub'   => $hero ? 'Hand-picked. The first one is the hero. Drag to reorder; a pin keeps one up front past ' . CN_Highlights::FRESH_DAYS . ' days.' : 'Hand-picked. Drag to reorder; a pin keeps one up front past ' . CN_Highlights::FRESH_DAYS . ' days.',
+				'order' => true,
+				'pin'   => true,
+				'items' => $hl,
+			],
+			[
+				'key'   => 'latest',
+				'label' => 'The Latest',
+				'sub'   => 'Newest uploads across the network. Automatic.',
+				'items' => array_map( $feed, array_slice( CN_Feeds::latest(), 0, 40 ) ),
+			],
+			[
+				'key'   => 'watched',
+				'label' => 'Recently watched',
+				'sub'   => 'From the curator\'s YouTube history. Pinned videos stay at the top, in your order, when the history updates.',
+				'order' => true,
+				'pin'   => true,
+				'pinsOnly' => true, // only pinned videos take a manual order
+				'items' => array_map( static fn( $w ) => [
+					'id'      => $w['id'],
+					'title'   => $w['title'],
+					'channel' => $w['uploaderName'] ?? $w['channel']['name'],
+					'pinned'  => ! empty( $w['pinned'] ),
+				], $watched['items'] ),
+			],
+			[
+				'key'   => 'uploads',
+				'label' => 'Latest from the network',
+				'sub'   => 'Every channel\'s recent uploads. Automatic.',
+				'items' => array_map( $feed, array_slice( $uploads, 0, 60 ) ),
+			],
+			[
+				'key'       => 'archive',
+				'label'     => 'Earlier highlights',
+				'sub'       => 'Behind "See all highlights" on the page, newest first.',
+				'collapsed' => true,
+				'items'     => array_map( static fn( $h ) => [ 'id' => $h['id'], 'title' => $h['title'], 'channel' => CN_Highlights::card( $h, 0 )['channel_name'] ], array_slice( $archive, 0, 60 ) ),
+			],
+		];
+	}
+}
