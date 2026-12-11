@@ -20,6 +20,7 @@ class Scrim_Model {
 	const STAGE     = 'scrim_stage';
 	const MAX_DEPTH = 6;
 	const MAX_NODES = 60;
+	const LAYOUTS   = [ 'phone', 'tablet', 'wide' ]; // desktop is the cue's own x/y/w
 
 	private static $types = null;
 
@@ -216,6 +217,10 @@ class Scrim_Model {
 				continue;
 			}
 			$cue = self::fields( $t['cue'], $c );
+			$lay = self::sanitize_layouts( $c['layouts'] ?? null );
+			if ( $lay ) {
+				$cue['layouts'] = $lay;
+			}
 			if ( isset( $c['pane'] ) && is_numeric( $c['pane'] ) ) {
 				$cue['pane'] = absint( $c['pane'] );
 			} elseif ( isset( $c['pane'] ) ) {
@@ -228,6 +233,36 @@ class Scrim_Model {
 				continue;
 			}
 			$out['cues'][] = $cue;
+		}
+		return $out;
+	}
+
+	/**
+	 * Per-screen cue layouts (1.15.0). Desktop is the cue's own x/y/w; phone, tablet and wide
+	 * (the two-column widescreen layout) may override it with their own x/y/w, or hide the cue.
+	 * A phone layout without x/y/w means "automatic": below the video (Keith, 2026-12-11).
+	 */
+	public static function sanitize_layouts( $in ) {
+		if ( ! is_array( $in ) ) {
+			return [];
+		}
+		$out = [];
+		foreach ( self::LAYOUTS as $k ) {
+			if ( ! isset( $in[ $k ] ) || ! is_array( $in[ $k ] ) ) {
+				continue;
+			}
+			$l = [];
+			if ( ! empty( $in[ $k ]['hide'] ) ) {
+				$l['hide'] = true;
+			}
+			if ( isset( $in[ $k ]['x'], $in[ $k ]['y'], $in[ $k ]['w'] ) && is_numeric( $in[ $k ]['x'] ) && is_numeric( $in[ $k ]['y'] ) && is_numeric( $in[ $k ]['w'] ) ) {
+				$l['x'] = round( max( 0, min( 100, (float) $in[ $k ]['x'] ) ), 1 );
+				$l['y'] = round( max( 0, min( 100, (float) $in[ $k ]['y'] ) ), 1 );
+				$l['w'] = round( max( 1, min( 100, (float) $in[ $k ]['w'] ) ), 1 );
+			}
+			if ( $l ) {
+				$out[ $k ] = $l;
+			}
 		}
 		return $out;
 	}

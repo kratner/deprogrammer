@@ -734,3 +734,5 @@ body.admin-bar .cn-top { top: 32px; }
 }
 .cn-player-mount, .cn-player-mount > div, .cn-player-mount iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 .cn-player-stage { position: absolute; inset: 0 0 52px; z-index: 1; pointer-events: none; }
+.cn-player-band { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: #0b0d10; container: scrim / inline-size; --scrim-inset: 14px; --scrim-accent: #4db748; --scrim-ink: #f2f5f3; color: #f2f5f3; }
+.cn-player-band[hidden] { display: none; }
