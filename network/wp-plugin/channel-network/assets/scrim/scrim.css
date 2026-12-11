@@ -418,9 +418,9 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 
 /* ---------- Info card placed by the stage (Scrim Studio #82) ----------
    Same coordinates as cues (scrim-panes.css .scrim-cues): % of the stage's safe area.
-   Phones keep the card across the bottom. */
+   Phones and portrait tablets (the stacked hero below) keep the card in its own row. */
 .scrim-pane[hidden], .scrim-pane-note[hidden] { display: none !important; }
-@media (min-width: 760px) {
+@media (min-width: 760px) and (min-aspect-ratio: 1001 / 1000), (min-width: 1280px) {
 	.scrim-stage > .scrim-pane--info.is-placed {
 		--pad-y: clamp(18px, 4cqw, 64px);
 		position: absolute;
@@ -431,4 +431,52 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 		translate: 0 calc(-1 * var(--scrim-lift, 0px));
 		transition: translate .45s cubic-bezier(.2, .8, .2, 1);
 	}
+}
+
+/* ---------- Stacked hero: phones and portrait tablets (1.15.0) ----------
+   Keith, 2026-12-11: "the overlay obscures the hero on mobile". Chosen layout: "Video on
+   top, card below". The video runs full width at 16:9 right under the header, whole and
+   with its captions; below it come the band of cues placed "Below the video" (scrim-panes.js
+   phone layout), the info card, then the controls. Nothing covers the picture unless a cue
+   was given a phone position over it in Studio. The hero is only as tall as its content.
+   Same test as Scrim.layoutOf's phone and tablet layouts, for portrait screens. */
+@media (max-width: 759px), (max-width: 1279px) and (max-aspect-ratio: 1 / 1) {
+	.scrim-hero {
+		height: auto;
+		min-height: 0;
+		max-height: none;
+		display: flex;
+		flex-direction: column;
+		container: scrim / inline-size;
+		background: #05070a;
+	}
+	body.admin-bar .scrim-hero { height: auto; }
+	.scrim-hero-media { position: relative; inset: auto; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+	.scrim-hero-ambient, .scrim-hero-shade, .scrim-hero-next { display: none; }
+	.scrim-hero-frame { position: absolute; inset: 0; left: 0; width: 100%; transform: none; -webkit-mask-image: none; mask-image: none; }
+	.scrim-hero-player iframe,
+	.scrim-hero.is-cc .scrim-hero-player iframe {
+		left: 0; top: 0; width: 100%; height: 100%;
+		transform: none;
+		-webkit-mask-image: none; mask-image: none;
+	}
+	.scrim-stage {
+		position: static;
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+		padding: 14px 16px 72px;
+		perspective: none;
+	}
+	/* Cues given a phone (or tablet) position sit over the video, in its own coordinates. */
+	.scrim-stage > .scrim-cues { inset: auto; left: 3cqw; top: 3cqw; width: 94cqw; height: calc(56.25cqw - 6cqw); }
+	.scrim-cues-flow { order: -1; }
+	.scrim-pane { width: 100%; transform: none; animation: scrim-enter-flat .7s ease-out both; }
+	.scrim-stage > .scrim-pane--info { margin-bottom: 0; translate: none; }
+	.scrim-hero-controls { right: 16px; bottom: 14px; }
+}
+@media (min-width: 760px) and (max-width: 1279px) and (max-aspect-ratio: 1 / 1) {
+	.scrim-stage { padding: 20px clamp(24px, 4vw, 40px) 76px; }
+	.scrim-pane { width: min(640px, 100%); }
 }

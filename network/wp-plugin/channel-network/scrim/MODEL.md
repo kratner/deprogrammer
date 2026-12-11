@@ -97,8 +97,30 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
   title, note, Watch button). `show: false` hides it. `kicker`, `title`, `note` and
   `button` replace its text; blank keeps the default. `place: "custom"` puts it at `x`,
   `y` with width `w`, in the same coordinates as cues; `auto` (the default) leaves it at
-  the bottom left. Phones always keep it across the bottom. `templates/hero.php` applies
+  the bottom left. Stacked heroes (phones, portrait tablets) put it below the video. `templates/hero.php` applies
   it from the live stage (`CN_Page::hero_info()`), with or without cues.
+- **`layouts`** (cue, optional, plugin 1.15.0): where the cue goes on other screens.
+  `x`/`y`/`w` on the cue are the **desktop** layout (the base). `layouts.phone`,
+  `layouts.tablet` and `layouts.wide` each hold either `{ "x", "y", "w" }` (an own position)
+  or `{ "hide": true }`. Without an entry, tablet and wide use the desktop position and a
+  phone puts the cue **below the video** (see Screens below).
+
+### Screens (plugin 1.15.0)
+
+Keith, 2026-12-11: on phones "Video on top, card below", and panes "Below the video".
+
+| Layout | Viewport | Hero |
+|---|---|---|
+| phone | under 760 px wide | stacked: 16:9 video, then the pane band, the info card and controls |
+| tablet | 760 to 1279 px | stacked when portrait (aspect ratio at most 1:1), otherwise like desktop |
+| desktop | everything else | video fills the hero, cues over it (the base) |
+| wide | 1440 px or wider and aspect ratio at least 1.5 | the two-column layout |
+
+- A stacked hero never puts anything over the picture except cues given an own position
+  on that layout (positions are then % of the video, not of the hero).
+- The phone band (`.scrim-cues-flow`) shows one cue at a time, the one that started last.
+- `Scrim.layoutOf(window)` and `Scrim.placement(cue, layout)` are the shared rules, used by
+  the runtime and by Studio.
 
 ## Runtime (assets/scrim/scrim-panes.js)
 
@@ -111,7 +133,7 @@ colors and URLs are checked, and nesting is capped at 6 levels and 60 panes.
   keyframes, enter animations or embeds.
 - **Without JavaScript:** only the server-rendered info pane shows.
 
-## Scrim Studio (#82, plugin 1.12.0; 1.13.0; 1.14.0)
+## Scrim Studio (#82, plugin 1.12.0; 1.13.0; 1.14.0; 1.15.0)
 
 wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
 `assets/scrim/studio.js|css`, `canvas.css`).
@@ -158,6 +180,13 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   fullscreen, no loop) with the stage over it on the player's clock. The stage comes from
   the public `GET /wp-json/scrim/v1/stage?id=` (published stages and panes only, 404
   otherwise); the page lists the scrimmed ids in `CN.scrim.videos` so only those fetch.
+- **Since 1.15.0: one stage, four layouts.** A Phone / Tablet / Desktop / Widescreen switch
+  over the canvas sets the screen size (each count shows the cues with their own placement
+  there). The inspector's Position section works on the chosen layout: Desktop edits the
+  base position; Phone offers Below the video / Over the video / Hidden; Tablet and
+  Widescreen offer Same as desktop / Own position / Hidden. Dragging a cue on a non-desktop
+  layout gives it its own position there. The timeline marks cues hidden on that layout.
+  The phone band and the band in the video player follow the same rules.
 - Saves go through the `scrim/save-*` abilities over REST, so Studio, WP-CLI and MCP share
   one validator. Runtime hooks Studio uses: `Scrim.stage(hero, doc, { edit, clock })`,
   `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's

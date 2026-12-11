@@ -261,12 +261,17 @@
 			box.appendChild(stage);
 			frame.replaceChildren(box);
 			var ctl = window.Scrim.providers.youtube.create(mount, id, { player: true, autoplay: true, title: label });
-			var p = playing = { ctl: ctl, entry: null };
+			/* Phones: cues go in a band under the video, as on the hero (1.15.0). */
+			var band = document.createElement('div');
+			band.className = 'cn-player-band scrim-cues-flow';
+			band.hidden = true;
+			frame.parentNode.insertBefore(band, frame.nextSibling);
+			var p = playing = { ctl: ctl, entry: null, band: band };
 			fetch(scrimCfg.stage + (scrimCfg.stage.indexOf('?') === -1 ? '?' : '&') + 'id=' + encodeURIComponent(id), { credentials: 'omit' })
 				.then(function (r) { return r.ok ? r.json() : null; })
 				.then(function (doc) {
 					if (!doc || playing !== p) return;
-					p.entry = window.Scrim.stage(box, doc, { clock: function () { return ctl.time(); } });
+					p.entry = window.Scrim.stage(box, doc, { flow: band, clock: function () { return ctl.time(); } });
 				})
 				.catch(function () { /* the video still plays */ });
 		}
@@ -274,6 +279,7 @@
 			if (!playing) return;
 			if (playing.entry) playing.entry.destroy();
 			if (playing.ctl.destroy) playing.ctl.destroy();
+			if (playing.band) playing.band.remove();
 			playing = null;
 		}
 		document.addEventListener('auxclick', function (e) {

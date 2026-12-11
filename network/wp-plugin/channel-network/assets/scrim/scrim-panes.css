@@ -140,8 +140,7 @@
 	.scrim-cue-fx.is-in .scrim-glass-sheen::before { animation: none !important; }
 	.scrim-cue { transition: none; }
 }
-/* Narrow stages (phones; set by scrim-panes.js): cues stack at the top, wider than their
-   desktop size so they stay readable; "hide" cues and any that don't fit drop out. */
-.scrim-cues.is-stacked { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.scrim-cues.is-stacked .scrim-cue { position: relative; left: auto !important; top: auto !important; transform: none; width: min(100%, var(--scrim-cue-w2, 60%)) !important; }
-.scrim-cues.is-stacked .scrim-cue[data-small="hide"], .scrim-cues.is-stacked .scrim-cue.is-squeezed { display: none; }
+/* The phone band (1.15.0): cues with no phone position, in a column below the video. */
+.scrim-cues-flow { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; }
+.scrim-cues-flow[hidden] { display: none; }
+.scrim-cues-flow .scrim-cue { position: relative; left: auto; top: auto; transform: none; translate: none; max-width: 480px; }

@@ -548,7 +548,7 @@
 			return segs[0].from;
 		};
 		let entry = null;
-		try { entry = Scrim.stage(scaler, prepareStage(s.doc), { edit: true, clock }); } catch (e) { /* a broken stage just shows the thumbnail */ }
+		try { entry = Scrim.stage(scaler, prepareStage(s.doc), { edit: true, clock, layout: () => 'desktop' }); } catch (e) { /* a broken stage just shows the thumbnail */ }
 		return { fit, destroy() { if (entry) entry.destroy(); scaler.remove(); } };
 	}
 
@@ -1058,12 +1058,20 @@
 
 	/* ================= Stage editor ================= */
 	const PRESETS = {
-		'1920x1080': 'Desktop 1920 × 1080',
-		'1440x900': 'Laptop 1440 × 900',
-		'1280x800': 'Laptop 1280 × 800',
+		'390x844': 'Phone 390 × 844',
 		'820x1180': 'Tablet 820 × 1180',
-		'390x844': 'Phone 390 × 844'
+		'1280x800': 'Laptop 1280 × 800',
+		'1440x900': 'Laptop 1440 × 900',
+		'1920x1080': 'Desktop 1920 × 1080',
+		'2560x1080': 'Ultrawide 2560 × 1080'
 	};
+	/* Screen layouts (1.15.0): each screen size falls into one of four layouts, the same
+	   test the page uses (Scrim.layoutOf). Desktop is a cue's own position; the others can
+	   have their own, or hide it. */
+	const LAYOUT_NAMES = { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop', wide: 'Widescreen' };
+	const LAYOUT_SIZE = { phone: '390x844', tablet: '820x1180', desktop: '1280x800', wide: '1920x1080' };
+	const layoutOfSize = (p) => { const [w, hh] = p.split('x').map(Number); return Scrim.layoutOf({ innerWidth: w, innerHeight: hh }); };
+	const STACKED = '(max-width: 759px), (max-width: 1279px) and (max-aspect-ratio: 1 / 1)';
 	function StageEditor(id, seed) {
 		const rec = id ? store.stages.get(id) : null;
 		if (id && !rec) { toast('That stage no longer exists.', 'err'); return Home(); }
@@ -1082,8 +1090,30 @@
 		const scaler = h('div.sst-scaler', {}, iframe);
 		const catcher = h('div.sst-catch', { 'aria-hidden': 'true' });
 		const stagebox = h('div.sst-stagebox', {}, scaler, catcher);
-		const presetSel = h('select', { 'aria-label': 'Screen size', onchange: (e) => { st.preset = e.target.value; localStorage.setItem('sst-preset', st.preset); fitFrame(); loadCanvas(); } },
-			Object.entries(PRESETS).map(([k, v]) => h('option', { value: k, selected: k === st.preset ? true : null, text: v })));
+		if (!PRESETS[st.preset]) st.preset = '1440x900';
+		const lay = () => layoutOfSize(st.preset);
+		function setPreset(p) {
+			st.preset = p;
+			localStorage.setItem('sst-preset', p);
+			presetSel.value = p;
+			renderLayoutBar();
+			fitFrame();
+			loadCanvas();
+			renderInspector();
+			tl.render();
+		}
+		const presetSel = h('select', { 'aria-label': 'Screen size', onchange: (e) => setPreset(e.target.value) },
+			Object.entries(PRESETS).map(([k, v]) => h('option', { value: k, selected: k === st.preset ? true : null, text: v + ' · ' + LAYOUT_NAMES[layoutOfSize(k)] })));
+		const layoutBar = h('div.sst-layouts', { role: 'group', 'aria-label': 'Layout' });
+		function renderLayoutBar() {
+			layoutBar.textContent = '';
+			const cur = lay();
+			Object.keys(LAYOUT_NAMES).forEach((L) => {
+				const own = st.doc.cues.filter((c) => c.layouts && c.layouts[L]).length;
+				layoutBar.append(h('button.sst-layout' + (cur === L ? '.is-on' : ''), { type: 'button', 'aria-pressed': cur === L ? 'true' : 'false', title: LAYOUT_NAMES[L] + ' layout' + (own ? ' · ' + own + ' cue' + (own > 1 ? 's' : '') + ' placed for it' : ''), onclick: () => { if (cur !== L) setPreset(LAYOUT_SIZE[L]); } },
+					LAYOUT_NAMES[L], own ? h('span.sst-layout-n', { text: own }) : null));
+			});
+		}
 		const zoneBtn = h('button.sst-btn.is-ghost.sst-toggle', { type: 'button', 'aria-pressed': st.zone ? 'true' : 'false', text: 'Caption area', onclick: () => { st.zone = !st.zone; zoneBtn.setAttribute('aria-pressed', st.zone ? 'true' : 'false'); localStorage.setItem('sst-zone', st.zone ? '1' : '0'); } });
 		/* Tool bar: Select (edit) or Preview, add a pane, the info card. */
 		const ICON = {
@@ -1121,7 +1151,7 @@
 			time: () => now(),
 			playing: () => !st.paused,
 			rows: () => [{ id: 'info', label: 'Info card' + (st.doc.info.show === false ? ' (hidden)' : ''), start: 0, end: null, sel: st.sel === 'info', draft: st.doc.info.show === false, locked: true }]
-				.concat(st.doc.cues.map((c, i) => ({ id: i, label: cueLabel(c), start: c.at || 0, end: c.dur > 0 ? (c.at || 0) + c.dur : null, sel: i === st.sel, warn: warnings[i], draft: isDraft(c) }))),
+				.concat(st.doc.cues.map((c, i) => { const hid = Scrim.placement(c, lay()).hide; return { id: i, label: cueLabel(c) + (hid ? ' (hidden on ' + LAYOUT_NAMES[lay()].toLowerCase() + ')' : ''), start: c.at || 0, end: c.dur > 0 ? (c.at || 0) + c.dur : null, sel: i === st.sel, warn: warnings[i], draft: isDraft(c) || hid }; })),
 			onSelect: (i) => select(i, true),
 			onChange: (i, s, e, done) => {
 				const c = st.doc.cues[i];
@@ -1131,12 +1161,13 @@
 			onSeek: (t, scrubbing, done) => { if (t != null) seek(t, scrubbing); }
 		});
 		const body = h('div.sst-se', {},
-			h('div.sst-se-tools', {}, h('span.sst-note', { text: 'Screen' }), presetSel, zoneBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Click anything on the video to select it · drag to move · drag the edge knob to resize' })),
+			h('div.sst-se-tools', {}, layoutBar, presetSel, zoneBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Click anything on the video to select it · drag to move · drag the edge knob to resize' })),
 			toolbar,
 			h('div.sst-se-stage', {}, stagebox),
 			h('div.sst-col.sst-col-insp', {}, inspector),
 			h('div.sst-se-tl', {}, tl.el));
 		main.append(body);
+		renderLayoutBar();
 		tSelect.setAttribute('aria-pressed', 'true');
 		tPreview.setAttribute('aria-pressed', 'false');
 
@@ -1234,7 +1265,7 @@
 			applyInfo();
 			if (k === 'show') tl.render();
 		}
-		const phoneCanvas = () => W && W.innerWidth < 760;
+		const phoneCanvas = () => !!(W && W.matchMedia && W.matchMedia(STACKED).matches); /* the stacked hero: card in its own row */
 		/* The stage's safe area: the box cue and info positions are % of. */
 		function safeBox() {
 			const sg = hero.querySelector('[data-scrim-stage]'), r = sg.getBoundingClientRect(), cs = W.getComputedStyle(sg);
@@ -1297,8 +1328,10 @@
 			const i = +wrap.getAttribute('data-cue');
 			if (i !== st.sel) select(i);
 			const c = st.doc.cues[i];
+			const pl = Scrim.placement(c, lay());
+			if (pl.flow || pl.hide) return; /* phone band: placed automatically (inspector: "Over the video") */
 			const lr = entry.layer.getBoundingClientRect();
-			drag = { i, c, wrap, knob: !!knob, x: e.clientX, y: e.clientY, cx: c.x, cy: c.y, cw: c.w, lr, moved: false };
+			drag = { i, c, wrap, knob: !!knob, x: e.clientX, y: e.clientY, cx: pl.x, cy: pl.y, cw: pl.w, lr, moved: false, tgt: null };
 			D.addEventListener('pointermove', onCanvasMove);
 			D.addEventListener('pointerup', onCanvasUp, { once: true });
 		}
@@ -1316,20 +1349,22 @@
 				return;
 			}
 			const c = drag.c;
+			if (!drag.tgt) drag.tgt = posTarget(c);
+			const t = drag.tgt;
 			if (drag.knob) {
 				const a = c.anchor || 'tl', sign = a === 'tr' || a === 'br' ? -1 : 1, f = a === 'c' ? 2 : 1;
-				c.w = r1(clamp(drag.cw + sign * f * dx, 1, 100));
-				drag.wrap.style.width = c.w + '%';
+				t.w = r1(clamp(drag.cw + sign * f * dx, 1, 100));
+				drag.wrap.style.width = t.w + '%';
 			} else {
-				c.x = r1(clamp(drag.cx + dx, 0, 100));
-				c.y = r1(clamp(drag.cy + dy, 0, 100));
-				drag.wrap.style.left = c.x + '%';
-				drag.wrap.style.top = c.y + '%';
+				t.x = r1(clamp(drag.cx + dx, 0, 100));
+				t.y = r1(clamp(drag.cy + dy, 0, 100));
+				drag.wrap.style.left = t.x + '%';
+				drag.wrap.style.top = t.y + '%';
 			}
 		}
 		function onCanvasUp() {
 			D.removeEventListener('pointermove', onCanvasMove);
-			if (drag && drag.moved) { st.markDirty(); if (!drag.info) mount(); renderInspector(); }
+			if (drag && drag.moved) { st.markDirty(); if (!drag.info) mount(); renderInspector(); renderLayoutBar(); }
 			drag = null;
 		}
 
@@ -1345,9 +1380,40 @@
 			const fr = iframe.getBoundingClientRect(), k = st.k || 1;
 			const px = (e.clientX - fr.left) / k, py = (e.clientY - fr.top) / k;
 			const lr = entry.layer.getBoundingClientRect();
-			addCue(pid, { x: r1(clamp((px - lr.left) / lr.width * 100, 0, 95)), y: r1(clamp((py - lr.top) / lr.height * 100, 0, 95)) });
+			const pos = { x: r1(clamp((px - lr.left) / lr.width * 100, 0, 95)), y: r1(clamp((py - lr.top) / lr.height * 100, 0, 95)) };
+			const L = lay(), over = px >= lr.left && px <= lr.right && py >= lr.top && py <= lr.bottom;
+			/* Desktop takes the drop point; another layout gets it as its own position too
+			   (on a phone only when dropped over the video; elsewhere it goes below it). */
+			if (L !== 'desktop' && (L !== 'phone' || over)) pos.layouts = { [L]: { x: pos.x, y: pos.y, w: L === 'phone' ? 60 : 32 } };
+			addCue(pid, pos);
 		});
 
+		/* The x/y/w a drag writes to: the cue itself on desktop, else that layout's own
+		   position (made from where the cue shows now). */
+		function posTarget(c) {
+			const L = lay();
+			if (L === 'desktop') return c;
+			const p = Scrim.placement(c, L);
+			c.layouts = c.layouts || {};
+			if (!c.layouts[L] || c.layouts[L].x == null) c.layouts[L] = { x: p.x != null ? p.x : 4, y: p.y != null ? p.y : 6, w: p.w != null ? p.w : 60 };
+			return c.layouts[L];
+		}
+		/* mode: 'base' (same as desktop / below the video on phones), 'own', 'hide' */
+		function setPlacement(c, L, mode) {
+			c.layouts = c.layouts || {};
+			if (mode === 'hide') c.layouts[L] = { hide: true };
+			else if (mode === 'own') {
+				const p = Scrim.placement(Object.assign({}, c, { layouts: {} }), L);
+				c.layouts[L] = L === 'phone' ? { x: 4, y: 6, w: 60 } : { x: p.x, y: p.y, w: p.w };
+			} else delete c.layouts[L];
+			if (L === 'phone') delete c.small;
+			if (!Object.keys(c.layouts).length) delete c.layouts;
+			st.markDirty();
+			mount();
+			renderInspector();
+			renderLayoutBar();
+			tl.render();
+		}
 		function addCue(pid, pos) {
 			const c = Object.assign(newCue(pid, now()), pos || {});
 			st.doc.cues.push(c);
@@ -1404,7 +1470,7 @@
 				Object.assign(selBox.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
 				selBox.hidden = false;
 				selBox.classList.remove('is-warn');
-				selBox.firstChild.textContent = 'Info card' + (st.doc.info.show === false ? ' · hidden' : '') + (phoneCanvas() ? ' · placed automatically on phones' : '');
+				selBox.firstChild.textContent = 'Info card' + (st.doc.info.show === false ? ' · hidden' : '') + (phoneCanvas() ? ' · placed automatically on this screen' : '');
 				selBox.lastChild.className = 'sst-knob sst-knob--r';
 				selBox.lastChild.hidden = phoneCanvas();
 			}
@@ -1415,10 +1481,11 @@
 				Object.assign(selBox.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
 				selBox.hidden = false;
 				selBox.classList.toggle('is-warn', !!hit);
-				selBox.firstChild.textContent = cueLabel(st.doc.cues[st.sel]) + (hit ? ' · over captions' : '');
+				const L = lay(), pl = Scrim.placement(st.doc.cues[st.sel], L);
+				selBox.firstChild.textContent = cueLabel(st.doc.cues[st.sel]) + (pl.flow ? ' · below the video (phones)' : L !== 'desktop' ? (pl.own ? ' · ' + LAYOUT_NAMES[L].toLowerCase() + ' position' : ' · desktop position') : '') + (hit ? ' · over captions' : '');
 				const kn = selBox.lastChild, right = !['tr', 'br'].includes(st.doc.cues[st.sel].anchor);
 				kn.className = 'sst-knob ' + (right ? 'sst-knob--r' : 'sst-knob--l');
-				kn.hidden = entry.layer.classList.contains('is-stacked');
+				kn.hidden = !!pl.flow;
 			} else selBox.hidden = true;
 			const showZone = z && !st.preview && (st.zone || drag || hit);
 			zoneEl.hidden = !showZone;
@@ -1468,15 +1535,41 @@
 					isDraft(c) ? h('p.sst-note.is-hint', { text: 'This pane is a draft, so visitors won’t see it. Set it to “Ready to use” in the pane.' }) : null),
 				warnBox,
 				section('Timing', h('div.sst-grid2', {}, F('at'), F('dur')), h('div.sst-row', {}, h('button.sst-btn.is-ghost', { type: 'button', text: 'Start at playhead', onclick: () => { c.at = r1(now()); st.markDirty(); mount(); tl.render(); renderInspector(); } }), h('button.sst-btn.is-ghost', { type: 'button', text: 'End at playhead', onclick: () => { const t = now(); if (t > c.at) { c.dur = r1(t - c.at); st.markDirty(); mount(); tl.render(); renderInspector(); } } }))),
-				section('Position', h('div.sst-grid3', {}, F('x'), F('y'), F('w')), F('anchor'), entry && entry.layer.classList.contains('is-stacked') ? h('p.sst-note.is-hint', { text: 'On this screen size cues stack at the top. Pick a wider screen to place them.' }) : null),
+				positionSection(c, F),
 				section('Motion', h('div.sst-grid2', {}, F('enter'), F('exit')), F('play')),
-				section('Captions and phones', control(Object.assign({}, T.cue.ccGuard, { optionLabels: { inherit: 'Site setting (' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + ')', move: 'Move clear of captions', allow: 'Leave it over captions' } }), c.ccGuard, set('ccGuard', false), 'ccGuard'), F('small')),
+				section('Captions', control(Object.assign({}, T.cue.ccGuard, { optionLabels: { inherit: 'Site setting (' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + ')', move: 'Move clear of captions', allow: 'Leave it over captions' } }), c.ccGuard, set('ccGuard', false), 'ccGuard')),
 				h('div.sst-row.sst-insp-foot', {},
 					h('button.sst-btn.is-ghost', { type: 'button', text: 'Duplicate', onclick: () => { const d = clone(c); d.at = r1((c.dur > 0 ? c.at + c.dur : c.at + 4)); st.doc.cues.push(d); st.markDirty(); mount(); select(st.doc.cues.length - 1, true); } }),
 					h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Remove cue', onclick: () => removeSel() })));
 			renderWarn();
 		}
 		const mountSoon = debounce(mount, 150);
+
+		/* Position, for the layout on screen; plus where the cue goes on the other layouts. */
+		function positionSection(c, F) {
+			const L = lay(), p = Scrim.placement(c, L), o = c.layouts && c.layouts[L];
+			const own = (k) => control(T.cue[k], o[k], (v) => { o[k] = v; st.markDirty(); mountSoon(); }, k);
+			const seg = (opts) => h('div.sst-seg', { role: 'group' }, opts.map(([mode, label, on]) => h('button.sst-segbtn' + (on ? '.is-on' : ''), { type: 'button', 'aria-pressed': on ? 'true' : 'false', text: label, onclick: () => { if (!on) setPlacement(c, L, mode); } })));
+			const name = LAYOUT_NAMES[L];
+			let body;
+			if (L === 'desktop') {
+				body = [h('div.sst-grid3', {}, F('x'), F('y'), F('w')), F('anchor'),
+					h('p.sst-note', { text: 'Desktop is the starting point. Tablet and widescreen use it unless you place the cue there; phones put it below the video unless you place it over the video.' })];
+			} else if (L === 'phone') {
+				body = [seg([['base', 'Below the video', !!p.flow], ['own', 'Over the video', !!p.own], ['hide', 'Hidden', !!p.hide]]),
+					p.own ? h('div.sst-grid3', {}, own('x'), own('y'), own('w')) : null,
+					h('p.sst-note', { text: p.flow ? 'On phones the video sits on top and this pane shows in the band below it, one pane at a time. Nothing covers the picture.' : p.own ? 'Placed over the video on phones (% of the video). Drag it on the canvas to move it.' : 'Not shown on phones.' })];
+			} else {
+				body = [seg([['base', 'Same as desktop', !p.own && !p.hide], ['own', 'Own position', !!p.own], ['hide', 'Hidden', !!p.hide]]),
+					p.own ? h('div.sst-grid3', {}, own('x'), own('y'), own('w')) : null,
+					h('p.sst-note', { text: p.hide ? 'Not shown on ' + name.toLowerCase() + ' screens.' : p.own ? 'Its own position on ' + name.toLowerCase() + ' screens. Dragging it on the canvas changes only this layout.' : 'Uses the desktop position. Drag it on the canvas to give ' + name.toLowerCase() + ' screens their own.' })];
+			}
+			const others = Object.keys(LAYOUT_NAMES).filter((k) => k !== L).map((k) => {
+				const q = Scrim.placement(c, k);
+				return h('button.sst-lchip', { type: 'button', title: 'Show the ' + LAYOUT_NAMES[k] + ' layout', onclick: () => setPreset(LAYOUT_SIZE[k]) }, LAYOUT_NAMES[k] + ': ', h('b', { text: q.hide ? 'hidden' : k === 'desktop' ? 'base' : q.flow ? 'below video' : q.own ? 'own' : 'as desktop' }));
+			});
+			return section('Position · ' + name + ' layout', body, h('div.sst-lchips', {}, others));
+		}
 
 		function renderInfoInspector() {
 			const inf = st.doc.info, def = infoDefaults();
@@ -1494,7 +1587,7 @@
 				section('Position',
 					I('place', { optionLabels: { auto: 'Automatic (bottom left)', custom: 'Placed by you' } }),
 					placed ? h('div.sst-grid3', {}, I('x'), I('y'), I('w')) : h('p.sst-note', { text: 'Drag the card on the video to place it yourself.' }),
-					h('p.sst-note', { text: 'On phones the card always spans the bottom of the video.' })),
+					h('p.sst-note', { text: 'On phones and portrait tablets the card sits below the video, full width.' })),
 				h('div.sst-row.sst-insp-foot', {},
 					inf.show === false
 						? h('button.sst-btn.is-ghost', { type: 'button', text: 'Show the card', onclick: () => { setInfo('show', true); renderInspector(); } })

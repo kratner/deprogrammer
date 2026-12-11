@@ -219,21 +219,57 @@
 	/* ---------- Stage: cues on the hero's clock ---------- */
 	/* opts.edit (Studio): cues appear and go without transitions, captions guard off (Studio
 	   warns instead), and every cue whose window includes the time shows. */
+	/* ---------- Screen layouts (1.15.0) ----------
+	   Keith, 2026-12-11: Studio needs phone, tablet and widescreen previews and "the ability
+	   to adjust layouts based on the preset resolutions". A cue's own x/y/w is the desktop
+	   layout; cue.layouts.phone|tablet|wide may give that screen its own x/y/w or hide it.
+	   - phone: under 760px wide. The hero puts the video on top and the card below; a cue
+	     with no phone position goes in the band below the video ("Below the video", Keith,
+	     2026-12-11), one with a phone position sits over the video.
+	   - tablet: 760-1279px. wide: the two-column layout (1440px+ and wider than 3:2).
+	     desktop: everything else. Tablet and wide fall back to the desktop position. */
+	Scrim.LAYOUTS = ['phone', 'tablet', 'desktop', 'wide'];
+	Scrim.layoutOf = function (win) {
+		win = win || window;
+		var w = win.innerWidth, h = win.innerHeight || 1;
+		if (w < 760) return 'phone';
+		if (w >= 1440 && w / h >= 1.5) return 'wide';
+		if (w < 1280) return 'tablet';
+		return 'desktop';
+	};
+	/* Where a cue goes on a layout: { hide } | { flow } | { x, y, w }. */
+	Scrim.placement = function (c, layout) {
+		var o = (c.layouts && c.layouts[layout]) || null;
+		if (o && o.hide) return { hide: true };
+		var own = o && o.x != null && o.y != null && o.w != null;
+		if (layout === 'phone') {
+			if (own) return { x: o.x, y: o.y, w: o.w, own: true };
+			if (c.small === 'hide') return { hide: true };
+			return { flow: true };
+		}
+		if (own) return { x: o.x, y: o.y, w: o.w, own: true };
+		return { x: c.x || 0, y: c.y || 0, w: c.w || 30 };
+	};
+
+	/* opts.edit (Studio): cues appear and go without transitions, captions guard off (Studio
+	   warns instead), and every cue whose window includes the time shows. opts.layout: a
+	   function giving the layout key (default Scrim.layoutOf of the hero's window). opts.flow,
+	   or a [data-scrim-flow] element in the hero, takes the phone band; otherwise one is
+	   made at the start of the stage. */
 	Scrim.stage = function (hero, doc, opts) {
 		opts = opts || {};
 		var stage = hero.querySelector('[data-scrim-stage]');
 		if (!stage || !doc || !doc.cues) return null;
+		var win = hero.ownerDocument.defaultView || window;
 		var layer = el('div', 'scrim-cues', stage);
+		var flow = opts.flow || hero.querySelector('[data-scrim-flow]'), ownFlow = !flow;
+		if (!flow) { flow = el('div', 'scrim-cues-flow', stage); stage.insertBefore(flow, stage.firstChild); }
+		flow.hidden = true;
 		var still = reduce || hero.classList.contains('is-still');
 		var heroGuard = hero.getAttribute('data-cc-guard') || 'move';
 		var cues = doc.cues.map(function (c, i) {
 			var ctx = { still: still, nodes: [] };
 			var wrap = el('div', 'scrim-cue scrim-cue--' + (c.anchor || 'tl'), layer);
-			wrap.style.left = (c.x || 0) + '%';
-			wrap.style.top = (c.y || 0) + '%';
-			wrap.style.width = (c.w || 30) + '%';
-			wrap.style.setProperty('--scrim-cue-w2', Math.min(100, (c.w || 30) * 2.4) + '%');
-			if (c.small === 'hide') wrap.setAttribute('data-small', 'hide');
 			if (!opts.edit) wrap.setAttribute('data-scrim-guard', '');
 			wrap.setAttribute('data-cue', String(i));
 			var g = c.ccGuard && c.ccGuard !== 'inherit' ? c.ccGuard : heroGuard;
@@ -241,25 +277,40 @@
 			wrap.hidden = true;
 			var fx = el('div', 'scrim-cue-fx' + (opts.edit ? '' : ' scrim-enter--' + (c.enter || 'flip') + ' scrim-exit--' + (c.exit || 'fade')), wrap);
 			if (c.pane && typeof c.pane === 'object') fx.appendChild(Scrim.renderPane(c.pane, ctx));
-			return { c: c, wrap: wrap, fx: fx, nodes: ctx.nodes, on: false, timer: null };
+			return { c: c, wrap: wrap, fx: fx, nodes: ctx.nodes, on: false, timer: null, off: false, flow: false };
 		});
 
-		/* Narrow stages (phones): cues stack at the top in cue order; any that would run into
-		   the captions or the info pane are left out until there's room. */
-		var info = hero.querySelector('.scrim-pane--info');
-		function fit() {
-			var stacked = layer.clientWidth < 560;
-			layer.classList.toggle('is-stacked', stacked);
-			cues.forEach(function (q) { q.wrap.classList.remove('is-squeezed'); });
-			if (!stacked) return;
-			var z = Scrim.captions && Scrim.captions.zone(hero), limit = hero.getBoundingClientRect().bottom;
-			if (z) limit = Math.min(limit, z.top);
-			if (info) limit = Math.min(limit, info.getBoundingClientRect().top);
+		/* Put every cue where the current layout says; again whenever the layout changes. */
+		var layout = null;
+		function place(force) {
+			var L = opts.layout ? opts.layout() : Scrim.layoutOf(win);
+			if (L === layout && !force) return;
+			layout = L;
+			entry.layout = L;
+			hero.setAttribute('data-scrim-layout', L);
 			cues.forEach(function (q) {
-				if (q.wrap.hidden) return;
-				if (q.wrap.getBoundingClientRect().bottom > limit - 8) q.wrap.classList.add('is-squeezed');
+				var p = Scrim.placement(q.c, L);
+				q.off = !!p.hide;
+				q.flow = !!p.flow;
+				q.wrap.classList.toggle('is-flow', q.flow);
+				q.wrap.classList.toggle('is-own', !!p.own);
+				if (q.flow) {
+					if (q.wrap.parentNode !== flow) flow.appendChild(q.wrap);
+					q.wrap.style.left = q.wrap.style.top = '';
+					q.wrap.style.width = Math.min(100, Math.max(55, (q.c.w || 30) * 2.4)) + '%'; /* readable: wider than on desktop */
+				} else {
+					if (q.wrap.parentNode !== layer) layer.appendChild(q.wrap);
+					if (!q.off) { q.wrap.style.left = p.x + '%'; q.wrap.style.top = p.y + '%'; q.wrap.style.width = p.w + '%'; }
+				}
+				if (q.off && q.on) hide(q);
 			});
+			band();
 		}
+		/* The band below the video shows only while one of its cues is up. */
+		function band() {
+			flow.hidden = !cues.some(function (q) { return q.flow && !q.off && !q.wrap.hidden; });
+		}
+		function fit() { place(false); }
 		var ro = 'ResizeObserver' in window ? new ResizeObserver(fit) : null;
 		if (ro) ro.observe(layer);
 
@@ -269,20 +320,25 @@
 			q.wrap.hidden = false;
 			q.fx.classList.remove('is-out');
 			q.fx.classList.add('is-in');
+			band();
 			q.nodes.forEach(function (n) { if (n._fit) n._fit(); if (n._show) n._show(); });
-			requestAnimationFrame(function () { fit(); if (Scrim.guard && !opts.edit) Scrim.guard(hero); });
+			requestAnimationFrame(function () { if (Scrim.guard && !opts.edit) Scrim.guard(hero); });
 		}
 		function hide(q) {
 			q.on = false;
 			q.fx.classList.remove('is-in');
 			q.fx.classList.add('is-out');
 			q.nodes.forEach(function (n) { if (n._hide) n._hide(); });
-			q.timer = setTimeout(function () { if (!q.on) { q.wrap.hidden = true; fit(); } }, still || opts.edit ? 0 : 450);
+			q.timer = setTimeout(function () { if (!q.on) { q.wrap.hidden = true; band(); } }, still || opts.edit ? 0 : 450);
 		}
+		function live(q, t) { var c = q.c, end = c.dur > 0 ? c.at + c.dur : Infinity; return !q.off && t >= (c.at || 0) && t < end; }
 		function frame(t) {
+			/* The band below the video shows one cue at a time: the one that started last. */
+			var lead = null;
+			cues.forEach(function (q) { if (q.flow && live(q, t) && (!lead || (q.c.at || 0) >= (lead.c.at || 0))) lead = q; });
 			cues.forEach(function (q) {
-				var c = q.c, end = c.dur > 0 ? c.at + c.dur : Infinity;
-				var active = t >= (c.at || 0) && t < end;
+				var c = q.c;
+				var active = live(q, t) && (!q.flow || q === lead);
 				if (active && !q.on) show(q);
 				else if (!active && q.on) hide(q);
 				if (!active || still) return;
@@ -295,16 +351,21 @@
 		}
 
 		var alive = true;
-		var entry = { hero: hero, cues: cues, frame: frame, fit: fit, layer: layer,
+		var entry = { hero: hero, cues: cues, frame: frame, fit: fit, layer: layer, flow: flow, layout: null, relayout: function () { place(true); },
 			destroy: function () {
 				alive = false;
 				if (ro) ro.disconnect();
-				cues.forEach(function (q) { clearTimeout(q.timer); q.nodes.forEach(function (n) { if (n._hide) n._hide(); }); });
+				win.removeEventListener('resize', fit);
+				cues.forEach(function (q) { clearTimeout(q.timer); q.nodes.forEach(function (n) { if (n._hide) n._hide(); }); if (q.wrap.parentNode) q.wrap.parentNode.removeChild(q.wrap); });
 				layer.remove();
+				if (ownFlow) flow.remove(); else flow.hidden = true;
+				hero.removeAttribute('data-scrim-layout');
 				Scrim.stages = (Scrim.stages || []).filter(function (x) { return x !== entry; });
 				if (Scrim.guard) Scrim.guard(hero);
 			} };
 		(Scrim.stages = Scrim.stages || []).push(entry);
+		place(true);
+		win.addEventListener('resize', fit);
 
 		if (still && !opts.clock) { frame(0); return entry; }
 		var h = Scrim.heroes && Scrim.heroes.filter(function (x) { return x.el === hero; })[0];
