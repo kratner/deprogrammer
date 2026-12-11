@@ -675,6 +675,26 @@ body.admin-bar .cn-top { top: 32px; }
 	.cn-filters-row { padding-bottom: 8px; }
 	.cn-intro-band { padding-top: 12px; }
 }
+/* Landscape phones (1.15.1). Keith, 2026-12-11: "top menu and link chips take up 2 lines
+   which is too much screen real estate in landscape". One row: the round mark, the chips
+   (scrolling sideways) and the buttons. The page title is still there for screen readers. */
+@media (orientation: landscape) and (max-height: 520px) {
+	body.cn { --cn-top-h: 51px; }
+	.cn-top { display: flex; align-items: center; gap: 10px; padding: 0 clamp(12px, 2.5vw, 24px); min-height: 50px; }
+	.cn-top > .cn-top-row { display: contents; }
+	.cn-top .cn-wrap { width: auto; max-width: none; margin: 0; padding: 0; }
+	.cn-brand { flex: none; order: 0; gap: 0; }
+	.cn-logo .cn-logo-light, .cn-logo .cn-logo-dark { display: none !important; }
+	.cn-logo .cn-logo-mark { display: block; height: 30px; }
+	.cn-brand-sep { display: none; }
+	.cn-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.cn-top > .cn-filters-row { order: 1; flex: 1 1 auto; min-width: 0; padding: 0; gap: 6px; align-items: center; }
+	.cn-top-actions { order: 2; flex: none; gap: 6px; }
+	.cn-suggest-link { display: none; }
+	.cn-support-link { padding: 0 10px; font-size: 0; gap: 0; min-width: 36px; justify-content: center; }
+	.cn-support-link svg { width: 17px; height: 17px; }
+	.cn-chip { min-height: 32px; }
+}
 
 /* "Suggest anonymously" on the highlight form (1.6.2): the member's choice, off by default */
 .cn-hl-anon { margin: 2px 0 14px; }
@@ -736,3 +756,18 @@ body.admin-bar .cn-top { top: 32px; }
 .cn-player-stage { position: absolute; inset: 0 0 52px; z-index: 1; pointer-events: none; }
 .cn-player-band { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: #0b0d10; container: scrim / inline-size; --scrim-inset: 14px; --scrim-accent: #4db748; --scrim-ink: #f2f5f3; color: #f2f5f3; }
 .cn-player-band[hidden] { display: none; }
+
+/* Video player on landscape phones (1.15.1): the video fits the screen's height, and the
+   band of scrim panes ("Below the video" on phones) sits beside it instead of under it. */
+@media (orientation: landscape) and (max-height: 520px) {
+	.cn-player { --pv-w: min(calc((100svh - 80px) * 16 / 9), 94vw); width: auto; max-height: 100svh; }
+	.cn-player-frame { width: var(--pv-w); }
+	.cn-player:has(.cn-player-band:not([hidden])) { --pv-w: min(calc((100svh - 80px) * 16 / 9), calc(94vw - 240px)); }
+	.cn-player-inner:has(> .cn-player-band:not([hidden])) {
+		display: grid;
+		grid-template-columns: var(--pv-w) 240px;
+		grid-template-rows: auto auto;
+	}
+	.cn-player-inner:has(> .cn-player-band:not([hidden])) > .cn-player-bar { grid-column: 1 / -1; }
+	.cn-player-inner > .cn-player-band { grid-column: 2; grid-row: 2; max-height: calc(var(--pv-w) * 9 / 16); overflow-y: auto; }
+}

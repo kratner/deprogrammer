@@ -112,6 +112,7 @@ Keith, 2026-12-11: on phones "Video on top, card below", and panes "Below the vi
 | Layout | Viewport | Hero |
 |---|---|---|
 | phone | under 760 px wide | stacked: 16:9 video, then the pane band, the info card and controls |
+| phone (landscape, 1.15.1) | 520 px tall or less, landscape, under 1280 px wide | video on the left at full height, uncovered; the info card, the pane band and the controls in a column on the right. The header is one row (mark, chips, buttons) |
 | tablet | 760 to 1279 px | stacked when portrait (aspect ratio at most 1:1), otherwise like desktop |
 | desktop | everything else | video fills the hero, cues over it (the base) |
 | wide | 1440 px or wider and aspect ratio at least 1.5 | the two-column layout |
@@ -119,6 +120,7 @@ Keith, 2026-12-11: on phones "Video on top, card below", and panes "Below the vi
 - A stacked hero never puts anything over the picture except cues given an own position
   on that layout (positions are then % of the video, not of the hero).
 - The phone band (`.scrim-cues-flow`) shows one cue at a time, the one that started last.
+- Keith, 2026-12-11: "mobile landscape needs a layout adjustment. Scrim covers up half of the video, top menu and link chips take up 2 lines". Studio has a Phone landscape 844 x 390 screen size; it uses the phone layout's placements. The video player does the same (band beside the video).
 - `Scrim.layoutOf(window)` and `Scrim.placement(cue, layout)` are the shared rules, used by
   the runtime and by Studio.
 

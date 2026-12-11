@@ -1059,6 +1059,7 @@
 	/* ================= Stage editor ================= */
 	const PRESETS = {
 		'390x844': 'Phone 390 × 844',
+		'844x390': 'Phone landscape 844 × 390',
 		'820x1180': 'Tablet 820 × 1180',
 		'1280x800': 'Laptop 1280 × 800',
 		'1440x900': 'Laptop 1440 × 900',
@@ -1071,7 +1072,7 @@
 	const LAYOUT_NAMES = { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop', wide: 'Widescreen' };
 	const LAYOUT_SIZE = { phone: '390x844', tablet: '820x1180', desktop: '1280x800', wide: '1920x1080' };
 	const layoutOfSize = (p) => { const [w, hh] = p.split('x').map(Number); return Scrim.layoutOf({ innerWidth: w, innerHeight: hh }); };
-	const STACKED = '(max-width: 759px), (max-width: 1279px) and (max-aspect-ratio: 1 / 1)';
+	const STACKED = '(max-width: 759px), (max-width: 1279px) and (max-aspect-ratio: 1 / 1), (orientation: landscape) and (max-height: 520px) and (max-width: 1279px)';
 	function StageEditor(id, seed) {
 		const rec = id ? store.stages.get(id) : null;
 		if (id && !rec) { toast('That stage no longer exists.', 'err'); return Home(); }
