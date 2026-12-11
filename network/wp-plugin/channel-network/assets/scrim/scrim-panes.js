@@ -226,6 +226,8 @@
 	   - phone: under 760px wide. The hero puts the video on top and the card below; a cue
 	     with no phone position goes in the band below the video ("Below the video", Keith,
 	     2026-12-11), one with a phone position sits over the video.
+	     Landscape phones (520px tall or less, under 1280px wide) use the phone layout too,
+	     with the band in a column beside the video.
 	   - tablet: 760-1279px. wide: the two-column layout (1440px+ and wider than 3:2).
 	     desktop: everything else. Tablet and wide fall back to the desktop position. */
 	Scrim.LAYOUTS = ['phone', 'tablet', 'desktop', 'wide'];
@@ -233,6 +235,7 @@
 		win = win || window;
 		var w = win.innerWidth, h = win.innerHeight || 1;
 		if (w < 760) return 'phone';
+		if (h <= 520 && w > h && w < 1280) return 'phone'; /* landscape phones (1.15.1): video left, panes right */
 		if (w >= 1440 && w / h >= 1.5) return 'wide';
 		if (w < 1280) return 'tablet';
 		return 'desktop';

@@ -480,3 +480,72 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 	.scrim-stage { padding: 20px clamp(24px, 4vw, 40px) 76px; }
 	.scrim-pane { width: min(640px, 100%); }
 }
+
+/* ---------- Landscape phones: video left, card and panes right (1.15.1) ----------
+   Keith, 2026-12-11: "mobile landscape needs a layout adjustment. Scrim covers up half of
+   the video". Short landscape screens use the phone layout turned sideways: the video
+   fills the height on the left, whole and uncovered; the right-hand column holds the info
+   card, then the band of cues placed "Below the video", then the controls. A cue given a
+   phone position over the video sits over it, in the video's own coordinates. Same test
+   as Scrim.layoutOf's landscape phone. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1279px) {
+	.scrim-hero {
+		--land-h: calc(100svh - var(--cn-top-h, 51px));
+		--vid-w: min(calc(var(--land-h) * 16 / 9), calc(100vw - 260px));
+		--vid-h: calc(var(--vid-w) * 9 / 16);
+		height: var(--land-h);
+		min-height: 0;
+		max-height: none;
+		display: grid;
+		grid-template-columns: var(--vid-w) minmax(0, 1fr);
+		background: #05070a;
+	}
+	body.admin-bar .scrim-hero { --land-h: calc(100svh - var(--cn-top-h, 51px) - 32px); height: var(--land-h); }
+	.scrim-hero-media { position: relative; inset: auto; grid-column: 1; grid-row: 1; align-self: center; width: var(--vid-w); aspect-ratio: 16 / 9; overflow: hidden; }
+	.scrim-hero-ambient, .scrim-hero-shade, .scrim-hero-next { display: none; }
+	.scrim-hero-frame { position: absolute; inset: 0; left: 0; width: 100%; transform: none; -webkit-mask-image: none; mask-image: none; }
+	.scrim-hero-player iframe,
+	.scrim-hero.is-cc .scrim-hero-player iframe {
+		left: 0; top: 0; width: 100%; height: 100%;
+		transform: none;
+		-webkit-mask-image: none; mask-image: none;
+	}
+	.scrim-stage {
+		position: static;
+		grid-column: 2;
+		grid-row: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: flex-start;
+		gap: 10px;
+		padding: 12px 14px;
+		margin-bottom: 58px; /* the controls sit below this column's scroll area, never over it */
+		overflow-y: auto;
+		scrollbar-width: none;
+		perspective: none;
+	}
+	.scrim-stage::-webkit-scrollbar { display: none; }
+	.scrim-stage > .scrim-cues {
+		inset: auto;
+		left: calc(var(--vid-w) * .03);
+		top: calc((var(--land-h) - var(--vid-h)) / 2 + var(--vid-w) * .03);
+		width: calc(var(--vid-w) * .94);
+		height: calc(var(--vid-h) - var(--vid-w) * .06);
+	}
+	.scrim-cues-flow { order: 1; }
+	.scrim-pane { width: 100%; transform: none; animation: scrim-enter-flat .7s ease-out both; padding: 12px 14px; border-radius: 12px; }
+	.scrim-stage > .scrim-pane--info,
+	.scrim-stage > .scrim-pane--info.is-placed { position: relative; left: auto; top: auto; width: 100%; margin-bottom: 0; translate: none; }
+	.scrim-pane-note { display: none; }
+	.scrim-pane-title { font-size: 16px !important; line-height: 1.2; -webkit-line-clamp: 2; margin-bottom: 8px; }
+	.scrim-stage > .scrim-pane--info .scrim-pane-kicker { margin-bottom: 6px; font-size: 11px; }
+	.scrim-stage > .scrim-pane--info .scrim-pane-meta { font-size: 13px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.scrim-stage > .scrim-pane--info .scrim-pane-meta img,
+	.scrim-stage > .scrim-pane--info .scrim-pane-meta [class*="avatar"] { width: 24px; height: 24px; }
+	.scrim-stage > .scrim-pane--info .scrim-btn { min-height: 38px; padding: 0 16px; font-size: 14px; }
+	.scrim-hero-controls { right: 14px; bottom: 10px; gap: 8px; }
+	.scrim-ctl { width: 40px; height: 40px; }
+}
+
