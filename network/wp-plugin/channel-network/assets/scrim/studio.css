@@ -295,3 +295,5 @@ body.sst-dragging-pane .sst-catch { display: block; }
 .sst-vp-desc.is-empty { color: rgb(238 242 239 / 45%); font-style: italic; }
 .sst-dialog .sst-btn:disabled { opacity: .45; cursor: default; }
 @media (max-width: 640px) { .sst-vp { grid-template-columns: 1fr; } }
+
+.sst-starter { width: 100%; justify-content: center; margin-bottom: 8px; }

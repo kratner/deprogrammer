@@ -88,6 +88,7 @@ class Scrim_Studio {
 			'nonce'     => wp_create_nonce( 'wp_rest' ),
 			'canvas'    => admin_url( 'admin-post.php?action=scrim_canvas' ),
 			'canHtml'   => current_user_can( 'unfiltered_html' ),
+			'starterMissing' => class_exists( 'Scrim_Starter' ) ? count( Scrim_Starter::missing() ) : 0,
 			'version'   => defined( 'CN_VERSION' ) ? CN_VERSION : '',
 		];
 	}
