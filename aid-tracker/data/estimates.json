@@ -1,0 +1,297 @@
+{
+  "_about": "Hand-checked figures for the Aid Cuts Tracker. Every number is copied from its source; 'read' is the date it was checked. build-data.py merges this into the plugin's data/tracker.json. Add new estimates here (scripts/check-sources.py flags candidates), never edit tracker.json by hand.",
+  "updated": "2026-12-10",
+  "projection": {
+    "id": "lancet-2025",
+    "label": "Lancet projection (USAID cuts)",
+    "citation": "Cavalcanti DM, Ferreira de Sales L, et al. Evaluating the impact of two decades of USAID interventions and projecting the effects of defunding on mortality up to 2030: a retrospective impact evaluation and forecasting analysis. Lancet 2025; 406: 283-94.",
+    "published": "2025-06-30",
+    "doi": "10.1016/S0140-6736(25)01186-9",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12274115/",
+    "scenario": "An 83% cut in USAID support in 2025, then every country at the lowest funding tier from 2026 to 2030, against a baseline of 2023 funding held constant. 133 low- and middle-income countries and territories.",
+    "start": "2025-01-01",
+    "end": "2030-12-31",
+    "total": {
+      "central": 14051750,
+      "low": 8475990,
+      "high": 19662191
+    },
+    "under5": {
+      "central": 4537157,
+      "low": 3124796,
+      "high": 5910791
+    },
+    "pace_note": "The paper publishes only the 2030 totals, not year-by-year figures. The tracker draws the projection at an even yearly pace between 1 January 2025 and the end of 2030 (about 2.34 million deaths a year, 756,000 of them children under 5).",
+    "retrospective": {
+      "period": "2001-2021",
+      "deaths_averted": {
+        "central": 91839663,
+        "low": 85690135,
+        "high": 98291626
+      },
+      "under5_averted": {
+        "central": 30391980,
+        "low": 26023132,
+        "high": 35482636
+      },
+      "all_cause_reduction": "15% (RR 0.85, 95% CI 0.78-0.93)",
+      "under5_reduction": "32% (RR 0.68, 0.57-0.80)",
+      "by_cause_averted": [
+        {
+          "cause": "HIV/AIDS",
+          "deaths": 25547337,
+          "reduction": "65%"
+        },
+        {
+          "cause": "Diarrhoeal diseases",
+          "deaths": 11225295
+        },
+        {
+          "cause": "Lower respiratory infections",
+          "deaths": 8903053
+        },
+        {
+          "cause": "Neglected tropical diseases",
+          "deaths": 8873267,
+          "reduction": "50%"
+        },
+        {
+          "cause": "Malaria",
+          "deaths": 8019681,
+          "reduction": "51%"
+        },
+        {
+          "cause": "Tuberculosis",
+          "deaths": 4728983
+        },
+        {
+          "cause": "Nutritional deficiencies",
+          "deaths": 2093120
+        },
+        {
+          "cause": "Maternal conditions",
+          "deaths": 657363
+        }
+      ],
+      "by_cause_source": "Figure 1 of the paper (high vs no USAID funding per capita)."
+    },
+    "read": "2026-12-10"
+  },
+  "other_projections": [
+    {
+      "id": "lancet-gh-2026",
+      "label": "Lancet Global Health: all donors' aid cuts",
+      "citation": "Da Silva AF, Rasella D, et al. Impact of two decades of humanitarian and development assistance and the projected mortality consequences of current defunding to 2030. Lancet Global Health, February 2026.",
+      "published": "2026-02-02",
+      "url": "https://europepmc.org/article/MED/41643687",
+      "scope": "Cuts by the US and other major donors, 93 low- and middle-income countries. Not USAID alone, so it isn't plotted against the USAID projection.",
+      "scenarios": [
+        {
+          "name": "Mild defunding (current trends)",
+          "total": 9400000,
+          "under5": 2500000
+        },
+        {
+          "name": "Severe defunding",
+          "total": 22600000,
+          "under5": 5400000
+        }
+      ],
+      "read": "2026-12-10",
+      "note": "Figures as reported by CIDRAP and CNN. PubMed 41643687.",
+      "coverage": "https://www.cidrap.umn.edu/public-health/global-aid-cuts-could-lead-23-million-deaths-2030-study-estimates"
+    }
+  ],
+  "estimates": [
+    {
+      "id": "nichols-nov-2025",
+      "date": "2025-11-05",
+      "kind": "model",
+      "label": "Boston University models (Brooke Nichols), cited by Atul Gawande",
+      "total": 600000,
+      "under5_share": "about two-thirds children",
+      "scope": "Deaths already caused by the dismantling of USAID, as of early November 2025.",
+      "source": "Harvard T.H. Chan School of Public Health, 20 Nov 2025, quoting Gawande in The New Yorker (5 Nov 2025)",
+      "url": "https://hsph.harvard.edu/news/usaid-shutdown-has-led-to-hundreds-of-thousands-of-deaths/",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "cgd-fy2025",
+      "date": "2025-09-30",
+      "published": "2025-12-16",
+      "kind": "model",
+      "label": "Center for Global Development (Kenny & Sandefur)",
+      "total": 509644,
+      "low": 509644,
+      "high": 1597890,
+      "range_note": "Lives lost in fiscal year 2025 (Oct 2024 - Sep 2025): 509,644 using outlays vs 2023, up to 1,597,890 using obligations vs 2024. The point is the lowest of their four estimates; the bar spans all four.",
+      "variants": [
+        {
+          "basis": "Outlays vs 2023",
+          "health": 254556,
+          "humanitarian": 255088,
+          "total": 509644
+        },
+        {
+          "basis": "Outlays vs 2024",
+          "health": 899624,
+          "humanitarian": 108763,
+          "total": 1008387
+        },
+        {
+          "basis": "Obligations vs 2023",
+          "health": 219844,
+          "humanitarian": 450188,
+          "total": 670032
+        },
+        {
+          "basis": "Obligations vs 2024",
+          "health": 1107897,
+          "humanitarian": 489993,
+          "total": 1597890
+        }
+      ],
+      "method": "Lives lost = lives saved per dollar of US aid x dollars cut. $3,457 per life saved for health aid, $17,837 for humanitarian and food aid.",
+      "cost_per_life": {
+        "health": 3457,
+        "humanitarian": 17837
+      },
+      "url": "https://www.cgdev.org/blog/update-lives-lost-usaid-cuts",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "impact-counter-1yr",
+      "date": "2026-01-20",
+      "kind": "model",
+      "label": "Impact Counter (Boston University), frozen at one year",
+      "total": 781343,
+      "under5": 518428,
+      "scope": "Projected first-year deaths from the cuts that began 20 January 2025. The dashboard was retired and its numbers frozen at the one-year mark.",
+      "breakdown": [
+        {
+          "label": "Child deaths from pneumonia",
+          "deaths": 165283,
+          "group": "child"
+        },
+        {
+          "label": "Child deaths from malnutrition",
+          "deaths": 155964,
+          "group": "child"
+        },
+        {
+          "label": "Child deaths from diarrhea",
+          "deaths": 126650,
+          "group": "child"
+        },
+        {
+          "label": "Child malaria deaths",
+          "deaths": 53577,
+          "group": "child"
+        },
+        {
+          "label": "PEPFAR infant deaths (HIV)",
+          "deaths": 16954,
+          "group": "child"
+        },
+        {
+          "label": "PEPFAR adult deaths (HIV)",
+          "deaths": 159272,
+          "group": "adult"
+        },
+        {
+          "label": "Adult malaria deaths",
+          "deaths": 17871,
+          "group": "adult"
+        },
+        {
+          "label": "Tuberculosis deaths",
+          "deaths": 62669,
+          "group": "all"
+        },
+        {
+          "label": "Neglected tropical disease deaths",
+          "deaths": 23103,
+          "group": "all"
+        }
+      ],
+      "cases": [
+        {
+          "label": "Child malaria cases",
+          "count": 7151020
+        },
+        {
+          "label": "Adult malaria cases",
+          "count": 2378280
+        },
+        {
+          "label": "Tuberculosis cases",
+          "count": 81260
+        }
+      ],
+      "url": "https://www.impactcounter.com/dashboard?view=cards",
+      "read": "2026-12-10",
+      "note": "The dashboard's summary reads 262,915 adult deaths and 518,428 child deaths (781,343), matching the sum of its death cards, read 2026-12-10. CIDRAP reported 'more than 762,000, including more than 500,000 children' in January 2026.",
+      "adults": 262915
+    }
+  ],
+  "observed": [
+    {
+      "id": "zambia-nber-2026",
+      "date": "2026-04-30",
+      "published": "2026-12-09",
+      "kind": "counted",
+      "label": "Zambia: recorded HIV deaths (NBER working paper, Karlan et al.)",
+      "headline": "HIV deaths rose 26% among people on treatment in USAID-supported provinces",
+      "deaths_recorded": 625,
+      "scope": "Recorded deaths among people who had been on USAID-supported HIV treatment in Zambia's southern provinces, by April 2026, compared with the CDC-run northern provinces. The first study to count deaths rather than model them. Not yet peer reviewed.",
+      "facts": [
+        "HIV tests fell by 173,000 (22%) in the three months after the shutdown",
+        "People starting preventive treatment fell 44%, from 26,200 to 14,800",
+        "Pregnant women testing positive rose 14% (Nov 2025 - Apr 2026)",
+        "Tuberculosis cases rose 21%",
+        "Deaths began rising 10 to 15 months after the freeze",
+        "A 2018 Zambia study estimates about three unrecorded deaths for every recorded one among people who fall off HIV treatment"
+      ],
+      "url": "https://www.nber.org/papers/w36054",
+      "coverage": "https://www.npr.org/2026/12/09/g-s1-158076/hiv-aids-usaid-zambia",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "hiv-50-countries",
+      "date": "2026-01-20",
+      "published": "2026-12-09",
+      "kind": "model",
+      "label": "HIV deaths across 50+ countries in year one (Nichols team)",
+      "total": 180000,
+      "scope": "Deaths from HIV aid cuts over the first year across more than 50 countries. Nichols told NPR the Zambia counts suggest this is an underestimate.",
+      "coverage": "https://www.npr.org/2026/12/09/g-s1-158076/hiv-aids-usaid-zambia",
+      "read": "2026-12-10"
+    }
+  ],
+  "funding": {
+    "gao_2026": "GAO (September 2026, GAO-26-108607): about 6,780 of 7,510 USAID awards terminated (90%); staff from 13,600 to 241.",
+    "gao_url": "https://www.gao.gov/products/gao-26-108607"
+  },
+  "watch": [
+    {
+      "name": "Impact Counter dashboard",
+      "url": "https://www.impactcounter.com/dashboard?view=cards",
+      "how": "headless Chrome render, sum of death cards"
+    },
+    {
+      "name": "Papers citing the Lancet 2025 study",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=PMCID:PMC12274115&format=json",
+      "how": "Europe PMC: resolve the PMID from PMC12274115, then the /MED/<pmid>/citations API"
+    },
+    {
+      "name": "CGD blog (Kenny, Sandefur)",
+      "url": "https://www.cgdev.org/blog/update-lives-lost-usaid-cuts",
+      "how": "manual: behind a bot check"
+    },
+    {
+      "name": "NBER Zambia paper",
+      "url": "https://www.nber.org/papers/w36054",
+      "how": "manual"
+    }
+  ]
+}

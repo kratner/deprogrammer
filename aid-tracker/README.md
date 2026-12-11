@@ -1,0 +1,57 @@
+# Aid Cuts Tracker
+
+A page on deprogrammer.org that tracks the projected deaths from the 2025 US foreign-aid
+cuts against independent estimates and counted deaths as they are published, from 2025 to
+2030. Started 2026-12-10.
+
+- **Projection:** Cavalcanti et al., *The Lancet* 2025; 406: 283-94
+  ([PMC12274115](https://pmc.ncbi.nlm.nih.gov/articles/PMC12274115/)): 14,051,750 additional
+  deaths by 2030 (8.5M-19.7M), 4,537,157 of them children under 5. The paper publishes only
+  the 2030 totals, so the page draws them at an even pace from 1 Jan 2025.
+- **Estimates so far:** Center for Global Development (FY2025), Boston University models
+  (Nov 2025), Impact Counter (year one, frozen at 781,343).
+- **Counted:** the Zambia NBER study (w36054), the first to count deaths rather than model them.
+- **Map:** the drop in US global health and humanitarian aid obligations to each country,
+  FY2024 to FY2025, from the USAspending.gov API, with implied deaths at CGD's cost per life
+  saved ($3,457 health, $17,837 humanitarian). High-income countries are off the map, as in
+  the Lancet study: their money is mostly agency headquarters (Geneva, Rome) and US contractors.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `data/estimates.json` | **The hand-checked figures.** Every number copied from its source, with the date it was read. Edit this to add a new estimate. |
+| `scripts/build-data.py` | Pulls USAspending (by country and budget account), World Bank population and income levels, merges `estimates.json`, writes the plugin's `data/tracker.json`. Standard library only. |
+| `scripts/check-sources.py` | Looks for new or changed figures (Impact Counter via headless Chrome, new papers citing the Lancet study via Europe PMC) and lists the sources to check by hand. Never edits anything. |
+| `wp-plugin/aid-cuts-tracker/` | The WordPress plugin. Renders any page with post meta `_act_page = 1`. Works without JavaScript; `tracker.js` adds the timeline, live counter and map (d3 7.9.0, topojson-client 3.1.0, world-atlas 2.0.2 110m, all vendored). |
+| `data/raw/` | Cached API pulls and the checker's state (gitignored). |
+
+## Updating
+
+1. `python3 -I aid-tracker/scripts/check-sources.py`. Read each flagged source; if it has a
+   new figure, add it to `data/estimates.json` (`estimates` for modeled deaths to date,
+   `observed` for counted deaths, `other_projections` for projections with a different
+   scope) and set `updated`.
+2. `python3 -I aid-tracker/scripts/build-data.py` refetches the funding data (USAspending
+   updates monthly; FY2026 fills in through September 2026). `--offline` rebuilds from the
+   cache.
+3. Check the page locally, then deploy (below).
+
+## Local test
+
+With the network's Docker site running (`network/dev/`):
+
+```sh
+docker cp aid-tracker/wp-plugin/aid-cuts-tracker/. channel-network-dev-wordpress-1:/var/www/html/wp-content/plugins/aid-cuts-tracker/
+cd network/dev && docker compose --profile cli run --rm -T cli plugin activate aid-cuts-tracker --url=http://localhost:8088/deprogrammer/
+docker compose --profile cli run --rm -T cli aid-tracker page --publish --url=http://localhost:8088/deprogrammer/
+```
+
+Then open http://localhost:8088/deprogrammer/aid-cuts/.
+
+## Deploying
+
+Same host as the network plugin (server details are in the private notes, not here): copy
+`wp-plugin/aid-cuts-tracker/` to the multisite's `wp-content/plugins/`, activate it on
+deprogrammer.org only, and run `wp aid-tracker page` (a draft; add `--publish` to publish).
+A data-only update copies just `data/tracker.json`.
