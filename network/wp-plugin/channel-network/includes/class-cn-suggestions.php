@@ -158,6 +158,9 @@ final class CN_Suggestions {
 			],
 			[ '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
 		);
+		if ( $wpdb->insert_id ) {
+			self::notify_feedback( $msg, $akismet );
+		}
 		return $thanks;
 	}
 
@@ -284,6 +287,9 @@ final class CN_Suggestions {
 			],
 			[ '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
 		);
+		if ( $wpdb->insert_id ) {
+			self::notify_channel( $channel, $reason, $email, $cat, $akismet );
+		}
 		/* translators: %s: what the visitor entered */
 		return new WP_REST_Response( [ 'ok' => true, 'status' => 'queued', 'message' => sprintf( __( 'Thanks! We got %s. Every suggestion is reviewed by hand.', 'channel-network' ), mb_strimwidth( $channel, 0, 80, '…' ) ) ], 200 );
 	}
@@ -389,40 +395,61 @@ final class CN_Suggestions {
 		return $ok;
 	}
 
-	/**
-	 * Email the site admin about a new video suggestion, with a link to the approval queue
-	 * (Channel Network → Highlights). Off with the "Video suggestions" setting; the address
-	 * is the site's admin email unless the 'cn_notify_email' filter changes it.
-	 */
+	/** A member's video suggestion (Highlights queue). */
 	public static function notify_video( $id, WP_User $user, $url, $title, $reason, $anonymous, $akismet ) {
-		if ( ! CN_Settings::get( 'notify_videos' ) ) {
+		$lines = [
+			'A member suggested a video for the highlights.',
+			'',
+			'Video: ' . ( '' !== (string) $title ? $title : '(no title)' ),
+			'Link: ' . $url,
+			'From: ' . ( $anonymous ? 'A member (sent anonymously)' : sprintf( '%s (%s)', $user->display_name, $user->user_login ) ),
+		];
+		if ( '' !== trim( (string) $reason ) ) {
+			$lines[] = 'Note: ' . $reason;
+		}
+		return self::notify( 'notify_videos', 'Video suggestion: ' . mb_strimwidth( (string) $title, 0, 90, '…' ), $lines, $akismet, [ 'tab' => 'highlights' ] );
+	}
+
+	/** A visitor's channel suggestion (Suggestions queue). */
+	public static function notify_channel( $channel, $reason, $email, $cat, $akismet ) {
+		$lines = [ 'A visitor suggested a channel for the network.', '', 'Channel: ' . $channel ];
+		if ( '' !== (string) $cat ) {
+			$lines[] = 'Category: ' . ( CN_Lineup::category_labels()[ $cat ] ?? $cat );
+		}
+		if ( '' !== trim( (string) $reason ) ) {
+			$lines[] = 'Why: ' . $reason;
+		}
+		$lines[] = 'From: ' . ( '' !== (string) $email ? $email : 'no email given' );
+		return self::notify( 'notify_channels', 'Channel suggestion: ' . mb_strimwidth( (string) $channel, 0, 90, '…' ), $lines, $akismet, [ 'tab' => 'suggestions' ] );
+	}
+
+	/** A message from the suggestion box (Suggestion box queue). */
+	public static function notify_feedback( $msg, $akismet ) {
+		$lines = [ 'Someone wrote in the suggestion box.', '', 'Message: ' . $msg ];
+		return self::notify( 'notify_feedback', 'Suggestion box: ' . mb_strimwidth( (string) $msg, 0, 70, '…' ), $lines, $akismet, [ 'tab' => 'feedback' ] );
+	}
+
+	/**
+	 * Email the site admin about something new in a queue, with a direct link to it
+	 * (Channel Network, that tab, filtered to new). Each kind has its own on/off setting;
+	 * the address is the site's admin email unless the 'cn_notify_email' filter changes it.
+	 */
+	private static function notify( $setting, $subject, array $lines, $akismet, array $queue ) {
+		if ( ! CN_Settings::get( $setting ) ) {
 			return false;
 		}
 		$to = (string) apply_filters( 'cn_notify_email', get_option( 'admin_email' ) );
 		if ( ! is_email( $to ) ) {
 			return false;
 		}
-		$site  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-		$queue = add_query_arg( [ 'page' => CN_Admin::SLUG, 'tab' => 'highlights', 'status' => 'new' ], admin_url( 'admin.php' ) );
-		$who   = $anonymous ? 'A member (sent anonymously)' : sprintf( '%s (%s)', $user->display_name, $user->user_login );
-		$lines = [
-			'A member suggested a video for the highlights.',
-			'',
-			'Video: ' . ( '' !== (string) $title ? $title : '(no title)' ),
-			'Link: ' . $url,
-			'From: ' . $who,
-		];
-		if ( '' !== trim( (string) $reason ) ) {
-			$lines[] = 'Note: ' . $reason;
-		}
 		if ( 'spam' === $akismet ) {
 			$lines[] = 'Akismet thinks this is spam.';
 		}
 		$lines[] = '';
-		$lines[] = 'Review and approve it:';
-		$lines[] = $queue;
-		$subject = sprintf( '[%s] Video suggestion: %s', $site, mb_strimwidth( (string) $title, 0, 90, '…' ) );
-		return wp_mail( $to, $subject, implode( "\n", $lines ) );
+		$lines[] = 'Review it:';
+		$lines[] = add_query_arg( $queue + [ 'page' => CN_Admin::SLUG, 'status' => 'new' ], admin_url( 'admin.php' ) );
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		return wp_mail( $to, sprintf( '[%s] %s', $site, $subject ), implode( "\n", $lines ) );
 	}
 
 	/** A member deleted their account: keep the suggestion, drop the link to them. */

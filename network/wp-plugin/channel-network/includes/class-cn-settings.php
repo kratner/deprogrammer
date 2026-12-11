@@ -29,6 +29,8 @@ final class CN_Settings {
 			'field_guide'     => 0,      // "Know the hooks before you watch" section; on hold (Keith, 2026-10-13)
 			'members_enabled' => 0,      // member sign-in (Google / email link), follows, saves
 			'notify_videos'   => 1,      // email the site admin when a member suggests a video (1.13.1)
+			'notify_channels' => 1,      // … when a visitor suggests a channel (1.13.2)
+			'notify_feedback' => 1,      // … when someone writes in the suggestion box (1.13.2)
 			'support_url'      => '',    // Ko-fi (or other) support page; empty = no support links
 			'google_client_id' => '',    // OAuth client for Google sign-in; empty = Site Kit's Sign in with Google client
 		];
@@ -42,7 +44,7 @@ final class CN_Settings {
 	public static function get( $key ) {
 		$all = self::all();
 		$v   = $all[ $key ] ?? null;
-		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled', 'hero', 'notify_videos' ], true ) ) {
+		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled', 'hero', 'notify_videos', 'notify_channels', 'notify_feedback' ], true ) ) {
 			$v = (int) $v;
 		}
 		if ( 'refresh_minutes' === $key ) {
@@ -82,6 +84,8 @@ final class CN_Settings {
 		$out['hero_cc_guard']   = in_array( $input['hero_cc_guard'] ?? '', [ 'move', 'allow' ], true ) ? $input['hero_cc_guard'] : $d['hero_cc_guard'];
 		$out['members_enabled'] = empty( $input['members_enabled'] ) ? 0 : 1;
 		$out['notify_videos']   = empty( $input['notify_videos'] ) ? 0 : 1;
+		$out['notify_channels'] = empty( $input['notify_channels'] ) ? 0 : 1;
+		$out['notify_feedback'] = empty( $input['notify_feedback'] ) ? 0 : 1;
 		$sup = esc_url_raw( trim( (string) ( $input['support_url'] ?? '' ) ), [ 'https' ] );
 		$out['support_url'] = 0 === strpos( $sup, 'https://' ) ? $sup : '';
 		$gid = trim( (string) ( $input['google_client_id'] ?? '' ) );
