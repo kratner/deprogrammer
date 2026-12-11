@@ -293,5 +293,64 @@
       "url": "https://www.nber.org/papers/w36054",
       "how": "manual"
     }
+  ],
+  "studies": [
+    {
+      "id": "cummins-hpp-2026",
+      "kind": "model",
+      "kind_label": "Modeled deaths",
+      "label": "Maternal deaths in six West and Central African countries",
+      "citation": "Cummins M. Aid cut, lives lost: estimating the impact of USAID's withdrawal on maternal mortality in six African countries. Health Policy and Planning, May 2026.",
+      "published": "2026-05-01",
+      "url": "https://doi.org/10.1093/heapol/czag034",
+      "pmid": "41807120",
+      "figure": "About 1,000",
+      "figure_note": "extra maternal deaths in 2025",
+      "facts": [
+        "Maternal deaths among people in humanitarian need rise about 45%, from a baseline of about 2,900 to nearly 3,900 in one year",
+        "Largest rise in Niger (over 90%); most extra deaths in Nigeria (more than 300)",
+        "Burkina Faso, Central African Republic, Chad, Mali, Niger and Nigeria received about $975 million from USAID in 2024"
+      ],
+      "scope": "A model of one year (2025) for people in humanitarian need in six countries, assuming nothing replaced the lost money. Narrower than the Lancet projection, so it isn't plotted on the timeline.",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "cust-lgh-2026",
+      "kind": "services",
+      "kind_label": "Counted services",
+      "label": "HIV services in Uganda and Zimbabwe",
+      "citation": "Cust H, Chabata ST, et al. HIV service delivery after the PEPFAR and USAID HIV funding withdrawal in Uganda and Zimbabwe: an interrupted time-series study. Lancet Global Health, October 2026.",
+      "published": "2026-10-04",
+      "url": "https://doi.org/10.1016/j.langlo.2026.104061",
+      "pmid": "42830089",
+      "figure": "Down 59 to 64%",
+      "figure_note": "HIV testing, February 2025",
+      "facts": [
+        "Prevention fell 37 to 63%, PrEP 43 to 72%, treatment 22 to 32% and testing 59 to 64%, measured against the 2024 average",
+        "Services were still well below 2024 levels in March 2026",
+        "The humanitarian waiver for HIV treatment softened the fall in treatment but did not stop it"
+      ],
+      "scope": "Monthly service records from four NGOs serving key populations, January 2023 to March 2026. Counts services, not deaths: the first hard numbers from groups whose US funding was cut.",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "branoff-bmjph-2026",
+      "kind": "interviews",
+      "kind_label": "Interviews",
+      "label": "Health programs in Colombia, Kenya and Nepal",
+      "citation": "Branoff S, Ngo TD, et al. Global health consequences of the 2025 US foreign aid freeze: rapid assessments in Colombia, Kenya and Nepal. BMJ Public Health, July 2026.",
+      "published": "2026-07-21",
+      "url": "https://doi.org/10.1136/bmjph-2026-004904",
+      "pmid": "42516717",
+      "figure": "53",
+      "figure_note": "interviews in the first two months",
+      "facts": [
+        "Sexual and reproductive health services and HIV treatment were interrupted",
+        "Referral networks between clinics and services collapsed",
+        "Clients and health workers reported a mental health crisis; marginalized groups were hit hardest"
+      ],
+      "scope": "A global online survey plus interviews with NGO leaders, clinicians, community health workers and officials, February and March 2025. Describes what broke; it gives no death or service counts.",
+      "read": "2026-12-10"
+    }
   ]
 }

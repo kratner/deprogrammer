@@ -277,6 +277,28 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 	</section>
 	<?php endif; ?>
 
+	<?php if ( ! empty( $est['studies'] ) ) : ?>
+	<section class="act-section act-studies" aria-labelledby="act-studies-h">
+		<h2 id="act-studies-h"><?php esc_html_e( 'Other studies of the cuts', 'aid-cuts-tracker' ); ?></h2>
+		<p class="act-sub"><?php esc_html_e( 'Narrower studies of one disease or a few countries. Their figures cover less than the Lancet projection, so they are not added to the timeline.', 'aid-cuts-tracker' ); ?></p>
+		<div class="act-study-grid">
+			<?php foreach ( $est['studies'] as $s ) : ?>
+				<article class="act-study act-study-<?php echo esc_attr( $s['kind'] ); ?>">
+					<p class="act-study-kind"><?php echo esc_html( $s['kind_label'] ); ?></p>
+					<h3><?php echo esc_html( $s['label'] ); ?></h3>
+					<p class="act-study-fig"><strong><?php echo esc_html( $s['figure'] ); ?></strong> <span><?php echo esc_html( $s['figure_note'] ); ?></span></p>
+					<ul>
+						<?php foreach ( $s['facts'] as $f ) : ?>
+							<li><?php echo esc_html( $f ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+					<p class="act-note"><?php echo esc_html( $s['scope'] ); ?> <a href="<?php echo esc_url( $s['url'] ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'Read the study', 'aid-cuts-tracker' ); ?></a></p>
+				</article>
+			<?php endforeach; ?>
+		</div>
+	</section>
+	<?php endif; ?>
+
 	<?php if ( ! empty( $proj['retrospective'] ) ) : $r = $proj['retrospective']; ?>
 	<section class="act-section" aria-labelledby="act-before-h">
 		<h2 id="act-before-h"><?php esc_html_e( 'What USAID funding prevented, 2001 to 2021', 'aid-cuts-tracker' ); ?></h2>
@@ -333,6 +355,14 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 					</li>
 				<?php endforeach; ?>
 			</ul></dd>
+			<?php if ( ! empty( $est['studies'] ) ) : ?>
+				<dt><?php esc_html_e( 'Other studies', 'aid-cuts-tracker' ); ?></dt>
+				<dd><ul>
+					<?php foreach ( $est['studies'] as $s ) : ?>
+						<li><?php echo esc_html( $s['citation'] . ' ' ); ?><a href="<?php echo esc_url( $s['url'] ); ?>" rel="noopener" target="_blank">doi:<?php echo esc_html( preg_replace( '#^https://doi.org/#', '', $s['url'] ) ); ?></a></li>
+					<?php endforeach; ?>
+				</ul></dd>
+			<?php endif; ?>
 			<?php foreach ( $est['other_projections'] ?? [] as $o ) : ?>
 				<dt><?php esc_html_e( 'Related projection', 'aid-cuts-tracker' ); ?></dt>
 				<dd>
