@@ -75,13 +75,18 @@ final class CN_Page {
 			wp_enqueue_script( 'google-gsi', 'https://accounts.google.com/gsi/client', [], null, [ 'strategy' => 'async', 'in_footer' => true ] ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		}
 		wp_enqueue_script( 'channel-network', CN_URL . 'assets/network.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+		// Scrims play on the hero and in the video player (Keith, 2026-12-11), so the pane
+		// runtime loads whenever any video has a live stage (1.14.0).
+		$scrimmed = Scrim_Model::live_videos( 'youtube' );
 		if ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) {
 			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
+		}
+		if ( ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) || $scrimmed ) {
 			wp_enqueue_script( 'scrim', CN_URL . 'assets/scrim/scrim.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
-			if ( self::hero_stage() ) {
-				wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'scrim' ], CN_VERSION );
-				wp_enqueue_script( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.js', [ 'scrim' ], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
-			}
+		}
+		if ( self::hero_stage() || $scrimmed ) {
+			wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'channel-network' ], CN_VERSION );
+			wp_enqueue_script( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.js', [ 'scrim' ], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
 		wp_localize_script(
 			'channel-network',
@@ -94,6 +99,7 @@ final class CN_Page {
 				'clientId'   => CN_Members::google_client_id(),
 				'me'         => CN_Members::enabled() ? CN_Members::me() : [ 'loggedIn' => false ],
 				'nonce'      => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+				'scrim'      => $scrimmed ? [ 'videos' => $scrimmed, 'stage' => esc_url_raw( rest_url( 'scrim/v1/stage' ) ) ] : null,
 			]
 		);
 	}

@@ -223,17 +223,59 @@
 			if (!/^[\w-]{11}$/.test(id)) return;
 			e.preventDefault();
 			opener = a;
-			var iframe = document.createElement('iframe');
-			iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1';
-			iframe.title = a.getAttribute('data-title') || 'YouTube video';
-			iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-			frame.replaceChildren(iframe);
+			var scrim = hasScrim(id);
+			if (scrim) playScrim(id, a.getAttribute('data-title') || 'YouTube video');
+			else {
+				var iframe = document.createElement('iframe');
+				iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1';
+				iframe.title = a.getAttribute('data-title') || 'YouTube video';
+				iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+				frame.replaceChildren(iframe);
+			}
 			title.textContent = a.getAttribute('data-title') || '';
 			yt.href = 'https://www.youtube.com/watch?v=' + id;
 			dlg.showModal();
 			openInfo = cardInfo(a); openedAt = Date.now();
+			if (scrim) openInfo.scrim = true;
 			track('video_play', openInfo);
 		});
+
+		/* Scrims in the player (1.14.0; Keith, 2026-12-11: "Hero + the video player"). A video
+		   with a live stage plays in a YouTube API player (controls and sound, as usual) with
+		   its panes over it, on the player's own clock. Anything missing: the plain player. */
+		/* window.CN: the 'var CN' further down is hoisted and still undefined here. */
+		var scrimCfg = (window.CN && window.CN.scrim) || null, scrimSet = {}, playing = null;
+		((scrimCfg && scrimCfg.videos) || []).forEach(function (v) { scrimSet[v] = true; });
+		function hasScrim(id) {
+			var S = window.Scrim;
+			return !!(scrimSet[id] && S && S.providers && S.providers.youtube && typeof S.stage === 'function' && window.fetch);
+		}
+		function playScrim(id, label) {
+			var box = document.createElement('div'), mount = document.createElement('div'), stage = document.createElement('div');
+			box.className = 'cn-player-scrim';
+			mount.className = 'cn-player-mount';
+			mount.setAttribute('data-scrim-player', '');
+			stage.className = 'cn-player-stage';
+			stage.setAttribute('data-scrim-stage', '');
+			box.appendChild(mount);
+			box.appendChild(stage);
+			frame.replaceChildren(box);
+			var ctl = window.Scrim.providers.youtube.create(mount, id, { player: true, autoplay: true, title: label });
+			var p = playing = { ctl: ctl, entry: null };
+			fetch(scrimCfg.stage + (scrimCfg.stage.indexOf('?') === -1 ? '?' : '&') + 'id=' + encodeURIComponent(id), { credentials: 'omit' })
+				.then(function (r) { return r.ok ? r.json() : null; })
+				.then(function (doc) {
+					if (!doc || playing !== p) return;
+					p.entry = window.Scrim.stage(box, doc, { clock: function () { return ctl.time(); } });
+				})
+				.catch(function () { /* the video still plays */ });
+		}
+		function stopScrim() {
+			if (!playing) return;
+			if (playing.entry) playing.entry.destroy();
+			if (playing.ctl.destroy) playing.ctl.destroy();
+			playing = null;
+		}
 		document.addEventListener('auxclick', function (e) {
 			var a = e.button === 1 && e.target.closest && e.target.closest('a[data-video]');
 			if (a) track('open_on_youtube', Object.assign(cardInfo(a), { method: 'middle_click' }));
@@ -245,6 +287,7 @@
 		dlg.addEventListener('close', function () {
 			if (openInfo) track('video_close', Object.assign({}, openInfo, { seconds_open: Math.round((Date.now() - openedAt) / 1000) }));
 			openInfo = null;
+			stopScrim();
 			frame.replaceChildren(); // stops playback
 			if (opener) opener.focus();
 		});

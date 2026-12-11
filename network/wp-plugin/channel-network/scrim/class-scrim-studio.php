@@ -14,6 +14,12 @@
  *
  * Host plugins supply the canvas (the page around the hero) with the
  * 'scrim_studio_canvas' action, and suggested videos with 'scrim_studio_videos'.
+ * Home (1.14.0) is the host's page as a wall of videos ('scrim_studio_wall': sections of
+ * { key, label, sub, order?, pin?, pinsOnly?, collapsed?, items: [{ id, title, channel,
+ * pinned?, note?, flag? }] }), with scrim badges and live previews. Sections marked order
+ * or pin call the abilities the host names in 'scrim_studio_wall_actions' ({ order, pin,
+ * list }; each returns { sections }), added to the Studio's ability map with
+ * 'scrim_studio_ability_prefixes'.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -69,8 +75,10 @@ class Scrim_Studio {
 
 	private static function boot() {
 		$abilities = [];
+		$prefixes  = (array) apply_filters( 'scrim_studio_ability_prefixes', [ 'scrim/' ] );
 		foreach ( wp_get_abilities() as $ab ) {
-			if ( 0 !== strpos( $ab->get_name(), 'scrim/' ) ) {
+			$name = $ab->get_name();
+			if ( ! array_filter( $prefixes, static fn( $p ) => is_string( $p ) && '' !== $p && 0 === strpos( $name, $p ) ) ) {
 				continue;
 			}
 			$a = $ab->get_meta()['annotations'] ?? [];
@@ -82,6 +90,8 @@ class Scrim_Studio {
 			'panes'     => self::items( Scrim_Model::PANE ),
 			'stages'    => self::items( Scrim_Model::STAGE ),
 			'videos'    => array_values( (array) apply_filters( 'scrim_studio_videos', [] ) ),
+			'wall'      => array_values( (array) apply_filters( 'scrim_studio_wall', [] ) ),
+			'wallActions' => (array) apply_filters( 'scrim_studio_wall_actions', [] ), // { order, pin, list }: ability names
 			'site'      => $site,
 			'abilities' => $abilities,
 			'rest'      => esc_url_raw( rest_url() ),

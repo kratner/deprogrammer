@@ -50,6 +50,9 @@ final class CN_Lineup {
 	 * `channels.mjs watched` + build-plugin.mjs), most recent watch first. Items whose
 	 * channel has since left the lineup are dropped.
 	 *
+	 * Pinned videos (CN_Wall, 1.14.0) come first, in the curator's order, and stay when a
+	 * history refresh no longer lists them; they carry 'pinned' => true.
+	 *
 	 * @return array{updated:string, items:array<int, array>}
 	 */
 	public static function watched() {
@@ -57,11 +60,20 @@ final class CN_Lineup {
 			$file = CN_DIR . 'data/watched.json';
 			$json = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 			$byid = self::by_id();
-			$items = [];
-			foreach ( ( is_array( $json ) ? ( $json['items'] ?? [] ) : [] ) as $it ) {
-				if ( isset( $byid[ $it['channelId'] ?? '' ] ) && preg_match( '/^[\w-]{11}$/', $it['id'] ?? '' ) ) {
-					$items[] = $it + [ 'channel' => $byid[ $it['channelId'] ] ];
+			$ok   = static fn( $it ) => is_array( $it ) && isset( $byid[ $it['channelId'] ?? '' ] ) && preg_match( '/^[\w-]{11}$/', $it['id'] ?? '' );
+			$rows = array_values( array_filter( is_array( $json ) ? ( $json['items'] ?? [] ) : [], $ok ) );
+			$pins = class_exists( 'CN_Wall' ) ? CN_Wall::watched_pins() : [];
+			$byv  = array_column( $rows, null, 'id' );
+			$top  = [];
+			foreach ( $pins as $p ) {
+				$it = $byv[ $p['id'] ] ?? $p; // fresh data when the history still has it
+				if ( $ok( $it ) ) {
+					$top[ $it['id'] ] = [ 'pinned' => true ] + $it;
 				}
+			}
+			$items = [];
+			foreach ( array_merge( array_values( $top ), array_filter( $rows, static fn( $it ) => ! isset( $top[ $it['id'] ] ) ) ) as $it ) {
+				$items[] = $it + [ 'channel' => $byid[ $it['channelId'] ] ];
 			}
 			self::$watched = [ 'updated' => (string) ( $json['updated'] ?? '' ), 'items' => $items ];
 		}

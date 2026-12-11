@@ -479,10 +479,26 @@
 			if (cur.m.stage) { open('stage', cur.m.stage); return; }
 			open('stage', null, { video: cur.id, title: cur.m.title || cur.id });
 		}
-		B.videos.forEach((v) => list.append(h('button.sst-vid', { type: 'button', onclick: () => { input.value = v.id; check(v.id); } }, h('img', { src: thumb(v.id), alt: '', loading: 'lazy' }), h('span', {}, h('strong', { text: v.title }), h('small', { text: v.note || '' })))));
-		const d = dialog('New stage', h('div', {}, h('p.sst-note', { text: 'A stage holds the overlays for one video. Paste a link, or pick a highlight below.' }),
+		/* Every video on the page, top down, each marked with whether it has a scrim (1.14.0). */
+		const pick = (v) => { input.value = v.id; check(v.id); };
+		const vidRow = (v, pos) => {
+			const sc = scrimState(v.id);
+			return h('button.sst-vid' + (sc ? '.has-scrim' : ''), { type: 'button', onclick: () => pick(v) },
+				h('img', { src: thumb(v.id), alt: '', loading: 'lazy' }),
+				h('span', {}, h('strong', { text: v.title || v.id }),
+					h('small', {}, pos ? h('b.sst-vid-pos', { text: '#' + pos }) : null, v.flag ? h('span.sst-wc-flag', { text: v.flag }) : null, v.pinned ? h('span.sst-wc-flag', { text: 'Pinned' }) : null, v.channel || v.note || ''),
+					h('span.sst-scrimtag' + (sc ? '.is-' + sc : ''), { text: sc === 'live' ? 'Scrim · live' : sc === 'draft' ? 'Scrim · draft' : 'No scrim yet' })));
+		};
+		if (wall.sections.length) {
+			wall.sections.forEach((sec) => {
+				if (!sec.items.length) return;
+				list.append(h('h3.sst-vid-h', {}, sec.label, h('span', { text: sec.items.length + (sec.key === 'archive' ? '' : ' on the page') })));
+				sec.items.forEach((v, i) => list.append(vidRow(v, sec.key === 'archive' ? 0 : i + 1)));
+			});
+		} else B.videos.forEach((v) => list.append(vidRow(v, 0)));
+		const d = dialog('New stage', h('div', {}, h('p.sst-note', { text: 'A stage holds the overlays for one video. Paste a link, or pick a video from the page below; any video can have a scrim.' }),
 			h('div.sst-row', {}, input, go), msg, pv,
-			B.videos.length ? h('h3', { text: 'Highlights' }) : null, list));
+			wall.sections.length || B.videos.length ? h('h3', { text: 'Videos on the page, top down' }) : null, list));
 		const later = debounce(() => check(input.value), 350);
 		input.addEventListener('paste', () => setTimeout(() => check(input.value), 120));
 		input.addEventListener('input', later);
@@ -490,19 +506,189 @@
 		input.focus();
 	}
 
-	/* ================= home ================= */
+	/* ================= home: the page as a wall (1.14.0) =================
+	   Keith, 2026-12-11: "the main Scrim Studio admin screen should be the preview of the
+	   page itself, each video being clickable and editable." Every video on the page in page
+	   order; ones with a scrim are lit up and play a live preview of their panes. Highlighted
+	   and Recently watched can be dragged into order and pinned. */
+	const wall = { sections: Array.isArray(B.wall) ? B.wall : [], filter: localStorage.getItem('sst-wall-filter') || 'all', open: {} };
+	const WA = B.wallActions || {};
+	function stageFor(vid) {
+		let best = null;
+		for (const s of store.stages.values()) {
+			const v = s.doc && s.doc.video;
+			if (v && v.id === vid && (!best || (s.status === 'publish' && best.status !== 'publish'))) best = s;
+		}
+		return best;
+	}
+	function scrimState(vid) { const s = stageFor(vid); return !s ? '' : s.status === 'publish' ? 'live' : 'draft'; }
+	function openVideo(v) { const s = stageFor(v.id); if (s) open('stage', s.id); else open('stage', null, { video: v.id, title: v.title || v.id }); }
+	/* A stage document with its saved panes inlined, ready for Scrim.stage. */
+	function prepareStage(doc) {
+		return { scrim: 1, video: doc.video, cues: (doc.cues || []).map((c) => Object.assign({}, c, { pane: typeof c.pane === 'number' ? (store.panes.get(c.pane) ? Object.assign(resolve(store.panes.get(c.pane).doc, new Set([c.pane])), { ref: c.pane }) : placeholder('Missing pane')) : resolve(c.pane, new Set()) })) };
+	}
+
+	/* Live preview on a card: the real stage, rendered at 960x540 and scaled to the card, on
+	   a clock that plays the first seconds of each cue in turn. Mounted only while on screen. */
+	const PREV_W = 960;
+	function cardPreview(media, s) {
+		const cues = ((s.doc && s.doc.cues) || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+		if (!cues.length) return null;
+		const segs = cues.map((c) => ({ from: (c.at || 0) + 0.05, len: Math.min(c.dur > 0 ? c.dur : 4, 3.2) }));
+		const total = segs.reduce((n, g) => n + g.len, 0);
+		const box = h('div.sst-wc-stage', { 'data-scrim-stage': '' });
+		const scaler = h('div.sst-wc-scale', {}, box);
+		media.append(scaler);
+		const fit = () => { scaler.style.transform = 'scale(' + (media.clientWidth / PREV_W) + ')'; };
+		fit();
+		const t0 = performance.now();
+		const clock = () => {
+			let t = ((performance.now() - t0) / 1000) % total;
+			for (const g of segs) { if (t < g.len) return g.from + t; t -= g.len; }
+			return segs[0].from;
+		};
+		let entry = null;
+		try { entry = Scrim.stage(scaler, prepareStage(s.doc), { edit: true, clock }); } catch (e) { /* a broken stage just shows the thumbnail */ }
+		return { fit, destroy() { if (entry) entry.destroy(); scaler.remove(); } };
+	}
+
 	function Home() {
 		modeLabel.textContent = MODES.home;
-		setHead(h('span', { text: 'Overlays for ' + (B.site.name || 'this site') }), []);
-		const live = [...store.stages.values()].filter((s) => s.status === 'publish').length;
-		main.append(h('div.sst-home', {},
-			h('h1', { text: 'Scrim Studio' }),
-			h('p.sst-lead', { text: 'Design panes, then place them on a video with a stage. What you see in the stage is what visitors see.' }),
-			h('div.sst-home-cards', {},
-				h('button.sst-homecard', { type: 'button', onclick: () => newStageDialog() }, h('strong', { text: 'New stage' }), h('span', { text: 'Pick a video and place panes on its timeline.' })),
-				h('button.sst-homecard', { type: 'button', onclick: () => newPaneDialog() }, h('strong', { text: 'New pane' }), h('span', { text: 'Text, image, shape, neon, video, HTML5, or a compound pane.' }))),
-			h('p.sst-note', { text: store.panes.size + ' panes · ' + store.stages.size + ' stages (' + live + ' live). Shortcuts: ⌘/Ctrl+S saves, arrows nudge, Delete removes, Space plays or pauses.' })));
-		return { ref: null, dirty: () => false, destroy() {} };
+		const chips = h('div.sst-chips', { role: 'group', 'aria-label': 'Show' });
+		setHead(h('span', { text: 'The page · ' + (B.site.name || 'this site') }), [
+			h('button.sst-btn', { type: 'button', text: '+ New stage', onclick: () => newStageDialog() }),
+			h('button.sst-btn', { type: 'button', text: '+ New pane', onclick: () => newPaneDialog() })]);
+		const body = h('div.sst-wall-body');
+		const stats = h('p.sst-note');
+		const scroller = h('div.sst-wall', {},
+			h('div.sst-wall-top', {},
+				h('div', {}, h('h1', { text: 'The page' }), h('p.sst-lead', { text: 'Every video on the page, top down, as visitors see it. Lit-up cards have a scrim; click any video to open its stage. Drag Highlighted and Recently watched into order; a pin keeps a video at the top.' })),
+				chips),
+			stats, body);
+		main.append(scroller);
+		const live = new Map(); /* media element -> preview */
+		const io = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => ents.forEach((en) => {
+			const m = en.target;
+			if (en.isIntersecting && !live.has(m) && m._stage) { const p = cardPreview(m, m._stage); if (p) live.set(m, p); }
+			else if (!en.isIntersecting && live.has(m)) { live.get(m).destroy(); live.delete(m); }
+		}), { root: scroller, rootMargin: '200px 0px' }) : null;
+		const ro = 'ResizeObserver' in window ? new ResizeObserver(() => live.forEach((p) => p.fit())) : null;
+		if (ro) ro.observe(scroller);
+		let busy = false;
+
+		function clearPreviews() { live.forEach((p) => p.destroy()); live.clear(); if (io) io.disconnect(); }
+		function matches(v) { const sc = scrimState(v.id); return wall.filter === 'all' || (wall.filter === 'scrim' ? !!sc : !sc); }
+		function renderChips() {
+			const ids = new Map();
+			wall.sections.forEach((sec) => sec.items.forEach((v) => ids.set(v.id, v)));
+			const all = [...ids.values()], withS = all.filter((v) => scrimState(v.id)).length;
+			chips.textContent = '';
+			[['all', 'All', all.length], ['scrim', 'Scrimmed', withS], ['none', 'Unscrimmed', all.length - withS]].forEach(([k, label, n]) => {
+				chips.append(h('button.sst-chip' + (wall.filter === k ? '.is-on' : ''), { type: 'button', 'aria-pressed': wall.filter === k ? 'true' : 'false', onclick: () => { wall.filter = k; localStorage.setItem('sst-wall-filter', k); render(); } }, label, h('span', { text: n })));
+			});
+			const liveN = all.filter((v) => scrimState(v.id) === 'live').length;
+			stats.textContent = all.length + ' videos on the page · ' + withS + ' with a scrim (' + liveN + ' live) · ' + store.panes.size + ' panes. Visitors see a scrim on the hero and in the video player.';
+		}
+		async function act(name, input, ok) {
+			if (!name || busy) return;
+			busy = true;
+			scroller.classList.add('is-busy');
+			try {
+				const r = await ability(name, input);
+				if (r && Array.isArray(r.sections)) wall.sections = r.sections;
+				toast(ok);
+			} catch (err) { toast('Not saved: ' + err.message, 'err'); }
+			busy = false;
+			scroller.classList.remove('is-busy');
+			render();
+		}
+		function card(sec, v, i) {
+			const sc = scrimState(v.id), s = stageFor(v.id);
+			const canDrag = !!sec.order && wall.filter === 'all';
+			const media = h('div.sst-wc-media', {}, h('img', { src: thumb(v.id), alt: '', loading: 'lazy' }));
+			const pin = sec.pin ? h('button.sst-wc-pin' + (v.pinned ? '.is-on' : ''), {
+				type: 'button', 'aria-pressed': v.pinned ? 'true' : 'false',
+				title: v.pinned ? 'Unpin' : sec.key === 'watched' ? 'Pin: keep it at the top when the viewing history updates' : 'Pin: keep it up front',
+				'aria-label': (v.pinned ? 'Unpin ' : 'Pin ') + (v.title || v.id),
+				onclick: (e) => { e.stopPropagation(); act(WA.pin, { section: sec.key, video: v.id, pinned: !v.pinned }, v.pinned ? 'Unpinned.' : 'Pinned.'); }
+			}, h('span', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>' })) : null;
+			put(media,
+				h('span.sst-wc-badge' + (sc ? '.is-' + sc : ''), { text: sc === 'live' ? 'Scrim · live' : sc === 'draft' ? 'Scrim · draft' : 'No scrim' }),
+				sec.order || sec.key !== 'archive' ? h('span.sst-wc-pos', { text: String(i + 1) }) : null,
+				pin);
+			if (s) media._stage = s;
+			const li = h('li.sst-wc' + (sc ? '.has-scrim.is-' + sc : '') + (v.pinned ? '.is-pinned' : '') + (matches(v) ? '' : '.is-filtered'), {
+				tabindex: '0', role: 'button', draggable: canDrag ? 'true' : null, 'data-id': v.id,
+				'aria-label': (v.title || v.id) + (sc ? ', has a scrim (' + sc + ')' : ', no scrim') + '. Open its stage.',
+				title: s ? 'Open its stage' : 'Make a scrim for this video',
+				onclick: () => openVideo(v),
+				onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVideo(v); } }
+			}, media,
+			h('div.sst-wc-text', {},
+				h('strong', { text: v.title || v.id }),
+				h('small', {}, v.flag ? h('span.sst-wc-flag', { text: v.flag }) : null, v.channel || ''),
+				v.note ? h('em', { text: v.note }) : null));
+			if (io && s) io.observe(media);
+			if (canDrag) {
+				li.addEventListener('dragstart', (e) => { drag = { li, sec, v }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', v.id); requestAnimationFrame(() => li.classList.add('is-dragging')); });
+				li.addEventListener('dragend', () => { li.classList.remove('is-dragging'); dropped(); });
+			}
+			return li;
+		}
+		let drag = null;
+		function dropped() {
+			const d = drag;
+			drag = null;
+			if (!d) return;
+			const grid = d.li.parentNode;
+			const ids = [...grid.children].map((c) => c.getAttribute('data-id'));
+			const before = d.sec.items.map((x) => x.id);
+			if (ids.join() === before.join()) return;
+			if (d.sec.key === 'watched' || d.sec.pinsOnly) {
+				/* Only pinned videos keep a place; the dragged one is pinned if it lands among them. */
+				const pinned = new Set(d.sec.items.filter((x) => x.pinned).map((x) => x.id));
+				const at = ids.indexOf(d.v.id);
+				const nowPinned = ids.slice(0, at).every((id) => pinned.has(id));
+				if (nowPinned) pinned.add(d.v.id); else pinned.delete(d.v.id);
+				if (!nowPinned && !d.v.pinned) { toast('Pin a video to give it a place: the rest follow the viewing history.'); render(); return; }
+				act(WA.order, { section: d.sec.key, videos: ids.filter((id) => pinned.has(id)) }, nowPinned ? 'Order saved. Pinned videos stay at the top.' : 'Unpinned.');
+			} else act(WA.order, { section: d.sec.key, videos: ids }, d.sec.key === 'highlights' && ids[0] !== before[0] ? 'Order saved. The new first video is the hero.' : 'Order saved.');
+		}
+		function onOver(e) {
+			if (!drag || drag.li.parentNode !== e.currentTarget) return;
+			e.preventDefault();
+			e.dataTransfer.dropEffect = 'move';
+			const over = e.target.closest && e.target.closest('.sst-wc');
+			if (!over || over === drag.li || over.parentNode !== e.currentTarget) return;
+			const r = over.getBoundingClientRect();
+			e.currentTarget.insertBefore(drag.li, e.clientX > r.left + r.width / 2 ? over.nextSibling : over);
+		}
+		function render() {
+			clearPreviews();
+			renderChips();
+			body.textContent = '';
+			if (!wall.sections.length) { body.append(h('p.sst-empty', { text: 'This site does not list its videos. Use New stage to pick one by link.' })); return; }
+			wall.sections.forEach((sec) => {
+				const shown = sec.items.filter(matches);
+				const grid = h('ol.sst-wgrid' + (sec.order && wall.filter === 'all' ? '.is-sortable' : ''), { 'aria-label': sec.label });
+				sec.items.forEach((v, i) => grid.append(card(sec, v, i)));
+				grid.addEventListener('dragover', onOver);
+				grid.addEventListener('drop', (e) => e.preventDefault());
+				const pins = sec.pin ? sec.items.filter((v) => v.pinned).length : 0;
+				const head = h('header.sst-ws-head', {},
+					h('h2', {}, sec.label, h('span.sst-count', { text: wall.filter === 'all' ? sec.items.length : shown.length + ' of ' + sec.items.length })),
+					h('p', { text: (sec.sub || '') + (pins ? ' ' + pins + ' pinned.' : '') + (sec.order && wall.filter !== 'all' ? ' Show All to drag.' : '') }));
+				if (sec.collapsed) {
+					const det = h('details.sst-ws', { open: wall.open[sec.key] ? true : null }, h('summary', {}, head), grid);
+					det.addEventListener('toggle', () => { wall.open[sec.key] = det.open; });
+					body.append(det);
+				} else body.append(h('section.sst-ws' + (sec.order ? '.is-editable' : '') + (shown.length ? '' : '.is-none'), {}, head, sec.items.length ? grid : h('p.sst-empty', { text: 'Nothing here right now.' })));
+			});
+		}
+		render();
+		/* Pick up stages saved since the page loaded, and order changes made elsewhere. */
+		if (WA.list) ability(WA.list).then((r) => { if (r && Array.isArray(r.sections) && main.contains(scroller)) { wall.sections = r.sections; render(); } }).catch(() => {});
+		return { ref: null, dirty: () => false, destroy() { clearPreviews(); if (ro) ro.disconnect(); } };
 	}
 
 	/* ================= common editor header ================= */
@@ -1007,8 +1193,7 @@
 			if (!W || !hero) return;
 			if (entry) entry.destroy();
 			hero.classList.toggle('is-studio-edit', !st.preview);
-			const res = { scrim: 1, video: st.doc.video, cues: st.doc.cues.map((c) => Object.assign({}, c, { pane: typeof c.pane === 'number' ? (store.panes.get(c.pane) ? Object.assign(resolve(store.panes.get(c.pane).doc, new Set([c.pane])), { ref: c.pane }) : placeholder('Missing pane')) : resolve(c.pane, new Set()) })) };
-			entry = W.Scrim.stage(hero, res, { edit: !st.preview, clock: now });
+			entry = W.Scrim.stage(hero, prepareStage(st.doc), { edit: !st.preview, clock: now });
 			applyInfo();
 		}
 

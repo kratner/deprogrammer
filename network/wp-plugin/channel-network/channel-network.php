@@ -32,6 +32,7 @@ require_once CN_DIR . 'includes/class-cn-suggestions.php';
 require_once CN_DIR . 'includes/class-cn-highlights.php';
 require_once CN_DIR . 'includes/class-cn-page.php';
 require_once CN_DIR . 'includes/class-cn-history.php';
+require_once CN_DIR . 'includes/class-cn-wall.php'; // the page as a wall: order + pins (Scrim Studio home)
 require_once CN_DIR . 'includes/class-cn-members.php';
 require_once CN_DIR . 'includes/class-cn-admin.php';
 require_once CN_DIR . 'scrim/class-scrim-model.php'; // Scrim overlay model (#81); self-contained for #85
@@ -57,6 +58,9 @@ add_filter( 'scrim_studio_videos', static function () {
 	}
 	return $out;
 } );
+add_filter( 'scrim_studio_wall', [ 'CN_Wall', 'sections' ] );
+add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos' ] );
+add_filter( 'scrim_studio_ability_prefixes', static fn( $p ) => array_merge( (array) $p, [ 'channel-network/' ] ) );
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once CN_DIR . 'scrim/class-scrim-cli.php';
 }
