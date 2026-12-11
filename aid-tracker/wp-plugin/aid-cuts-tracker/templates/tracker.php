@@ -156,7 +156,7 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 		<div class="act-viz act-timeline" data-act-timeline aria-hidden="true"></div>
 
 		<div class="act-table-wrap">
-			<table class="act-table">
+			<table class="act-table act-table-est">
 				<caption><?php esc_html_e( 'Projection vs estimates at each estimate date', 'aid-cuts-tracker' ); ?></caption>
 				<thead><tr>
 					<th scope="col"><?php esc_html_e( 'Date', 'aid-cuts-tracker' ); ?></th>
@@ -173,15 +173,15 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 					$pj = (int) round( ( $proj['total']['central'] ?? 0 ) * $f );
 					?>
 					<tr>
-						<td><?php echo esc_html( $d( $e['date'] ) ); ?></td>
-						<td><a href="<?php echo esc_url( $e['url'] ); ?>" rel="noopener" target="_blank"><?php echo esc_html( $e['label'] ); ?></a></td>
-						<td class="num">
+						<td class="act-est-date"><?php echo esc_html( $d( $e['date'] ) ); ?></td>
+						<td class="act-est-name"><a href="<?php echo esc_url( $e['url'] ); ?>" rel="noopener" target="_blank"><?php echo esc_html( $e['label'] ); ?></a></td>
+						<td class="num" data-label="<?php esc_attr_e( 'Estimated deaths', 'aid-cuts-tracker' ); ?>">
 							<?php echo esc_html( $n( $e['total'] ) ); ?>
 							<?php if ( ! empty( $e['high'] ) && $e['high'] > $e['total'] ) : ?>
 								<span class="act-muted"><?php echo esc_html( sprintf( '(to %s)', $n( $e['high'] ) ) ); ?></span>
 							<?php endif; ?>
 						</td>
-						<td class="num"><?php echo esc_html( $n( $pj ) ); ?></td>
+						<td class="num" data-label="<?php esc_attr_e( 'Projection by then', 'aid-cuts-tracker' ); ?>"><?php echo esc_html( $n( $pj ) ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
@@ -406,8 +406,8 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 <footer class="act-foot">
 	<div class="act-wrap">
 		<a href="<?php echo esc_url( home_url( '/network/' ) ); ?>"><?php esc_html_e( 'Deprogramming network', 'aid-cuts-tracker' ); ?></a>
-		&middot; <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></a>
-		&middot; <a href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="footer"><?php esc_html_e( 'Support on Ko-fi', 'aid-cuts-tracker' ); ?></a>
+		<span class="act-foot-sep" aria-hidden="true">&middot;</span> <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></a>
+		<span class="act-foot-sep" aria-hidden="true">&middot;</span> <a href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="footer"><?php esc_html_e( 'Support on Ko-fi', 'aid-cuts-tracker' ); ?></a>
 	</div>
 </footer>
 <?php wp_footer(); ?>
