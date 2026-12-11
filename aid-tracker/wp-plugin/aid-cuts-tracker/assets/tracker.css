@@ -219,6 +219,7 @@ body.act {
 	.act-logo .act-logo-mark { display: block; }
 	.act-crumb, .act-brand-sep { display: none; }
 	.act-pill { padding: 0 12px; }
+	.act-pill-wall span { display: none; } /* icon only on phones; the aria-label names it */
 	.act-sbtn span { font-size: 13px; }
 	.act-hero { padding-top: 24px; }
 	.act-section { padding: 16px; margin: 18px 0; border-radius: 12px; }

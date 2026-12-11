@@ -60,6 +60,7 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 			<span class="act-crumb"><?php esc_html_e( 'Tracker', 'aid-cuts-tracker' ); ?></span>
 		</div>
 		<div class="act-top-actions">
+			<a class="act-pill act-pill-wall" href="<?php echo esc_url( home_url( '/network/' ) ); ?>" aria-label="<?php esc_attr_e( 'Video wall: the Deprogramming network', 'aid-cuts-tracker' ); ?>"><?php echo act_icon( 'video' ); // phpcs:ignore ?><span><?php esc_html_e( 'Video wall', 'aid-cuts-tracker' ); ?></span></a>
 			<a class="act-pill act-pill-tip" href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="topbar"><?php echo act_icon( 'kofi' ); // phpcs:ignore ?><span><?php esc_html_e( 'Tip', 'aid-cuts-tracker' ); ?></span></a>
 			<a class="act-pill" href="#act-share-end" data-act-share-top><?php echo act_icon( 'share' ); // phpcs:ignore ?><span><?php esc_html_e( 'Share', 'aid-cuts-tracker' ); ?></span></a>
 		<button type="button" class="act-theme" aria-label="<?php esc_attr_e( 'Switch light or dark', 'aid-cuts-tracker' ); ?>" hidden>

@@ -5,7 +5,7 @@
  *
  * Plugin Name: Aid Cuts Tracker
  * Description: Projected vs estimated deaths from the 2025 US foreign-aid cuts (Lancet 2025 projection, independent estimates, counted deaths), with a timeline to 2030 and a world heat map. Renders any page with post meta _act_page = 1.
- * Version:     1.1.0
+ * Version:     1.1.1
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: aid-cuts-tracker
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACT_VERSION', '1.1.0' );
+define( 'ACT_VERSION', '1.1.1' );
 define( 'ACT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ACT_URL', plugin_dir_url( __FILE__ ) );
 
