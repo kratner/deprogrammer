@@ -364,7 +364,7 @@ final class CN_Suggestions {
 		global $wpdb;
 		$ua      = isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 255 ) : '';
 		$akismet = self::akismet_check( $url . "\n" . $title, $reason, $anonymous ? '' : $user->user_email, $ua, $req );
-		return $wpdb->insert(
+		$ok      = $wpdb->insert(
 			self::table(),
 			[
 				'kind'          => 'highlight',
@@ -383,6 +383,46 @@ final class CN_Suggestions {
 			],
 			[ '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d' ]
 		);
+		if ( $ok ) {
+			self::notify_video( (int) $wpdb->insert_id, $user, $url, $title, $reason, $anonymous, $akismet );
+		}
+		return $ok;
+	}
+
+	/**
+	 * Email the site admin about a new video suggestion, with a link to the approval queue
+	 * (Channel Network → Highlights). Off with the "Video suggestions" setting; the address
+	 * is the site's admin email unless the 'cn_notify_email' filter changes it.
+	 */
+	public static function notify_video( $id, WP_User $user, $url, $title, $reason, $anonymous, $akismet ) {
+		if ( ! CN_Settings::get( 'notify_videos' ) ) {
+			return false;
+		}
+		$to = (string) apply_filters( 'cn_notify_email', get_option( 'admin_email' ) );
+		if ( ! is_email( $to ) ) {
+			return false;
+		}
+		$site  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$queue = add_query_arg( [ 'page' => CN_Admin::SLUG, 'tab' => 'highlights', 'status' => 'new' ], admin_url( 'admin.php' ) );
+		$who   = $anonymous ? 'A member (sent anonymously)' : sprintf( '%s (%s)', $user->display_name, $user->user_login );
+		$lines = [
+			'A member suggested a video for the highlights.',
+			'',
+			'Video: ' . ( '' !== (string) $title ? $title : '(no title)' ),
+			'Link: ' . $url,
+			'From: ' . $who,
+		];
+		if ( '' !== trim( (string) $reason ) ) {
+			$lines[] = 'Note: ' . $reason;
+		}
+		if ( 'spam' === $akismet ) {
+			$lines[] = 'Akismet thinks this is spam.';
+		}
+		$lines[] = '';
+		$lines[] = 'Review and approve it:';
+		$lines[] = $queue;
+		$subject = sprintf( '[%s] Video suggestion: %s', $site, mb_strimwidth( (string) $title, 0, 90, '…' ) );
+		return wp_mail( $to, $subject, implode( "\n", $lines ) );
 	}
 
 	/** A member deleted their account: keep the suggestion, drop the link to them. */
