@@ -520,8 +520,7 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 		align-items: stretch;
 		justify-content: flex-start;
 		gap: 10px;
-		padding: 12px 14px;
-		margin-bottom: 58px; /* the controls sit below this column's scroll area, never over it */
+		padding: 12px 14px 14px;
 		overflow-y: auto;
 		scrollbar-width: none;
 		perspective: none;
@@ -534,7 +533,7 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 		width: calc(var(--vid-w) * .94);
 		height: calc(var(--vid-h) - var(--vid-w) * .06);
 	}
-	.scrim-cues-flow { order: 1; }
+	.scrim-stage > .scrim-cues-flow { order: 1; width: min(100%, 300px); container: scrim / inline-size; } /* panes in the band scale to the column, not the screen */
 	.scrim-pane { width: 100%; transform: none; animation: scrim-enter-flat .7s ease-out both; padding: 12px 14px; border-radius: 12px; }
 	.scrim-stage > .scrim-pane--info,
 	.scrim-stage > .scrim-pane--info.is-placed { position: relative; left: auto; top: auto; width: 100%; margin-bottom: 0; translate: none; }
@@ -545,7 +544,24 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 	.scrim-stage > .scrim-pane--info .scrim-pane-meta img,
 	.scrim-stage > .scrim-pane--info .scrim-pane-meta [class*="avatar"] { width: 24px; height: 24px; }
 	.scrim-stage > .scrim-pane--info .scrim-btn { min-height: 38px; padding: 0 16px; font-size: 14px; }
-	.scrim-hero-controls { right: 14px; bottom: 10px; gap: 8px; }
-	.scrim-ctl { width: 40px; height: 40px; }
+	/* Keith, 2026-12-11: "the control bar ... has a solid black background. Can the control
+	   bar have a semi-transparent background?" The column runs to the bottom; the controls
+	   float over it on a see-through, blurred backing. */
+	.scrim-hero-controls {
+		right: 10px; bottom: 8px; gap: 6px; padding: 5px; border-radius: 999px;
+		background: rgb(5 7 10 / 45%);
+		-webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+	}
+	.scrim-ctl { width: 38px; height: 38px; }
+}
+/* Very short landscape screens (a phone with the browser's bars showing): a tighter card */
+@media (orientation: landscape) and (max-height: 360px) and (max-width: 1279px) {
+	.scrim-stage { padding: 8px 10px 10px; gap: 8px; }
+	.scrim-pane { padding: 10px 12px; }
+	.scrim-stage > .scrim-pane--info .scrim-pane-kicker { margin-bottom: 4px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.scrim-pane-title { font-size: 15px !important; margin-bottom: 6px; }
+	.scrim-stage > .scrim-pane--info .scrim-pane-meta { font-size: 12px; margin-bottom: 8px; }
+	.scrim-stage > .scrim-pane--info .scrim-btn { min-height: 34px; padding: 0 14px; font-size: 13px; }
+	.scrim-ctl { width: 34px; height: 34px; }
 }
 
