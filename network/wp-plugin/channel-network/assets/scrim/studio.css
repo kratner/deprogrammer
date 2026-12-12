@@ -497,3 +497,33 @@ body.sst-pdragging iframe, body.sst-presizing iframe { pointer-events: none; }
 	.sst-se.has-panels > .sst-psplit.is-right { grid-column: 3; }
 	.sst-se.has-panels > .sst-dock.is-right { grid-column: 4; }
 }
+
+/* Home wall (1.17.1): a pulsing glow on hover, and a separator where a dragged card will drop. */
+.sst-wc:hover { border-color: rgb(77 183 72 / 75%); animation: sst-wglow 1.4s ease-in-out infinite; }
+@keyframes sst-wglow {
+	0%, 100% { box-shadow: 0 0 0 1px rgb(77 183 72 / 55%), 0 0 14px 2px rgb(77 183 72 / 30%); }
+	50% { box-shadow: 0 0 0 2px rgb(120 230 110 / 90%), 0 0 30px 8px rgb(77 183 72 / 55%); }
+}
+.sst-wgrid.is-sorting .sst-wc:hover { animation: none; }
+.sst-wgrid { position: relative; }
+.sst-wsep { position: absolute; z-index: 6; width: 6px; border-radius: 3px; background: #6fe36a; pointer-events: none;
+	box-shadow: 0 0 0 2px rgb(77 183 72 / 35%), 0 0 18px 4px rgb(77 183 72 / 60%); animation: sst-wsep 1s ease-in-out infinite; }
+.sst-wsep[hidden] { display: none; }
+.sst-wsep > span { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); white-space: nowrap; padding: 3px 8px; border-radius: 999px; background: #4db748; color: #04120a; font: 700 11px/1.2 Inter, system-ui, sans-serif; }
+@keyframes sst-wsep { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) {
+	.sst-wc:hover { animation: none; box-shadow: 0 0 0 2px rgb(77 183 72 / 80%), 0 0 22px 4px rgb(77 183 72 / 45%); }
+	.sst-wsep { animation: none; }
+}
+
+/* Panels menu: named workspaces (1.17.1) */
+.sst-pmenu { max-height: 70vh; overflow-y: auto; }
+.sst-pmenu-head { margin: 6px 0 2px; padding: 8px 8px 2px; border-top: 1px solid var(--line); color: var(--ink3); font: 700 10.5px/1 Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.sst-pmenu-note { margin: 2px 8px 4px; color: var(--ink3); font-size: 12px; line-height: 1.4; }
+.sst-pmenu-ws { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.sst-pmenu-ws.is-current > .sst-pmenu-item { color: var(--a); }
+.sst-pmenu-ws small { color: var(--warn); }
+.sst-pmenu-del { width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--ink3); font-size: 16px; cursor: pointer; opacity: 0; }
+.sst-pmenu-ws:hover .sst-pmenu-del, .sst-pmenu-del:focus-visible { opacity: 1; }
+.sst-pmenu-del:hover { background: rgb(255 255 255 / 8%); color: var(--bad, #ff6b6b); }
+.sst-pmenu-item.is-act { display: block; color: var(--a); }

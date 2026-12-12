@@ -637,8 +637,14 @@
 				v.note ? h('em', { text: v.note }) : null));
 			if (io && s) io.observe(media);
 			if (canDrag) {
-				li.addEventListener('dragstart', (e) => { drag = { li, sec, v }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', v.id); requestAnimationFrame(() => li.classList.add('is-dragging')); });
-				li.addEventListener('dragend', () => { li.classList.remove('is-dragging'); dropped(); });
+				li.addEventListener('dragstart', (e) => { drag = { li, sec, v, to: null, ok: false }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', v.id); requestAnimationFrame(() => { li.classList.add('is-dragging'); li.parentNode.classList.add('is-sorting'); }); });
+				li.addEventListener('dragend', () => {
+					li.classList.remove('is-dragging'); li.parentNode.classList.remove('is-sorting'); sepHide();
+					/* The card moves only when it is dropped on its grid, to where the separator showed. */
+					if (drag && drag.ok && drag.to) drag.li.parentNode.insertBefore(drag.li, drag.to.after ? drag.to.ref.nextSibling : drag.to.ref);
+					if (drag && !drag.ok) drag = null;
+					dropped();
+				});
 			}
 			return li;
 		}
@@ -661,14 +667,37 @@
 				act(WA.order, { section: d.sec.key, videos: ids.filter((id) => pinned.has(id)) }, nowPinned ? 'Order saved. Pinned videos stay at the top.' : 'Unpinned.');
 			} else act(WA.order, { section: d.sec.key, videos: ids }, d.sec.key === 'highlights' && ids[0] !== before[0] ? 'Order saved. The new first video is the hero.' : 'Order saved.');
 		}
+		/* The drop separator: a glowing bar in the gap where the dragged card will land. */
+		const sep = h('div.sst-wsep', { 'aria-hidden': 'true', hidden: true }, h('span', { text: 'Drops here' }));
+		function sepHide() { sep.hidden = true; if (sep.parentNode) sep.remove(); }
+		/* The card nearest the pointer (its row first), and which side of it. */
+		function dropSpot(grid, x, y) {
+			let best = null;
+			[...grid.children].forEach((c) => {
+				if (!c.classList.contains('sst-wc') || c.classList.contains('is-filtered')) return;
+				const r = c.getBoundingClientRect();
+				const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+				const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+				const d = dy * 4 + dx;
+				if (!best || d < best.d) best = { d, ref: c, r, after: x > r.left + r.width / 2 };
+			});
+			return best;
+		}
 		function onOver(e) {
 			if (!drag || drag.li.parentNode !== e.currentTarget) return;
 			e.preventDefault();
 			e.dataTransfer.dropEffect = 'move';
-			const over = e.target.closest && e.target.closest('.sst-wc');
-			if (!over || over === drag.li || over.parentNode !== e.currentTarget) return;
-			const r = over.getBoundingClientRect();
-			e.currentTarget.insertBefore(drag.li, e.clientX > r.left + r.width / 2 ? over.nextSibling : over);
+			const grid = e.currentTarget, spot = dropSpot(grid, e.clientX, e.clientY);
+			if (!spot) return;
+			/* Next to the dragged card itself the order would not change: no separator. */
+			const prev = spot.after ? spot.ref : spot.ref.previousElementSibling, next = spot.after ? spot.ref.nextElementSibling : spot.ref;
+			if (spot.ref === drag.li || prev === drag.li || next === drag.li) { drag.to = null; sepHide(); return; }
+			drag.to = { ref: spot.ref, after: spot.after };
+			const gap = parseFloat(getComputedStyle(grid).columnGap) || 16, g = grid.getBoundingClientRect();
+			const x = (spot.after ? spot.r.right + gap / 2 : spot.r.left - gap / 2) - g.left;
+			if (sep.parentNode !== grid) grid.append(sep);
+			sep.hidden = false;
+			sep.style.cssText = 'left:' + (x - 3) + 'px;top:' + (spot.r.top - g.top) + 'px;height:' + spot.r.height + 'px';
 		}
 		function render() {
 			clearPreviews();
@@ -680,7 +709,8 @@
 				const grid = h('ol.sst-wgrid' + (sec.order && wall.filter === 'all' ? '.is-sortable' : ''), { 'aria-label': sec.label });
 				sec.items.forEach((v, i) => grid.append(card(sec, v, i)));
 				grid.addEventListener('dragover', onOver);
-				grid.addEventListener('drop', (e) => e.preventDefault());
+				grid.addEventListener('drop', (e) => { e.preventDefault(); if (drag && drag.li.parentNode === grid) drag.ok = true; });
+				grid.addEventListener('dragleave', (e) => { if (drag && !grid.contains(e.relatedTarget)) { drag.to = null; sepHide(); } });
 				const pins = sec.pin ? sec.items.filter((v) => v.pinned).length : 0;
 				const head = h('header.sst-ws-head', {},
 					h('h2', {}, sec.label, h('span.sst-count', { text: wall.filter === 'all' ? sec.items.length : shown.length + ' of ' + sec.items.length })),
@@ -1247,7 +1277,12 @@
 				{ id: 'info', title: 'Info card', body: pInfo },
 				{ id: 'cues', title: 'Cues', body: pCues }
 			],
-			defaults: { left: ['library'], right: ['selection', 'video', 'captions', 'info', 'cues'], widths: { left: 280, right: 340 } }
+			defaults: { left: ['library'], right: ['selection', 'video', 'captions', 'info', 'cues'], widths: { left: 280, right: 340 } },
+			/* Named workspaces (1.17.1): kept in the user's WordPress account, so they follow them between computers. */
+			named: (B.workspaces && B.workspaces['sst-ws-stage']) || {},
+			saveNamed: (items) => req('scrim/v1/studio/workspaces', { method: 'POST', body: { key: 'sst-ws-stage', items } })
+				.then((r) => { B.workspaces = B.workspaces || {}; B.workspaces['sst-ws-stage'] = r.items; return r.items; }),
+			notify: (msg, kind) => toast(msg, kind)
 		});
 		tools.append(panels.menu());
 		renderLayoutBar();

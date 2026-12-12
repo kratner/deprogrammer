@@ -66,6 +66,7 @@
 			['left', 'right'].forEach(function (k) { (l[k] || []).forEach(function (id) { if (ids.indexOf(id) >= 0 && !seen[id]) { seen[id] = 1; out[k].push(id); } }); });
 			ids.forEach(function (id) { if (!seen[id]) out[d.left.indexOf(id) >= 0 ? 'left' : 'right'].push(id); });
 			['left', 'right'].forEach(function (k) { out.widths[k] = clamp(+out.widths[k] || d.widths[k], DOCK_MIN, DOCK_MAX); });
+			out.name = typeof l.name === 'string' ? l.name.slice(0, 60) : '';
 			return out;
 		}
 		function cleanFloat(f) {
@@ -313,6 +314,29 @@
 				b.addEventListener('click', function () { if (ws.closed[id]) delete ws.closed[id]; else ws.closed[id] = true; changed(); });
 				menuEl.appendChild(b);
 			});
+			/* Workspaces */
+			menuEl.appendChild(el('div', 'sst-pmenu-head', 'Workspaces'));
+			var names = Object.keys(named).sort(function (a, b) { return a.localeCompare(b); });
+			if (!names.length) menuEl.appendChild(el('p', 'sst-pmenu-note', 'Save this layout to come back to it, on any computer.'));
+			names.forEach(function (n) {
+				var cur = n === ws.name, row = el('div', 'sst-pmenu-ws' + (cur ? ' is-current' : ''));
+				var b = el('button', 'sst-pmenu-item'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(cur));
+				b.append(el('span', 'sst-pmenu-check', cur ? '●' : ''), el('span', null, n), el('small', null, cur && changedFrom(n) ? 'changed' : ''));
+				b.title = 'Load this workspace';
+				b.addEventListener('click', function () { load(n); });
+				var x = el('button', 'sst-pmenu-del', '×'); x.type = 'button'; x.title = 'Delete'; x.setAttribute('aria-label', 'Delete the workspace ' + n);
+				x.addEventListener('click', function () { remove(n); });
+				row.append(b, x);
+				menuEl.appendChild(row);
+			});
+			if (ws.name && named[ws.name] && changedFrom(ws.name)) {
+				var up = el('button', 'sst-pmenu-item is-act', 'Save changes to "' + ws.name + '"'); up.type = 'button';
+				up.addEventListener('click', function () { saveAs(ws.name); });
+				menuEl.appendChild(up);
+			}
+			var sv = el('button', 'sst-pmenu-item is-act', 'Save as a new workspace…'); sv.type = 'button';
+			sv.addEventListener('click', function () { var n = window.prompt('Name this workspace (the panels, where they are, their sizes and which are open):', ws.name ? ws.name + ' 2' : ''); if (n) saveAs(n); });
+			menuEl.appendChild(sv);
 			var r = el('button', 'sst-pmenu-item is-reset', 'Reset the layout'); r.type = 'button';
 			r.addEventListener('click', function () { reset(); menuEl.hidden = true; });
 			menuEl.appendChild(r);
@@ -327,7 +351,41 @@
 			return wrap;
 		}
 		function onDocDown(e) { if (menuEl && !menuEl.hidden && !e.target.closest('.sst-pmenu-wrap')) { menuEl.hidden = true; menuEl.previousSibling.setAttribute('aria-expanded', 'false'); } }
-		function reset() { ws = norm(JSON.parse(JSON.stringify(o.defaults))); ws.float = {}; ws.folded = {}; ws.closed = {}; changed(); docks.left.scrollTop = docks.right.scrollTop = 0; }
+		function reset() { ws = norm(JSON.parse(JSON.stringify(o.defaults))); ws.float = {}; ws.folded = {}; ws.closed = {}; ws.name = ''; changed(); docks.left.scrollTop = docks.right.scrollTop = 0; }
+
+		/* ---- named workspaces: saved layouts, loaded from the menu ---- */
+		var named = Object.assign({}, o.named || {});
+		function say(msg, kind) { if (o.notify) o.notify(msg, kind); }
+		function stable(v) { /* JSON with sorted keys, to compare layouts */
+			if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+			if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + stable(v[k]); }).join(',') + '}';
+			return JSON.stringify(v);
+		}
+		function layoutOf(l) { var c = JSON.parse(JSON.stringify(l)); delete c.name; return c; }
+		function changedFrom(name) { return !named[name] || stable(layoutOf(norm(named[name]))) !== stable(layoutOf(ws)); }
+		function persist(next, done) {
+			if (!o.saveNamed) { named = next; done(); return; }
+			o.saveNamed(next).then(function (saved) { named = Object.assign({}, saved || next); done(); })
+				.catch(function (err) { say('Workspace not saved: ' + (err && err.message || 'error'), 'err'); });
+		}
+		function saveAs(name) {
+			name = String(name || '').trim().slice(0, 60);
+			if (!name) return;
+			if (named[name] && name !== ws.name && !window.confirm('Replace the workspace "' + name + '"?')) return;
+			if (!named[name] && Object.keys(named).length >= 30) { say('Up to 30 workspaces: delete one first.', 'err'); return; }
+			var next = Object.assign({}, named); next[name] = layoutOf(ws);
+			persist(next, function () { ws.name = name; keep(); say('Workspace "' + name + '" saved.'); if (menuEl && !menuEl.hidden) renderMenu(); });
+		}
+		function load(name) {
+			if (!named[name]) return;
+			ws = norm(JSON.parse(JSON.stringify(named[name]))); ws.name = name;
+			changed(); docks.left.scrollTop = docks.right.scrollTop = 0;
+		}
+		function remove(name) {
+			if (!window.confirm('Delete the workspace "' + name + '"? The panels stay where they are.')) return;
+			var next = Object.assign({}, named); delete next[name];
+			persist(next, function () { if (ws.name === name) { ws.name = ''; keep(); } if (menuEl && !menuEl.hidden) renderMenu(); });
+		}
 		/* Bring a panel into view: open it if folded, scroll its dock to it, flash it. */
 		function reveal(id) {
 			var d = defs[id]; if (!d || ws.closed[id]) return;
