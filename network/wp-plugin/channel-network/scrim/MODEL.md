@@ -229,6 +229,11 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   under nothing floats. Selecting a pane opens Selected pane; selecting the info card opens
   Info card. This follows the behavior of Team Hub's Preflight panels, rewritten for Scrim
   (no code shared).
+- **Since 1.17.2: a Super ultrawide screen view** (Keith, 2026-12-11: "a wider layout to
+  accommodate the triple-wide monitor size 5120x1440"): 5120 × 1440, 32:9 (Dual QHD), first
+  in the Stage Editor's screen strip. It falls in the Widescreen overlay layout, like every
+  screen 1440px+ and wider than 3:2, so cues need no new layout; the page already fills it
+  (video left, lists right).
 - **Since 1.17.1: named workspaces** (Keith, 2026-12-11: "enable saving the workspace and
   panel positions and states with named workspaces"). Panels ▾ → Workspaces: save the
   layout (docks, widths, floating places and sizes, folded and closed panels) under a name,
