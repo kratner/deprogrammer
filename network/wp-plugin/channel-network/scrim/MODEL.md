@@ -229,6 +229,16 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   under nothing floats. Selecting a pane opens Selected pane; selecting the info card opens
   Info card. This follows the behavior of Team Hub's Preflight panels, rewritten for Scrim
   (no code shared).
+- **Since 1.17.4: opening from Home, Escape, and stage zoom** (Keith, 2026-12-12). On Home a
+  click only selects a card; the pencil (shown on hover, on the selected card, and always on
+  touch screens), a double-click or Enter opens it. Escape closes what is in front, one thing
+  per press: a dialog, the Panels menu, a text field, the selection, a pane opened from a
+  stage (back to that stage), then the editor (back to Home, asking first about unsaved
+  changes). The Stage Editor zooms the stage on its own, apart from the timeline: − / Fit / +
+  in the tool bar, the keys + − 0, Ctrl/⌘ + scroll, trackpad pinch (Chrome and Firefox send
+  it as Ctrl + wheel, Safari as gesture events) and two-finger pinch on a touch screen.
+  Zoomed in, the view scrolls (two fingers); switching screens goes back to Fit. Pinch over
+  the timeline zooms the timeline.
 - **Since 1.17.3: moving between Home and the editors** (Keith, 2026-12-11: "how do we get
   out of the stage editor? it should be smooth to switch back and forth"). "‹ Home" in the
   header, the Scrim Studio name, and a Home button at the top of the Stage Editor's tool

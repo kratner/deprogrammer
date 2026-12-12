@@ -212,6 +212,15 @@
 		const zoom = h('input', { type: 'range', min: 2, max: 200, value: pps, 'aria-label': 'Timeline zoom', oninput: (e) => { pps = +e.target.value; render(); } });
 		const fit = h('button.sst-btn.is-ghost', { type: 'button', text: 'Fit', onclick: () => { pps = clamp((scroll.clientWidth - 160) / Math.max(1, o.duration()), 2, 200); zoom.value = pps; render(); } });
 		const el = h('div.sst-tl', {}, h('div.sst-tl-tools', {}, o.tools || null, h('span.sst-spacer'), h('span.sst-tl-zoom', {}, 'Zoom', zoom, fit)), scroll);
+		/* Pinch on the trackpad (Ctrl + wheel) or Ctrl/⌘ + scroll over the timeline zooms the timeline, keeping
+		   the time under the pointer in place; the stage has its own zoom (1.17.4). */
+		scroll.addEventListener('wheel', (e) => {
+			if (!(e.ctrlKey || e.metaKey)) return;
+			e.preventDefault();
+			const mx = e.clientX - scroll.getBoundingClientRect().left, t = T2(e.clientX);
+			pps = clamp(pps * clamp(Math.exp(-e.deltaY * 0.01), 0.8, 1.25), 2, 200); zoom.value = pps; render();
+			scroll.scrollLeft = X(t) - mx;
+		}, { passive: false });
 		const X = (t) => 160 + t * pps;
 		const T2 = (clientX) => Math.max(0, (clientX - inner.getBoundingClientRect().left - 160) / pps);
 
@@ -380,6 +389,9 @@
 	function open(kind, id, seed, how) {
 		if (!canLeave()) return false;
 		if (app.kind === 'home') { const w = main.querySelector('.sst-wall'); app.homeScroll = w ? w.scrollTop : 0; }
+		const prev = app.editor && app.editor.ref;
+		/* Escape in a pane opened from a stage goes back to that stage (1.17.4). */
+		app.from = kind === 'pane' && prev && prev.kind === 'stage' && prev.id ? { kind: 'stage', id: prev.id } : kind === 'pane' && app.from && how === 'pop' ? app.from : null;
 		if (app.editor) app.editor.destroy();
 		app.kind = kind || 'home';
 		homeBtn.hidden = app.kind === 'home';
@@ -419,15 +431,30 @@
 	window.addEventListener('beforeunload', (e) => { if (app.editor && app.editor.dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 	/* Keyboard: save, delete, nudge, play. The canvas iframe forwards its keys here. */
+	/* Escape closes what is in front, one thing per press (Keith 2026-12-12): a dialog (the browser closes it),
+	   the Panels menu, a text field, the selection, a pane opened from a stage (back to the stage), then the
+	   editor itself (back to Home, asking first about unsaved changes). On Home it clears the selected card. */
+	function escape(e) {
+		if (document.querySelector('dialog[open]')) return;
+		const menu = document.querySelector('.sst-pmenu:not([hidden])');
+		if (menu) { menu.hidden = true; if (menu.previousSibling) menu.previousSibling.setAttribute('aria-expanded', 'false'); return; }
+		if (typing(e)) { e.target.blur(); return; }
+		const ed = app.editor;
+		if (app.kind === 'home') { if (ed && ed.deselect) ed.deselect(); return; }
+		if (ed && ed.hasSel && ed.hasSel()) { ed.deselect(); return; }
+		if (app.from) open(app.from.kind, app.from.id);
+		else open('home');
+	}
 	function onKey(e) {
 		const ed = app.editor;
+		if (e.key === 'Escape' && !e.defaultPrevented) { escape(e); return; }
 		if (!ed) return;
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (ed.save) ed.save(); return; }
 		if (typing(e)) return;
 		if ((e.key === 'Delete' || e.key === 'Backspace') && ed.removeSel) { e.preventDefault(); ed.removeSel(); }
 		else if (e.key.startsWith('Arrow') && ed.nudge) { e.preventDefault(); const d = e.shiftKey ? 2 : 0.5; ed.nudge(e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0, e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0); }
 		else if (e.key === ' ' && ed.toggle) { e.preventDefault(); ed.toggle(); }
-		else if (e.key === 'Escape' && ed.deselect) ed.deselect();
+		else if (ed.zoomKey && !e.metaKey && !e.ctrlKey && !e.altKey && ['+', '=', '-', '0'].includes(e.key)) { e.preventDefault(); ed.zoomKey(e.key); }
 		else if (!e.metaKey && !e.ctrlKey && !e.altKey && ed.tool && (e.key === 'v' || e.key === 'p')) ed.tool(e.key === 'v' ? 'select' : 'preview');
 	}
 	document.addEventListener('keydown', onKey);
@@ -596,6 +623,11 @@
 
 	function Home() {
 		modeLabel.textContent = MODES.home;
+		/* A click selects a card; the pencil (on hover or when selected), a double-click or Enter opens it (1.17.4). */
+		const pick = (li) => { main.querySelectorAll('.sst-wc.is-selected').forEach((x) => { if (x !== li) x.classList.remove('is-selected'); }); li.classList.add('is-selected'); };
+		const editBtn = (label, name, go) => h('button.sst-wc-edit', { type: 'button', title: label, 'aria-label': label + ': ' + name,
+			onclick: (e) => { e.stopPropagation(); go(); }, ondblclick: (e) => e.stopPropagation() },
+			h('span', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3zM14.5 7.5l3 3"/></svg>' }));
 		const chips = h('div.sst-chips', { role: 'group', 'aria-label': 'Show' });
 		setHead(h('span', { text: 'The page · ' + (B.site.name || 'this site') }), [
 			h('button.sst-btn', { type: 'button', text: '+ New stage', onclick: () => newStageDialog() }),
@@ -604,7 +636,7 @@
 		const stats = h('p.sst-note');
 		const scroller = h('div.sst-wall', {},
 			h('div.sst-wall-top', {},
-				h('div', {}, h('h1', { text: 'The page' }), h('p.sst-lead', { text: 'Every video on the page, top down, as visitors see it. Lit-up cards have a scrim; click any video to open its stage. Drag Highlighted and Recently watched into order; a pin keeps a video at the top.' })),
+				h('div', {}, h('h1', { text: 'The page' }), h('p.sst-lead', { text: 'Every video on the page, top down, as visitors see it. Lit-up cards have a scrim; double-click a video, or its pencil, to open its stage (Esc comes back here). Drag Highlighted and Recently watched into order; a pin keeps a video at the top.' })),
 				chips),
 			stats, body);
 		main.append(scroller);
@@ -657,13 +689,14 @@
 			put(media,
 				h('span.sst-wc-badge' + (sc ? '.is-' + sc : ''), { text: sc === 'live' ? 'Scrim · live' : sc === 'draft' ? 'Scrim · draft' : 'No scrim' }),
 				sec.order || sec.key !== 'archive' ? h('span.sst-wc-pos', { text: String(i + 1) }) : null,
-				pin);
+				h('span.sst-wc-tools', {}, editBtn(s ? 'Open its stage' : 'Make a scrim for this video', (v.title || v.id), () => openVideo(v)), pin));
 			if (s) media._stage = s;
 			const li = h('li.sst-wc' + (sc ? '.has-scrim.is-' + sc : '') + (v.pinned ? '.is-pinned' : '') + (matches(v) ? '' : '.is-filtered'), {
 				tabindex: '0', role: 'button', draggable: canDrag ? 'true' : null, 'data-id': v.id,
-				'aria-label': (v.title || v.id) + (sc ? ', has a scrim (' + sc + ')' : ', no scrim') + '. Open its stage.',
-				title: s ? 'Open its stage' : 'Make a scrim for this video',
-				onclick: () => openVideo(v),
+				'aria-label': (v.title || v.id) + (sc ? ', has a scrim (' + sc + ')' : ', no scrim') + '. Enter or double-click opens its stage.',
+				title: (s ? 'Double-click, or the pencil, to open its stage' : 'Double-click, or the pencil, to make a scrim for this video'),
+				onclick: (e) => pick(e.currentTarget),
+				ondblclick: () => openVideo(v),
 				onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVideo(v); } }
 			}, media,
 			h('div.sst-wc-text', {},
@@ -763,10 +796,12 @@
 		function panesSection() {
 			const items = [...store.panes.values()];
 			const grid = h('ol.sst-wgrid.is-panes', { 'aria-label': 'Panes' }, items.map((p) => h('li.sst-wc.is-pane', {
-				tabindex: '0', role: 'button', 'aria-label': (p.title || 'Untitled pane') + '. Open it in the Pane Designer.', title: 'Open in the Pane Designer',
-				onclick: () => open('pane', p.id),
+				tabindex: '0', role: 'button', 'aria-label': (p.title || 'Untitled pane') + '. Enter or double-click opens it in the Pane Designer.', title: 'Double-click, or the pencil, to open it in the Pane Designer',
+				onclick: (e) => pick(e.currentTarget),
+				ondblclick: () => open('pane', p.id),
 				onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('pane', p.id); } }
-			}, h('div.sst-wc-media.is-pane', {}, miniPane(p.doc), h('span.sst-wc-badge' + (p.status === 'publish' ? '.is-live' : '.is-draft'), { text: p.status === 'publish' ? 'Ready' : 'Draft' })),
+			}, h('div.sst-wc-media.is-pane', {}, miniPane(p.doc), h('span.sst-wc-badge' + (p.status === 'publish' ? '.is-live' : '.is-draft'), { text: p.status === 'publish' ? 'Ready' : 'Draft' }),
+				h('span.sst-wc-tools', {}, editBtn('Open in the Pane Designer', p.title || 'Untitled pane', () => open('pane', p.id)))),
 			h('div.sst-wc-text', {}, h('strong', { text: p.title || 'Untitled pane' }), h('small', { text: typeLabel(p.doc && p.doc.type) + ((usersOf(p.id) || []).length ? ' · used in ' + usersOf(p.id).length : '') })))));
 			const restore = B.starterMissing ? h('button.sst-btn.is-ghost', { type: 'button', text: 'Restore starter panes (' + B.starterMissing + ')', title: 'Bring back the ready-made panes that were deleted. Your own panes are not changed.', onclick: async (e) => {
 				e.target.disabled = true;
@@ -783,7 +818,7 @@
 		render();
 		/* Pick up stages saved since the page loaded, and order changes made elsewhere. */
 		if (WA.list) ability(WA.list).then((r) => { if (r && Array.isArray(r.sections) && main.contains(scroller)) { wall.sections = r.sections; render(); } }).catch(() => {});
-		return { ref: null, dirty: () => false, destroy() { clearPreviews(); if (ro) ro.disconnect(); } };
+		return { ref: null, dirty: () => false, deselect: () => main.querySelectorAll('.sst-wc.is-selected').forEach((x) => x.classList.remove('is-selected')), destroy() { clearPreviews(); if (ro) ro.disconnect(); } };
 	}
 
 	/* ================= common editor header ================= */
@@ -1146,6 +1181,7 @@
 			dirty: () => st.isDirty,
 			save, removeSel, toggle, refresh,
 			deselect: () => select([]),
+			hasSel: () => !!(st.sel && st.sel.length),
 			nudge: (dx, dy) => { const c = childAt(st.sel); if (!c) return; c.x = r1(c.x + dx); c.y = r1(c.y + dy); st.markDirty(); refresh(); renderInspector(); },
 			destroy() { st.playing = false; cancelAnimationFrame(raf); ro.disconnect(); }
 		};
@@ -1217,9 +1253,11 @@
 			old.hover = null;
 			if (old.heroApi) old.heroApi.setPaused(true);
 			act = v;
+			sz = 1; old.box.scrollLeft = old.box.scrollTop = 0;
 			st.preset = v.size;
 			localStorage.setItem('sst-view', v.key);
 			views.forEach((x) => x.el.classList.toggle('is-active', x === v));
+			fitFrame();
 			alias(v);
 			if (!v.started) start(v);
 			if (heroApi) { heroApi.ensure(); heroApi.setPaused(st.paused); }
@@ -1299,7 +1337,18 @@
 		const dockL = h('div.sst-dock.is-left', { 'aria-label': 'Left panels' }), dockR = h('div.sst-dock.is-right', { 'aria-label': 'Right panels' });
 		const splitL = h('div.sst-psplit.is-left', { title: 'Drag to resize; double-click for the usual width' }), splitR = h('div.sst-psplit.is-right', { title: 'Drag to resize; double-click for the usual width' });
 		const stageArea = h('div.sst-se-stage', {}, stagebox, prevBtn, nextBtn);
-		const tools = h('div.sst-se-tools', {}, layoutBar, zoneBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Scroll between screens · drag panes on the video (Alt: no snapping) · drag a panel by its title' }));
+		/* Stage zoom (1.17.4, Keith 2026-12-12: "zoom capability on the stage separately from the timeline zoom.
+		   Pinch and zoom trackpad compatibility"): 1 = the screen fits the area. Pinch on a trackpad (the browser
+		   sends it as Ctrl + wheel; Safari as gesture events), pinch on a touch screen, Ctrl/⌘ + scroll, the
+		   buttons, or the keys + − 0. Zoomed in, scroll or drag with two fingers to move around. */
+		let sz = 1;
+		const SZ_MIN = 0.25, SZ_MAX = 8;
+		const zLbl = h('button.sst-btn.is-ghost.sst-zoom-lbl', { type: 'button', title: 'Fit the screen to the area (0)', text: 'Fit', onclick: () => setZoom(1) });
+		const zoomBar = h('div.sst-zoom', { role: 'group', 'aria-label': 'Stage zoom' },
+			h('button.sst-btn.is-ghost', { type: 'button', title: 'Zoom out (−)', 'aria-label': 'Zoom out', text: '−', onclick: () => setZoom(sz / 1.25) }),
+			zLbl,
+			h('button.sst-btn.is-ghost', { type: 'button', title: 'Zoom in (+). Pinch on the trackpad or screen works too.', 'aria-label': 'Zoom in', text: '+', onclick: () => setZoom(sz * 1.25) }));
+		const tools = h('div.sst-se-tools', {}, layoutBar, zoneBtn, zoomBar, h('span.sst-spacer'), h('span.sst-hint', { text: 'Pinch or Ctrl/⌘ + scroll to zoom the stage · scroll between screens · drag panes on the video (Alt: no snapping)' }));
 		const body = h('div.sst-se.has-panels', {},
 			tools,
 			toolbar,
@@ -1351,13 +1400,64 @@
 				const [pw, ph] = v.size.split('x').map(Number);
 				const r = v.box.getBoundingClientRect();
 				if (!r.width || !r.height) return;
-				const k = Math.min((r.width - 8) / pw, (r.height - 8) / ph, 1);
+				const fitK = Math.min((r.width - 8) / pw, (r.height - 8) / ph, 1);
+				const k = v === act ? clamp(fitK * sz, 0.02, 4) : fitK;
 				Object.assign(v.iframe.style, { width: pw + 'px', height: ph + 'px', transform: 'scale(' + k + ')' });
 				Object.assign(v.scaler.style, { width: pw * k + 'px', height: ph * k + 'px' });
 				v.k = k;
+				v.box.classList.toggle('is-zoomed', v === act && sz > 1);
 				zoom(v);
 			});
+			zLbl.textContent = sz === 1 ? 'Fit' : Math.round(act.k * 100) + '%';
+			zLbl.title = sz === 1 ? 'The screen fits the area. Pinch, Ctrl/⌘ + scroll, + or − to zoom.' : 'Back to fit (0). Now ' + Math.round(sz * 100) + '% of fit.';
 		}
+		/* Zoom the stage around a point (client coordinates of this window; default: the middle of the view). */
+		function setZoom(z, cx, cy) {
+			const v = act, box = v.box;
+			z = clamp(z, SZ_MIN, SZ_MAX);
+			if (Math.abs(z - 1) < 0.04) z = 1;
+			if (z === sz) return;
+			const br = box.getBoundingClientRect(), sr = v.scaler.getBoundingClientRect(), old = v.k || 1;
+			if (cx == null) { cx = br.left + br.width / 2; cy = br.top + br.height / 2; }
+			const px = (cx - sr.left) / old, py = (cy - sr.top) / old;
+			sz = z;
+			fitFrame();
+			const nr = v.scaler.getBoundingClientRect();
+			box.scrollLeft += nr.left + px * v.k - cx;
+			box.scrollTop += nr.top + py * v.k - cy;
+		}
+		/* A point inside a view's canvas (its own coordinates) as a point in this window. */
+		const outer = (v, x, y) => { const r = v.iframe.getBoundingClientRect(); return [r.left + x * v.k, r.top + y * v.k]; };
+		function onWheel(e, v) {
+			if (v && v !== act) return;
+			if (e.ctrlKey || e.metaKey) {
+				e.preventDefault();
+				const [x, y] = v ? outer(v, e.clientX, e.clientY) : [e.clientX, e.clientY];
+				setZoom(sz * clamp(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.01)), 0.8, 1.25), x, y);
+			} else if (v && sz > 1) { e.preventDefault(); act.box.scrollLeft += e.deltaX; act.box.scrollTop += e.deltaY; }
+		}
+		/* Safari on the Mac: trackpad pinch comes as gesture events. */
+		let gBase = 1;
+		const onGStart = (e) => { e.preventDefault(); gBase = sz; };
+		const onGChange = (e, v) => { e.preventDefault(); const [x, y] = v ? outer(v, e.clientX, e.clientY) : [e.clientX, e.clientY]; setZoom(gBase * e.scale, x, y); };
+		/* Touch screens: two fingers pinch to zoom and drag to move around; one finger still edits. */
+		let pinch = null;
+		function onTouch(e, v) {
+			if (v && v !== act) return;
+			const pt = (t) => (v ? outer(v, t.clientX, t.clientY) : [t.clientX, t.clientY]);
+			if (e.touches.length === 2) {
+				e.preventDefault();
+				const [a, b] = [pt(e.touches[0]), pt(e.touches[1])];
+				const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+				if (!pinch || e.type === 'touchstart') { pinch = { d, sz, m }; if (drag && !drag.moved) drag = null; return; }
+				setZoom(pinch.sz * d / pinch.d, m[0], m[1]);
+				act.box.scrollLeft -= m[0] - pinch.m[0]; act.box.scrollTop -= m[1] - pinch.m[1];
+				pinch.m = m;
+			} else if (e.type === 'touchend' || e.type === 'touchcancel') pinch = null;
+		}
+		stagebox.addEventListener('wheel', (e) => onWheel(e, null), { passive: false });
+		['gesturestart', 'gesturechange'].forEach((t) => stagebox.addEventListener(t, (e) => (t === 'gesturestart' ? onGStart(e) : onGChange(e, null))));
+		['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => stagebox.addEventListener(t, (e) => onTouch(e, null), { passive: false }));
 		/* The canvas is drawn scaled down; --sst-z (1/scale, at most 3) keeps Studio's own
 		   marks (glow, labels, guide lines) a readable size on screen. */
 		function zoom(v) { if (v.D && v.D.documentElement) v.D.documentElement.style.setProperty('--sst-z', String(Math.min(3, 1 / (v.k || 1)).toFixed(3))); }
@@ -1390,7 +1490,12 @@
 				v.hoverEl = add('sst-hover', '<span class="sst-hover-tag"></span>');
 				zoom(v);
 				v.guideEl = Dv.body.appendChild(Object.assign(Dv.createElement('div'), { className: 'sst-guides' }));
-				Dv.addEventListener('pointerdown', (e) => { if (v === act) onCanvasDown(e); });
+				Dv.addEventListener('pointerdown', (e) => { if (v === act && e.isPrimary) onCanvasDown(e); });
+				Dv.documentElement.style.touchAction = 'none'; /* the stage handles pinch itself; the browser must not zoom the canvas page */
+				Dv.addEventListener('wheel', (e) => onWheel(e, v), { passive: false });
+				Dv.addEventListener('gesturestart', onGStart);
+				Dv.addEventListener('gesturechange', (e) => onGChange(e, v));
+				['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => Dv.addEventListener(t, (e) => onTouch(e, v), { passive: false }));
 				Dv.addEventListener('pointerover', (e) => { v.hover = e.target.closest ? e.target.closest('.scrim-cue, .scrim-pane--info') : null; });
 				Dv.addEventListener('pointerout', (e) => { if (!e.relatedTarget) v.hover = null; });
 				/* Editing: nothing on the page acts as a link. Previewing: the page's own
@@ -1940,6 +2045,8 @@
 			save, removeSel, toggle,
 			refresh: () => mount(),
 			deselect: () => select(-1),
+			hasSel: () => st.sel !== -1 && st.sel != null,
+			zoomKey: (k) => setZoom(k === '0' ? 1 : k === '-' ? sz / 1.25 : sz * 1.25),
 			tool: setTool,
 			nudge: (dx, dy) => {
 				if (st.sel === 'info') { if (phoneCanvas()) return; pinInfo(); const inf = st.doc.info; inf.x = r1(clamp(inf.x + dx, 0, 100)); inf.y = r1(clamp(inf.y + dy, 0, 100)); st.markDirty(); applyInfo(); renderInspector(); return; }
