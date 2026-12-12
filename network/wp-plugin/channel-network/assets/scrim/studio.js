@@ -1121,6 +1121,8 @@
 	   resolution. Maybe we can scroll between extra wide, widescreen, hd/tv, tablet, and
 	   mobile views"), plus the landscape phone (1.15.1). */
 	const VIEWS = [
+		/* 32:9 "super ultrawide" (Dual QHD) monitors (1.17.2, Keith 2026-12-11). */
+		{ key: 'uwide', name: 'Super ultrawide', size: '5120x1440' },
 		{ key: 'xwide', name: 'Extra wide', size: '2560x1080' },
 		{ key: 'wide', name: 'Widescreen', size: '1920x1080' },
 		{ key: 'hd', name: 'HD / TV', size: '1280x720' },
@@ -1166,7 +1168,7 @@
 			stagebox.append(v.el);
 			return v;
 		});
-		let act = views.find((v) => v.key === localStorage.getItem('sst-view')) || views[1];
+		let act = views.find((v) => v.key === localStorage.getItem('sst-view')) || views.find((v) => v.key === 'wide');
 		st.preset = act.size;
 		const lay = () => layoutOfSize(st.preset);
 		const vlay = (v) => layoutOfSize(v.size);
