@@ -298,11 +298,15 @@
 			h('button.sst-btn', { type: 'button', text: '+ New pane', onclick: () => newPaneDialog() }))
 	);
 	const main = h('main.sst-main');
+	/* Home has no library column (Keith, 2026-12-11, scrim-studio.tldraw, "Home only"): the
+	   wall runs full width and lists the panes itself. The editors keep the column, which is
+	   where panes are dragged onto a video from. */
+	const bodyEl = h('div.sst-body', {}, lib, main);
 	root.textContent = '';
 	root.removeAttribute('aria-busy');
 	root.append(
 		h('header.sst-head', {}, h('div.sst-brand', {}, h('span.sst-logo', { 'aria-hidden': 'true' }), h('div.sst-brand-text', {}, h('div.sst-brand-top', {}, h('strong', { text: 'Scrim Studio' }), h('span.sst-site', { text: B.site.name || '' })), modeLabel)), headTitle, headActions),
-		h('div.sst-body', {}, lib, main)
+		bodyEl
 	);
 
 	function renderTabs() {
@@ -368,6 +372,7 @@
 		if (app.editor) app.editor.destroy();
 		main.textContent = '';
 		modeLabel.textContent = MODES[kind] || MODES.home;
+		bodyEl.classList.toggle('is-home', kind !== 'pane' && kind !== 'stage');
 		app.editor = kind === 'pane' ? PaneEditor(id, seed) : kind === 'stage' ? StageEditor(id, seed) : Home();
 		if (kind === 'pane' || kind === 'stage') { app.tab = kind + 's'; }
 		const hash = kind && kind !== 'home' ? kind + (id ? '=' + id : '') : '';
@@ -684,6 +689,29 @@
 					body.append(det);
 				} else body.append(h('section.sst-ws' + (sec.order ? '.is-editable' : '') + (shown.length ? '' : '.is-none'), {}, head, sec.items.length ? grid : h('p.sst-empty', { text: 'Nothing here right now.' })));
 			});
+			body.append(panesSection());
+		}
+		/* The panes, under the videos: open one in the Pane Designer, make one, or bring
+		   back deleted starter panes. */
+		function panesSection() {
+			const items = [...store.panes.values()];
+			const grid = h('ol.sst-wgrid.is-panes', { 'aria-label': 'Panes' }, items.map((p) => h('li.sst-wc.is-pane', {
+				tabindex: '0', role: 'button', 'aria-label': (p.title || 'Untitled pane') + '. Open it in the Pane Designer.', title: 'Open in the Pane Designer',
+				onclick: () => open('pane', p.id),
+				onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open('pane', p.id); } }
+			}, h('div.sst-wc-media.is-pane', {}, miniPane(p.doc), h('span.sst-wc-badge' + (p.status === 'publish' ? '.is-live' : '.is-draft'), { text: p.status === 'publish' ? 'Ready' : 'Draft' })),
+			h('div.sst-wc-text', {}, h('strong', { text: p.title || 'Untitled pane' }), h('small', { text: typeLabel(p.doc && p.doc.type) + ((usersOf(p.id) || []).length ? ' · used in ' + usersOf(p.id).length : '') })))));
+			const restore = B.starterMissing ? h('button.sst-btn.is-ghost', { type: 'button', text: 'Restore starter panes (' + B.starterMissing + ')', title: 'Bring back the ready-made panes that were deleted. Your own panes are not changed.', onclick: async (e) => {
+				e.target.disabled = true;
+				try { const r = await ability('scrim/install-starter', { restore: true }); toast('Added ' + r.created.length + ' starter panes.'); setTimeout(() => location.reload(), 700); }
+				catch (err) { toast('Not added: ' + err.message, 'err'); e.target.disabled = false; }
+			} }) : null;
+			return h('section.sst-ws.sst-ws-panes', {},
+				h('header.sst-ws-head', {},
+					h('h2', {}, 'Panes', h('span.sst-count', { text: items.length })),
+					h('p', { text: 'The overlays you place on videos. Open one to edit it; in a stage, drag one from the list onto the video.' }),
+					h('div.sst-row', {}, h('button.sst-btn', { type: 'button', text: '+ New pane', onclick: () => newPaneDialog() }), restore)),
+				items.length ? grid : h('p.sst-empty', { text: 'No panes yet.' }));
 		}
 		render();
 		/* Pick up stages saved since the page loaded, and order changes made elsewhere. */

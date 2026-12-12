@@ -213,6 +213,10 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
     snapping. The selection tag reads the position while dragging. Dragging a pane in
     from the list shows where it drops ("Drops here"), or the band it goes to on phones.
   - In Preview, the page's own controls work but links that leave the page do not.
+- **Since 1.16.1: Home has no library column** (Keith, 2026-12-11, marked up in
+  `docs/drawings/scrim-studio.tldraw`; he chose "Home only"). The wall runs full width and
+  ends with a Panes section (live previews; open one, New pane, Restore starter panes).
+  The Stage Editor and Pane Designer keep the column, where panes are dragged in from.
 - Saves go through the `scrim/save-*` abilities over REST, so Studio, WP-CLI and MCP share
   one validator. Runtime hooks Studio uses: `Scrim.stage(hero, doc, { edit, clock })`,
   `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's

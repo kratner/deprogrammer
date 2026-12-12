@@ -412,3 +412,12 @@ details.sst-ws[open] > summary h2::before { content: '▾'; }
 .sst-lchip { height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--ink3); font: 500 11.5px/1 Inter, system-ui, sans-serif; cursor: pointer; }
 .sst-lchip b { color: var(--ink2); font-weight: 600; }
 .sst-lchip:hover { border-color: var(--a); color: var(--ink2); }
+
+/* Home without the library column (1.16.1): the wall takes the full width, and lists the
+   panes in its own section. */
+.sst-body.is-home { grid-template-columns: minmax(0, 1fr); }
+.sst-body.is-home > .sst-lib { display: none; }
+.sst-wc-media.is-pane { display: grid; place-items: center; background: radial-gradient(ellipse at center, #1a2230, #05070a 80%); container-type: inline-size; }
+.sst-wc-media.is-pane > .sst-mini { width: 100%; height: 100%; background: none; border-radius: 0; }
+.sst-wc-media.is-pane > .sst-mini > .scrim-node { width: 84%; max-height: 84%; }
+.sst-ws-panes .sst-ws-head .sst-row { margin-top: 8px; }
