@@ -370,9 +370,11 @@
 	function open(kind, id, seed) {
 		if (!canLeave()) return;
 		if (app.editor) app.editor.destroy();
+		if (lib.parentNode !== bodyEl) bodyEl.insertBefore(lib, main); /* back from the stage editor's Library panel */
 		main.textContent = '';
 		modeLabel.textContent = MODES[kind] || MODES.home;
-		bodyEl.classList.toggle('is-home', kind !== 'pane' && kind !== 'stage');
+		/* No library column on Home or in the Stage Editor (1.17.0: there it is a panel). */
+		bodyEl.classList.toggle('is-home', kind !== 'pane');
 		app.editor = kind === 'pane' ? PaneEditor(id, seed) : kind === 'stage' ? StageEditor(id, seed) : Home();
 		if (kind === 'pane' || kind === 'stage') { app.tab = kind + 's'; }
 		const hash = kind && kind !== 'home' ? kind + (id ? '=' + id : '') : '';
@@ -1204,7 +1206,10 @@
 		const addSel = h('select.sst-add', { 'aria-label': 'Add a pane at the playhead', onchange: (e) => { if (e.target.value) addCue(+e.target.value); e.target.value = ''; } });
 		const playBtn = h('button.sst-btn.is-ghost.sst-play', { type: 'button', text: '❚❚', 'aria-label': 'Pause', onclick: () => toggle() });
 		const timeOut = h('span.sst-time', { text: '0:00.0' });
-		const inspector = h('div.sst-insp');
+		/* Panels (1.17.0, Keith 2026-12-11: "stage editor: remove the left column, make it a
+		   draggable resizable panel. Do the same for the right column items: video,
+		   captions, info card, cues."), plus the selected pane's settings. */
+		const pSel = h('div.sst-insp'), pVideo = h('div.sst-insp'), pCaptions = h('div.sst-insp'), pInfo = h('div.sst-insp'), pCues = h('div.sst-insp');
 		const tl = Timeline({
 			pps: 8,
 			tools: [playBtn, timeOut, addSel],
@@ -1222,13 +1227,29 @@
 			},
 			onSeek: (t, scrubbing, done) => { if (t != null) seek(t, scrubbing); }
 		});
-		const body = h('div.sst-se', {},
-			h('div.sst-se-tools', {}, layoutBar, zoneBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Scroll between screens · click a pane to select it · drag to move (hold Alt to skip snapping) · drag the edge knob to resize' })),
+		const dockL = h('div.sst-dock.is-left', { 'aria-label': 'Left panels' }), dockR = h('div.sst-dock.is-right', { 'aria-label': 'Right panels' });
+		const splitL = h('div.sst-psplit.is-left', { title: 'Drag to resize; double-click for the usual width' }), splitR = h('div.sst-psplit.is-right', { title: 'Drag to resize; double-click for the usual width' });
+		const stageArea = h('div.sst-se-stage', {}, stagebox, prevBtn, nextBtn);
+		const tools = h('div.sst-se-tools', {}, layoutBar, zoneBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Scroll between screens · drag panes on the video (Alt: no snapping) · drag a panel by its title' }));
+		const body = h('div.sst-se.has-panels', {},
+			tools,
 			toolbar,
-			h('div.sst-se-stage', {}, stagebox, prevBtn, nextBtn),
-			h('div.sst-col.sst-col-insp', {}, inspector),
+			dockL, splitL, stageArea, splitR, dockR,
 			h('div.sst-se-tl', {}, tl.el));
 		main.append(body);
+		const panels = ScrimPanels.create({
+			key: 'sst-ws-stage', work: stageArea, docks: { left: dockL, right: dockR }, splits: { left: splitL, right: splitR },
+			panels: [
+				{ id: 'library', title: 'Library', body: lib },
+				{ id: 'selection', title: 'Selected pane', body: pSel },
+				{ id: 'video', title: 'Video', body: pVideo },
+				{ id: 'captions', title: 'Captions', body: pCaptions },
+				{ id: 'info', title: 'Info card', body: pInfo },
+				{ id: 'cues', title: 'Cues', body: pCues }
+			],
+			defaults: { left: ['library'], right: ['selection', 'video', 'captions', 'info', 'cues'], widths: { left: 280, right: 340 } }
+		});
+		tools.append(panels.menu());
 		renderLayoutBar();
 		tSelect.setAttribute('aria-pressed', 'true');
 		tPreview.setAttribute('aria-pressed', 'false');
@@ -1608,6 +1629,7 @@
 			}
 			tl.render();
 			renderInspector();
+			if (i === 'info') panels.reveal('info'); else if (c) panels.reveal('selection');
 		}
 		function removeSel() {
 			if (st.sel === 'info') {
@@ -1702,28 +1724,28 @@
 					g !== 'allow' ? h('button.sst-btn.is-ghost', { type: 'button', text: 'Keep it here anyway', onclick: () => { c.ccGuard = 'allow'; st.markDirty(); renderInspector(); } }) : null,
 					h('button.sst-btn.is-ghost', { type: 'button', text: 'Turn captions off for this video', onclick: () => { if (!window.confirm('Turn captions off for this video? Viewers can still turn them on with the CC button.')) return; st.doc.captions = 'off'; st.markDirty(); loadCanvas(); renderInspector(); } }))));
 		}
+		/* The panels' contents. Video and Captions are built once; the rest follow the stage. */
+		const vTitle = h('span', { text: vid }), vDraft = h('p.sst-note.is-hint', { text: 'This stage is a draft. Set it to “Live on the site” and save to show it on this video.' });
+		put(pVideo, h('div.sst-video', {}, h('img', { src: thumb(vid), alt: '' }), vTitle), vDraft);
+		const capSpec = Object.assign({}, T.stage.captions, { optionLabels: { inherit: 'Site setting (' + human(B.site.captions || 'on') + ')', on: 'Always on', viewer: 'Viewer’s YouTube setting', off: 'Off' } });
+		put(pCaptions, control(capSpec, st.doc.captions, (v) => { st.doc.captions = v; st.markDirty(); loadCanvas(); }, 'captions'),
+			h('p.sst-note', { text: 'Panes over the captions area are flagged. The site setting for panes over captions is “' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + '”; each cue can override it.' }));
 		function renderInspector() {
-			inspector.textContent = '';
-			if (st.sel === 'info') { renderInfoInspector(); return; }
+			vTitle.textContent = st.vtitle || vid;
+			vDraft.hidden = st.status !== 'draft';
+			pCues.textContent = '';
+			put(pCues, st.doc.cues.length ? h('ol.sst-cuelist', {}, st.doc.cues.map((q, i) => h('li', {}, h('button' + (i === st.sel ? '.is-on' : ''), { type: 'button', onclick: () => select(i, true) }, h('strong', { text: cueLabel(q) }), h('small', { text: fmt(q.at) + (q.dur > 0 ? ' – ' + fmt(q.at + q.dur) : ' → end') }))))) : h('p.sst-note', { text: 'No cues yet. Add a pane at the playhead, or drag one from the Library onto the video.' }));
+			renderInfoInspector();
+			pSel.textContent = '';
+			if (st.sel === 'info') { put(pSel, h('p.sst-note', { text: 'The info card is selected. Its settings are in the Info card panel.' }), h('div.sst-row', {}, h('button.sst-btn.is-ghost', { type: 'button', text: 'Show the Info card panel', onclick: () => panels.reveal('info') }))); return; }
 			const c = st.doc.cues[st.sel];
-			if (!c) {
-				const capSpec = Object.assign({}, T.stage.captions, { optionLabels: { inherit: 'Site setting (' + human(B.site.captions || 'on') + ')', on: 'Always on', viewer: 'Viewer’s YouTube setting', off: 'Off' } });
-				put(inspector, 
-					section('Video', h('div.sst-video', {}, h('img', { src: thumb(vid), alt: '' }), h('span', { text: st.vtitle || vid }))),
-					section('Captions', control(capSpec, st.doc.captions, (v) => { st.doc.captions = v; st.markDirty(); loadCanvas(); }, 'captions'),
-						h('p.sst-note', { text: 'Panes over the captions area are flagged. The site setting for panes over captions is “' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + '”; each cue can override it.' })),
-					section('Info card', h('p.sst-note', { text: st.doc.info.show === false ? 'Hidden on this video.' : (st.doc.info.place === 'custom' ? 'Shown, placed by you.' : 'Shown, in its usual place (bottom left).') }),
-						h('div.sst-row', {}, h('button.sst-btn.is-ghost', { type: 'button', text: 'Edit the info card', onclick: () => select('info') }))),
-					section('Cues', st.doc.cues.length ? h('ol.sst-cuelist', {}, st.doc.cues.map((q, i) => h('li', {}, h('button', { type: 'button', onclick: () => select(i, true) }, h('strong', { text: cueLabel(q) }), h('small', { text: fmt(q.at) + (q.dur > 0 ? ' – ' + fmt(q.at + q.dur) : ' → end') }))))) : h('p.sst-note', { text: 'No cues yet.' })),
-					st.status === 'draft' ? h('p.sst-note.is-hint', { text: 'This stage is a draft. Set it to “Live on the site” and save to show it on this video.' }) : null);
-				return;
-			}
+			if (!c) { put(pSel, h('p.sst-note', { text: 'Select a pane on the video, in Cues or on the timeline to set it up here.' })); return; }
 			const set = (k, re) => (v) => { c[k] = v; st.markDirty(); if (re !== false) mountSoon(); if (k === 'at' || k === 'dur') tl.render(); };
 			const paneSel = h('select', { onchange: (e) => { c.pane = +e.target.value; st.markDirty(); mount(); tl.render(); renderInspector(); } },
 				typeof c.pane !== 'number' ? h('option', { value: '', selected: true, text: 'Inline pane' }) : null,
 				[...store.panes.values()].map((p) => h('option', { value: p.id, selected: p.id === c.pane ? true : null, text: p.title + (p.status === 'draft' ? ' (draft)' : '') })));
 			const F = (k) => control(T.cue[k], c[k], set(k), k);
-			put(inspector, 
+			put(pSel,
 				section('Pane', h('div.sst-field', {}, h('label', { text: 'Shows' }), paneSel),
 					h('div.sst-row', {}, typeof c.pane === 'number' ? h('button.sst-btn.is-ghost', { type: 'button', text: 'Edit this pane', onclick: () => open('pane', c.pane) }) : null),
 					isDraft(c) ? h('p.sst-note.is-hint', { text: 'This pane is a draft, so visitors won’t see it. Set it to “Ready to use” in the pane.' }) : null),
@@ -1766,11 +1788,12 @@
 		}
 
 		function renderInfoInspector() {
+			pInfo.textContent = '';
 			const inf = st.doc.info, def = infoDefaults();
 			const I = (k, extra) => control(Object.assign({}, T.info[k], extra || {}), inf[k], (v) => { setInfo(k, v); if (k === 'show' || k === 'place') renderInspector(); }, k);
 			const placed = inf.place === 'custom';
-			put(inspector,
-				section('Info card',
+			put(pInfo,
+				section(null,
 					h('p.sst-note', { text: 'The card that sits on every hero video: kicker, title, note and the Watch button. Blank fields use the video’s own text.' }),
 					I('show')),
 				section('Text',
@@ -1846,7 +1869,7 @@
 			nudge: (dx, dy) => {
 				if (st.sel === 'info') { if (phoneCanvas()) return; pinInfo(); const inf = st.doc.info; inf.x = r1(clamp(inf.x + dx, 0, 100)); inf.y = r1(clamp(inf.y + dy, 0, 100)); st.markDirty(); applyInfo(); renderInspector(); return; }
 				const c = st.doc.cues[st.sel]; if (!c) return; c.x = r1(clamp(c.x + dx, 0, 100)); c.y = r1(clamp(c.y + dy, 0, 100)); st.markDirty(); mount(); renderInspector(); },
-			destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); views.forEach((v) => { if (v.entry) v.entry.destroy(); v.iframe.src = 'about:blank'; }); }
+			destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); panels.destroy(); views.forEach((v) => { if (v.entry) v.entry.destroy(); v.iframe.src = 'about:blank'; }); }
 		};
 	}
 
