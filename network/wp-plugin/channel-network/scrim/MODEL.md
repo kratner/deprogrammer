@@ -229,6 +229,13 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   under nothing floats. Selecting a pane opens Selected pane; selecting the info card opens
   Info card. This follows the behavior of Team Hub's Preflight panels, rewritten for Scrim
   (no code shared).
+- **Since 1.17.3: moving between Home and the editors** (Keith, 2026-12-11: "how do we get
+  out of the stage editor? it should be smooth to switch back and forth"). "‹ Home" in the
+  header, the Scrim Studio name, and a Home button at the top of the Stage Editor's tool
+  rail all go back to Home. Every switch is a browser history entry, so Back and Forward
+  move between Home and the editors; a new, unsaved stage has its own address
+  (`#video=ID`). Home comes back scrolled where it was. Leaving asks first only when
+  something changed (a new stage nobody has touched leaves quietly).
 - **Since 1.17.2: a Super ultrawide screen view** (Keith, 2026-12-11: "a wider layout to
   accommodate the triple-wide monitor size 5120x1440"): 5120 × 1440, 32:9 (Dual QHD), first
   in the Stage Editor's screen strip. It falls in the Widescreen overlay layout, like every

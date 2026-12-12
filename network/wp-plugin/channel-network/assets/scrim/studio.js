@@ -287,6 +287,10 @@
 	const modeLabel = h('span.sst-mode');
 	const MODES = { stage: 'Stage Editor', pane: 'Pane Designer', home: 'Home' };
 	const headActions = h('div.sst-head-actions');
+	/* Back to Home from an editor (1.17.3, Keith 2026-12-11: "it should be smooth to switch
+	   back and forth from the home screen stage to the stage editor"). The browser's Back
+	   and Forward work too. */
+	const homeBtn = h('button.sst-btn.is-ghost.sst-homebtn', { type: 'button', title: 'Back to Home: every video on the page (browser Back works too)', onclick: () => open('home') }, '‹ Home');
 	const libList = h('div.sst-lib-list');
 	const tabs = h('div.sst-tabs', { role: 'tablist' });
 	const lib = h('aside.sst-lib', {},
@@ -305,7 +309,7 @@
 	root.textContent = '';
 	root.removeAttribute('aria-busy');
 	root.append(
-		h('header.sst-head', {}, h('div.sst-brand', {}, h('span.sst-logo', { 'aria-hidden': 'true' }), h('div.sst-brand-text', {}, h('div.sst-brand-top', {}, h('strong', { text: 'Scrim Studio' }), h('span.sst-site', { text: B.site.name || '' })), modeLabel)), headTitle, headActions),
+		h('header.sst-head', {}, h('div.sst-brand', { title: 'Home', onclick: () => { if (app.kind !== 'home') open('home'); } }, h('span.sst-logo', { 'aria-hidden': 'true' }), h('div.sst-brand-text', {}, h('div.sst-brand-top', {}, h('strong', { text: 'Scrim Studio' }), h('span.sst-site', { text: B.site.name || '' })), modeLabel)), homeBtn, headTitle, headActions),
 		bodyEl
 	);
 
@@ -367,9 +371,18 @@
 	}
 
 	function canLeave() { return !(app.editor && app.editor.dirty()) || window.confirm('You have unsaved changes. Leave them?'); }
-	function open(kind, id, seed) {
-		if (!canLeave()) return;
+	/* The address of a view: #stage=ID, #pane=ID, #video=YT (a new, unsaved stage), or none (Home). */
+	function hashFor(kind, id, seed) {
+		if (kind === 'stage' && !id && seed && seed.video) return 'video=' + seed.video;
+		return kind && kind !== 'home' ? kind + (id ? '=' + id : '') : '';
+	}
+	/* how: 'push' (default) adds a history entry, 'replace' swaps it, 'pop' came from Back/Forward. */
+	function open(kind, id, seed, how) {
+		if (!canLeave()) return false;
+		if (app.kind === 'home') { const w = main.querySelector('.sst-wall'); app.homeScroll = w ? w.scrollTop : 0; }
 		if (app.editor) app.editor.destroy();
+		app.kind = kind || 'home';
+		homeBtn.hidden = app.kind === 'home';
 		if (lib.parentNode !== bodyEl) bodyEl.insertBefore(lib, main); /* back from the stage editor's Library panel */
 		main.textContent = '';
 		modeLabel.textContent = MODES[kind] || MODES.home;
@@ -377,10 +390,32 @@
 		bodyEl.classList.toggle('is-home', kind !== 'pane');
 		app.editor = kind === 'pane' ? PaneEditor(id, seed) : kind === 'stage' ? StageEditor(id, seed) : Home();
 		if (kind === 'pane' || kind === 'stage') { app.tab = kind + 's'; }
-		const hash = kind && kind !== 'home' ? kind + (id ? '=' + id : '') : '';
-		history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
+		const hash = hashFor(kind, id, seed), url = location.pathname + location.search + (hash ? '#' + hash : '');
+		if (how !== 'pop') {
+			if (how === 'replace' || url === location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+			else history.pushState(null, '', url);
+		}
+		app.url = url;
 		renderLib();
+		if (app.kind === 'home' && app.homeScroll) {
+			const y = app.homeScroll;
+			requestAnimationFrame(() => { const w = main.querySelector('.sst-wall'); if (w) w.scrollTop = y; });
+		}
+		return true;
 	}
+	/* Back / Forward: open what the address names; if unsaved changes keep us here, put the address back. */
+	function route(how) {
+		const m = /^#(pane|stage)=(\d+)$/.exec(location.hash), v = /^#video=([A-Za-z0-9_-]{6,20})$/.exec(location.hash);
+		if (m) return open(m[1], +m[2], null, how);
+		if (v) {
+			const s = stageFor(v[1]);
+			if (s) return open('stage', s.id, null, how);
+			const known = (Array.isArray(B.wall) ? B.wall : []).flatMap((x) => x.items || []).find((x) => x.id === v[1]);
+			return open('stage', null, { video: v[1], title: (known && known.title) || v[1] }, how);
+		}
+		return open('home', null, null, how);
+	}
+	window.addEventListener('popstate', () => { if (!route('pop') && app.url) history.pushState(null, '', app.url); });
 	window.addEventListener('beforeunload', (e) => { if (app.editor && app.editor.dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 	/* Keyboard: save, delete, nudge, play. The canvas iframe forwards its keys here. */
@@ -763,7 +798,7 @@
 	}
 	function dirtyState(st) {
 		st.isDirty = false;
-		st.markDirty = () => { st.isDirty = true; if (st.saveBtn) { st.saveBtn.textContent = 'Save'; st.saveBtn.classList.add('is-dirty'); } };
+		st.markDirty = () => { st.isDirty = true; st.untouched = false; if (st.saveBtn) { st.saveBtn.textContent = 'Save'; st.saveBtn.classList.add('is-dirty'); } };
 		st.markClean = () => { st.isDirty = false; if (st.saveBtn) { st.saveBtn.textContent = 'Saved'; st.saveBtn.classList.remove('is-dirty'); } };
 	}
 
@@ -1085,7 +1120,7 @@
 				st.doc = clone(r.doc);
 				st.markClean();
 				toast('Saved “' + r.title + '”.');
-				if (fresh) { open('pane', r.id); return; }
+				if (fresh) { open('pane', r.id, null, 'replace'); return; }
 				refresh();
 				renderInspector();
 				renderLib();
@@ -1213,6 +1248,7 @@
 		const zoneBtn = h('button.sst-btn.is-ghost.sst-toggle', { type: 'button', 'aria-pressed': st.zone ? 'true' : 'false', text: 'Caption area', onclick: () => { st.zone = !st.zone; zoneBtn.setAttribute('aria-pressed', st.zone ? 'true' : 'false'); localStorage.setItem('sst-zone', st.zone ? '1' : '0'); } });
 		/* Tool bar: Select (edit) or Preview, add a pane, the info card. */
 		const ICON = {
+			home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5"/></svg>',
 			select: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>',
 			preview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 			add: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
@@ -1223,7 +1259,8 @@
 		const tPreview = toolBtn('preview', 'Preview as visitors see it (P)', () => setTool('preview'));
 		const tAdd = toolBtn('add', 'Add a pane at the playhead', () => { setTool('select'); try { addSel.showPicker(); } catch (e) { addSel.focus(); } });
 		const tInfo = toolBtn('info', 'Info card', () => { setTool('select'); select('info'); });
-		const toolbar = h('div.sst-se-bar', { role: 'toolbar', 'aria-label': 'Tools', 'aria-orientation': 'vertical' }, tSelect, tPreview, h('span.sst-tool-sep'), tAdd, tInfo);
+		const tHome = toolBtn('home', 'Back to Home (browser Back works too)', () => open('home'));
+		const toolbar = h('div.sst-se-bar', { role: 'toolbar', 'aria-label': 'Tools', 'aria-orientation': 'vertical' }, tHome, h('span.sst-tool-sep'), tSelect, tPreview, h('span.sst-tool-sep'), tAdd, tInfo);
 		function setTool(t) {
 			const pv = t === 'preview';
 			tSelect.setAttribute('aria-pressed', pv ? 'false' : 'true');
@@ -1294,7 +1331,8 @@
 		const actions = [h('a.sst-btn.is-ghost', { href: 'https://www.youtube.com/watch?v=' + vid, target: '_blank', rel: 'noopener', text: 'YouTube ↗' })];
 		if (st.id) actions.push(h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Delete', onclick: () => del() }));
 		headFor(st, 'stage', () => save(), actions);
-		if (!st.id) st.markDirty(); else st.markClean();
+		/* A new stage shows Save lit, but leaving it before any change asks nothing. */
+		if (!st.id) { st.markDirty(); st.untouched = true; } else st.markClean();
 
 		function fillAdd() {
 			addSel.textContent = '';
@@ -1862,7 +1900,7 @@
 				st.markClean();
 				metaCache.delete(vid);
 				toast('Saved “' + r.title + '”' + (r.status === 'publish' ? '. It is live on this video.' : ' as a draft.'));
-				if (fresh) { open('stage', r.id); return; }
+				if (fresh) { open('stage', r.id, null, 'replace'); return; }
 				mount();
 				tl.render();
 				renderInspector();
@@ -1898,7 +1936,7 @@
 		tl.render();
 		return {
 			ref: { kind: 'stage', id: st.id },
-			dirty: () => st.isDirty,
+			dirty: () => st.isDirty && !st.untouched,
 			save, removeSel, toggle,
 			refresh: () => mount(),
 			deselect: () => select(-1),
@@ -1911,6 +1949,5 @@
 	}
 
 	/* ================= start ================= */
-	const m = /^#(pane|stage)(?:=(\d+))?$/.exec(location.hash);
-	if (m && m[2]) open(m[1], +m[2]); else open('home');
+	route('replace');
 })();

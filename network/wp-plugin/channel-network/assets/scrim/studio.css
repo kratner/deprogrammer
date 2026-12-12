@@ -527,3 +527,8 @@ body.sst-pdragging iframe, body.sst-presizing iframe { pointer-events: none; }
 .sst-pmenu-ws:hover .sst-pmenu-del, .sst-pmenu-del:focus-visible { opacity: 1; }
 .sst-pmenu-del:hover { background: rgb(255 255 255 / 8%); color: var(--bad, #ff6b6b); }
 .sst-pmenu-item.is-act { display: block; color: var(--a); }
+
+/* Getting back to Home (1.17.3) */
+.sst-brand { cursor: pointer; }
+.sst-homebtn { flex: none; margin-right: 4px; }
+.sst-homebtn[hidden] { display: none; }
