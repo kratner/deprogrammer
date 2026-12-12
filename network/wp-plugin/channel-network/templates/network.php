@@ -23,6 +23,8 @@ $cn_hl_more  = $cn_hl ? CN_Highlights::archive( $cn_hl ) : []; // "See all highl
 // Scrim hero (#80): the first highlight fills the screen under the top bar; the
 // Highlighted section then starts at the second one (its feature card is skipped).
 $cn_hero     = ( $cn_hl && CN_Settings::get( 'hero' ) ) ? CN_Highlights::card( $cn_hl[0], 0 ) : null;
+// Scrim Studio's canvas (1.16.0): the video being edited takes the hero.
+$cn_hero     = CN_Page::canvas_hero() ?? $cn_hero;
 $cn_hl_shown = $cn_hl && ( ! $cn_hero || count( $cn_hl ) > 1 || $cn_hl_more || CN_Members::enabled() );
 // Sections "Edit this page" can reorder and hide (keys match CN_Members::sanitize_layout()).
 $cn_sections = [

@@ -135,7 +135,7 @@ Keith, 2026-12-11: on phones "Video on top, card below", and panes "Below the vi
   keyframes, enter animations or embeds.
 - **Without JavaScript:** only the server-rendered info pane shows.
 
-## Scrim Studio (#82, plugin 1.12.0; 1.13.0; 1.14.0; 1.15.0)
+## Scrim Studio (#82, plugin 1.12.0; 1.13.0; 1.14.0; 1.15.0; 1.16.0)
 
 wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
 `assets/scrim/studio.js|css`, `canvas.css`).
@@ -145,8 +145,8 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   (layers tree, reorder, drag and resize, "copy it in here" to stop following a saved
   pane); keyframes on the pane's own timeline; a "Used in" list.
 - **Stage:** an iframe renders the host's real page around the hero (the
-  `scrim_studio_canvas` action; for Channel Network, `CN_Page::studio_canvas`) at a chosen
-  screen size, so media queries and the two-column layout match what visitors get. Cues
+  `scrim_studio_canvas` action; for Channel Network, `CN_Page::studio_canvas`, the real
+  page itself since 1.16.0) at a chosen screen size, so media queries and the two-column layout match what visitors get. Cues
   are dragged and resized there, and a timeline has a track per cue (move, trim, seek).
   The caption area is drawn; a cue over it gets a warning with three fixes: move clear,
   keep it here, or turn captions off for this video. "Preview as visitors see it" plays
@@ -189,6 +189,30 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   Widescreen offer Same as desktop / Own position / Hidden. Dragging a cue on a non-desktop
   layout gives it its own position there. The timeline marks cues hidden on that layout.
   The phone band and the band in the video player follow the same rules.
+- **Since 1.16.0: screen views, hover and drag guides.** Keith, 2026-12-11: "page preview
+  should mirror the appearance of the actual page with separate previews for each
+  supported resolution. Maybe we can scroll between extra wide, widescreen, hd/tv, tablet,
+  and mobile views. Hover effect should be more apparent, with a pulsing glow effect on
+  hover. Clicking and dragging should include guides to preview drop zones as objects are
+  dragged to different positions."
+  - The canvas is the real page: `CN_Page::studio_canvas` sends Studio's iframe to the
+    network page with `?scrim_canvas=VIDEO&scrim_cc=…` (admins only, no admin bar, not
+    cached), which renders the page as visitors see it with VIDEO in the hero. The old
+    placeholder page remains for a site with no network page.
+  - A strip of live previews, one per view: Extra wide 2560×1080, Widescreen 1920×1080,
+    HD / TV 1280×720, Tablet 820×1180, Mobile 390×844, Mobile landscape 844×390. Scroll it
+    sideways (it snaps), use the arrows or pick a tab; the view in the middle is the one
+    edited, the others mirror the stage on the same clock. Views load when first scrolled
+    into sight. Extra wide and Widescreen share the Widescreen layout.
+  - Hover: a pulsing green glow and the pane's name on what a click selects (steady glow
+    with reduced motion). Studio's marks are scaled by `--sst-z` (1 / canvas scale) so they
+    stay readable on the scaled-down canvas.
+  - Drag guides: the area (video, or the card's area), its center lines and where the item
+    started; an edge or middle that lines up with the area, another pane or the top of the
+    captions lights a magenta line (amber for captions) and snaps there; Alt skips
+    snapping. The selection tag reads the position while dragging. Dragging a pane in
+    from the list shows where it drops ("Drops here"), or the band it goes to on phones.
+  - In Preview, the page's own controls work but links that leave the page do not.
 - Saves go through the `scrim/save-*` abilities over REST, so Studio, WP-CLI and MCP share
   one validator. Runtime hooks Studio uses: `Scrim.stage(hero, doc, { edit, clock })`,
   `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's

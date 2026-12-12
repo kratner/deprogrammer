@@ -1057,20 +1057,21 @@
 	}
 
 	/* ================= Stage editor ================= */
-	const PRESETS = {
-		'390x844': 'Phone 390 × 844',
-		'844x390': 'Phone landscape 844 × 390',
-		'820x1180': 'Tablet 820 × 1180',
-		'1280x800': 'Laptop 1280 × 800',
-		'1440x900': 'Laptop 1440 × 900',
-		'1920x1080': 'Desktop 1920 × 1080',
-		'2560x1080': 'Ultrawide 2560 × 1080'
-	};
+	/* Screen views (1.16.0, Keith 2026-12-11: "separate previews for each supported
+	   resolution. Maybe we can scroll between extra wide, widescreen, hd/tv, tablet, and
+	   mobile views"), plus the landscape phone (1.15.1). */
+	const VIEWS = [
+		{ key: 'xwide', name: 'Extra wide', size: '2560x1080' },
+		{ key: 'wide', name: 'Widescreen', size: '1920x1080' },
+		{ key: 'hd', name: 'HD / TV', size: '1280x720' },
+		{ key: 'tablet', name: 'Tablet', size: '820x1180' },
+		{ key: 'mobile', name: 'Mobile', size: '390x844' },
+		{ key: 'land', name: 'Mobile landscape', size: '844x390' }
+	];
 	/* Screen layouts (1.15.0): each screen size falls into one of four layouts, the same
 	   test the page uses (Scrim.layoutOf). Desktop is a cue's own position; the others can
 	   have their own, or hide it. */
 	const LAYOUT_NAMES = { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop', wide: 'Widescreen' };
-	const LAYOUT_SIZE = { phone: '390x844', tablet: '820x1180', desktop: '1280x800', wide: '1920x1080' };
 	const layoutOfSize = (p) => { const [w, hh] = p.split('x').map(Number); return Scrim.layoutOf({ innerWidth: w, innerHeight: hh }); };
 	const STACKED = '(max-width: 759px), (max-width: 1279px) and (max-aspect-ratio: 1 / 1), (orientation: landscape) and (max-height: 520px) and (max-width: 1279px)';
 	function StageEditor(id, seed) {
@@ -1087,33 +1088,65 @@
 		const effCaptions = () => (st.doc.captions && st.doc.captions !== 'inherit' ? st.doc.captions : B.site.captions || 'on');
 		const effGuard = (c) => (c.ccGuard && c.ccGuard !== 'inherit' ? c.ccGuard : B.site.ccGuard || 'move');
 
-		const iframe = h('iframe.sst-canvas', { title: 'Stage canvas: the page as visitors see it', src: 'about:blank' });
-		const scaler = h('div.sst-scaler', {}, iframe);
-		const catcher = h('div.sst-catch', { 'aria-hidden': 'true' });
-		const stagebox = h('div.sst-stagebox', {}, scaler, catcher);
-		if (!PRESETS[st.preset]) st.preset = '1440x900';
+		/* One live preview of the real page per screen view, side by side in a strip you
+		   scroll (or pick from the tabs). The view in the middle is the one you edit; the
+		   others mirror it. */
+		const stagebox = h('div.sst-stagebox', { role: 'group', 'aria-label': 'Screen previews' });
+		const views = VIEWS.map((d) => {
+			const v = Object.assign({}, d, { W: null, D: null, hero: null, heroApi: null, entry: null, selBox: null, zoneEl: null, hoverEl: null, guideEl: null, hover: null, k: 1, started: false });
+			v.iframe = h('iframe.sst-canvas', { title: 'Stage canvas, ' + d.name + ': the page as visitors see it', src: 'about:blank' });
+			v.scaler = h('div.sst-scaler', {}, v.iframe);
+			v.catcher = h('div.sst-catch', { 'aria-hidden': 'true' });
+			v.shield = h('button.sst-view-shield', { type: 'button', 'aria-label': 'Edit the ' + d.name + ' view', onclick: () => go(v) });
+			v.box = h('div.sst-view-box', {}, v.scaler, v.catcher, v.shield);
+			v.el = h('div.sst-view', { 'data-view': d.key },
+				h('div.sst-view-head', {}, h('b', { text: d.name }), h('span', { text: d.size.replace('x', ' × ') }), h('span.sst-view-lay', { text: LAYOUT_NAMES[layoutOfSize(d.size)] + ' layout' })),
+				v.box);
+			v.iframe.addEventListener('load', () => onLoad(v));
+			stagebox.append(v.el);
+			return v;
+		});
+		let act = views.find((v) => v.key === localStorage.getItem('sst-view')) || views[1];
+		st.preset = act.size;
 		const lay = () => layoutOfSize(st.preset);
-		function setPreset(p) {
-			st.preset = p;
-			localStorage.setItem('sst-preset', p);
-			presetSel.value = p;
+		const vlay = (v) => layoutOfSize(v.size);
+		/* Edit view v (and scroll it to the middle unless the strip was scrolled there). */
+		function go(v, scroll = true) {
+			if (scroll) v.el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+			if (v === act) return;
+			const old = act, t = now();
+			[old.selBox, old.zoneEl, old.hoverEl].forEach((x) => { if (x) x.hidden = true; });
+			if (old.guideEl) old.guideEl.textContent = '';
+			old.hover = null;
+			if (old.heroApi) old.heroApi.setPaused(true);
+			act = v;
+			st.preset = v.size;
+			localStorage.setItem('sst-view', v.key);
+			views.forEach((x) => x.el.classList.toggle('is-active', x === v));
+			alias(v);
+			if (!v.started) start(v);
+			if (heroApi) { heroApi.ensure(); heroApi.setPaused(st.paused); }
+			seek(t);
+			drag = null;
 			renderLayoutBar();
-			fitFrame();
-			loadCanvas();
+			mount();
 			renderInspector();
 			tl.render();
 		}
-		const presetSel = h('select', { 'aria-label': 'Screen size', onchange: (e) => setPreset(e.target.value) },
-			Object.entries(PRESETS).map(([k, v]) => h('option', { value: k, selected: k === st.preset ? true : null, text: v + ' · ' + LAYOUT_NAMES[layoutOfSize(k)] })));
-		const layoutBar = h('div.sst-layouts', { role: 'group', 'aria-label': 'Layout' });
+		function showLayout(L) { const v = views.find((x) => vlay(x) === L); if (v) go(v); }
+		function step(d) { const v = views[views.indexOf(act) + d]; if (v) go(v); }
+		const prevBtn = h('button.sst-view-arrow.is-prev', { type: 'button', 'aria-label': 'Previous screen size', text: '‹', onclick: () => step(-1) });
+		const nextBtn = h('button.sst-view-arrow.is-next', { type: 'button', 'aria-label': 'Next screen size', text: '›', onclick: () => step(1) });
+		const layoutBar = h('div.sst-layouts', { role: 'tablist', 'aria-label': 'Screen size' });
 		function renderLayoutBar() {
 			layoutBar.textContent = '';
-			const cur = lay();
-			Object.keys(LAYOUT_NAMES).forEach((L) => {
-				const own = st.doc.cues.filter((c) => c.layouts && c.layouts[L]).length;
-				layoutBar.append(h('button.sst-layout' + (cur === L ? '.is-on' : ''), { type: 'button', 'aria-pressed': cur === L ? 'true' : 'false', title: LAYOUT_NAMES[L] + ' layout' + (own ? ' · ' + own + ' cue' + (own > 1 ? 's' : '') + ' placed for it' : ''), onclick: () => { if (cur !== L) setPreset(LAYOUT_SIZE[L]); } },
-					LAYOUT_NAMES[L], own ? h('span.sst-layout-n', { text: own }) : null));
+			views.forEach((v) => {
+				const L = vlay(v), own = st.doc.cues.filter((c) => c.layouts && c.layouts[L]).length;
+				layoutBar.append(h('button.sst-layout' + (v === act ? '.is-on' : ''), { type: 'button', role: 'tab', 'aria-selected': v === act ? 'true' : 'false', title: v.name + ' ' + v.size.replace('x', ' × ') + ' · ' + LAYOUT_NAMES[L] + ' layout' + (own ? ' · ' + own + ' cue' + (own > 1 ? 's' : '') + ' placed for it' : ''), onclick: () => go(v) },
+					v.name, own ? h('span.sst-layout-n', { text: own }) : null));
 			});
+			prevBtn.disabled = act === views[0];
+			nextBtn.disabled = act === views[views.length - 1];
 		}
 		const zoneBtn = h('button.sst-btn.is-ghost.sst-toggle', { type: 'button', 'aria-pressed': st.zone ? 'true' : 'false', text: 'Caption area', onclick: () => { st.zone = !st.zone; zoneBtn.setAttribute('aria-pressed', st.zone ? 'true' : 'false'); localStorage.setItem('sst-zone', st.zone ? '1' : '0'); } });
 		/* Tool bar: Select (edit) or Preview, add a pane, the info card. */
@@ -1162,9 +1195,9 @@
 			onSeek: (t, scrubbing, done) => { if (t != null) seek(t, scrubbing); }
 		});
 		const body = h('div.sst-se', {},
-			h('div.sst-se-tools', {}, layoutBar, presetSel, zoneBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Click anything on the video to select it · drag to move · drag the edge knob to resize' })),
+			h('div.sst-se-tools', {}, layoutBar, zoneBtn, h('span.sst-spacer'), h('span.sst-hint', { text: 'Scroll between screens · click a pane to select it · drag to move (hold Alt to skip snapping) · drag the edge knob to resize' })),
 			toolbar,
-			h('div.sst-se-stage', {}, stagebox),
+			h('div.sst-se-stage', {}, stagebox, prevBtn, nextBtn),
 			h('div.sst-col.sst-col-insp', {}, inspector),
 			h('div.sst-se-tl', {}, tl.el));
 		main.append(body);
@@ -1185,54 +1218,85 @@
 		const cueLabel = (c) => (typeof c.pane === 'number' ? paneTitle(c.pane) : (c.pane && (c.pane.name || typeLabel(c.pane.type))) || 'Inline pane');
 		const isDraft = (c) => typeof c.pane === 'number' && store.panes.get(c.pane) && store.panes.get(c.pane).status === 'draft';
 
-		/* ---- canvas (iframe) ---- */
+		/* ---- canvases: one iframe per view, each the real page in canvas mode ---- */
 		let W = null, D = null, hero = null, heroApi = null, entry = null, selBox = null, zoneEl = null, warnings = [];
+		/* The editing code works on the view being edited through these names. */
+		function alias(v) { W = v.W; D = v.D; hero = v.hero; heroApi = v.heroApi; entry = v.entry; selBox = v.selBox; zoneEl = v.zoneEl; }
 		function fitFrame() {
-			const [pw, ph] = st.preset.split('x').map(Number);
-			const r = stagebox.getBoundingClientRect();
-			const k = Math.min((r.width - 24) / pw, (r.height - 24) / ph, 1);
-			Object.assign(iframe.style, { width: pw + 'px', height: ph + 'px', transform: 'scale(' + k + ')' });
-			Object.assign(scaler.style, { width: pw * k + 'px', height: ph * k + 'px' });
-			st.k = k;
+			views.forEach((v) => {
+				const [pw, ph] = v.size.split('x').map(Number);
+				const r = v.box.getBoundingClientRect();
+				if (!r.width || !r.height) return;
+				const k = Math.min((r.width - 8) / pw, (r.height - 8) / ph, 1);
+				Object.assign(v.iframe.style, { width: pw + 'px', height: ph + 'px', transform: 'scale(' + k + ')' });
+				Object.assign(v.scaler.style, { width: pw * k + 'px', height: ph * k + 'px' });
+				v.k = k;
+				zoom(v);
+			});
 		}
+		/* The canvas is drawn scaled down; --sst-z (1/scale, at most 3) keeps Studio's own
+		   marks (glow, labels, guide lines) a readable size on screen. */
+		function zoom(v) { if (v.D && v.D.documentElement) v.D.documentElement.style.setProperty('--sst-z', String(Math.min(3, 1 / (v.k || 1)).toFixed(3))); }
 		const ro = new ResizeObserver(fitFrame);
 		ro.observe(stagebox);
-		function loadCanvas() {
-			entry = null; W = D = hero = heroApi = null;
-			iframe.src = B.canvas + '&video=' + encodeURIComponent(vid) + '&captions=' + encodeURIComponent(effCaptions());
+		const canvasUrl = () => B.canvas + '&video=' + encodeURIComponent(vid) + '&captions=' + encodeURIComponent(effCaptions());
+		function start(v) {
+			if (v.entry) v.entry.destroy();
+			Object.assign(v, { started: true, W: null, D: null, hero: null, heroApi: null, entry: null, selBox: null, zoneEl: null, hoverEl: null, guideEl: null, hover: null });
+			if (v === act) alias(v);
+			v.iframe.src = canvasUrl();
 		}
-		iframe.addEventListener('load', () => {
-			try { W = iframe.contentWindow; D = iframe.contentDocument; } catch (e) { return; }
-			hero = D && D.querySelector('[data-scrim-hero]');
-			if (!hero || !W.Scrim) return;
+		/* Captions changed: reload every view that has loaded. */
+		function loadCanvas() { views.forEach((v) => { if (v.started) start(v); }); }
+		/* A view loads when it first comes into sight in the strip. */
+		const io = new IntersectionObserver((es) => es.forEach((e) => { const v = views.find((x) => x.el === e.target); if (e.isIntersecting && v && !v.started) start(v); }), { root: stagebox, threshold: 0.02 });
+		function onLoad(v) {
+			try { v.W = v.iframe.contentWindow; v.D = v.iframe.contentDocument; } catch (e) { return; }
+			const Dv = v.D;
+			v.hero = Dv && Dv.querySelector('[data-scrim-hero]');
+			if (!v.hero || !v.W.Scrim) return;
 			const wait = () => {
-				heroApi = (W.Scrim.heroes || []).find((x) => x.el === hero);
-				if (!heroApi) { setTimeout(wait, 50); return; }
-				heroApi.ensure();
-				heroApi.setPaused(st.paused);
-				selBox = D.body.appendChild(Object.assign(D.createElement('div'), { className: 'sst-sel', hidden: true }));
-				selBox.innerHTML = '<span class="sst-sel-tag"></span><span class="sst-knob sst-knob--r"></span>';
-				zoneEl = D.body.appendChild(Object.assign(D.createElement('div'), { className: 'sst-cc-zone', hidden: true }));
-				zoneEl.innerHTML = '<span>Captions</span>';
-				D.addEventListener('pointerdown', onCanvasDown);
-				D.addEventListener('click', (ev) => { if (!st.preview && ev.target.closest && ev.target.closest('a, button')) { ev.preventDefault(); ev.stopPropagation(); } }, true);
-				D.addEventListener('keydown', onKey);
-				mount();
+				if (!v.W || v.D !== Dv) return;
+				v.heroApi = (v.W.Scrim.heroes || []).find((x) => x.el === v.hero);
+				if (!v.heroApi) { setTimeout(wait, 50); return; }
+				if (v === act) { v.heroApi.ensure(); v.heroApi.setPaused(st.paused); }
+				const add = (cls, html) => { const el = Dv.body.appendChild(Object.assign(Dv.createElement('div'), { className: cls, hidden: true })); el.innerHTML = html; return el; };
+				v.selBox = add('sst-sel', '<span class="sst-sel-tag"></span><span class="sst-knob sst-knob--r"></span>');
+				v.zoneEl = add('sst-cc-zone', '<span>Captions</span>');
+				v.hoverEl = add('sst-hover', '<span class="sst-hover-tag"></span>');
+				zoom(v);
+				v.guideEl = Dv.body.appendChild(Object.assign(Dv.createElement('div'), { className: 'sst-guides' }));
+				Dv.addEventListener('pointerdown', (e) => { if (v === act) onCanvasDown(e); });
+				Dv.addEventListener('pointerover', (e) => { v.hover = e.target.closest ? e.target.closest('.scrim-cue, .scrim-pane--info') : null; });
+				Dv.addEventListener('pointerout', (e) => { if (!e.relatedTarget) v.hover = null; });
+				/* Editing: nothing on the page acts as a link. Previewing: the page's own
+				   controls work (CC, mute, the player), but nothing leaves the page. */
+				Dv.addEventListener('click', (ev) => {
+					const a = ev.target.closest && ev.target.closest('a, button');
+					if (!a) return;
+					if (!st.preview || v !== act) { ev.preventDefault(); ev.stopPropagation(); return; }
+					if (a.tagName === 'A' && !a.hasAttribute('data-video') && !/^#/.test(a.getAttribute('href') || '#')) { ev.preventDefault(); ev.stopPropagation(); toast('Links open on the live page, not in the preview.'); }
+				}, true);
+				Dv.addEventListener('keydown', onKey);
+				if (v === act) alias(v);
+				mountView(v);
+				if (v === act) alias(v);
 			};
 			wait();
-		});
-		function mount() {
-			if (!W || !hero) return;
-			if (entry) entry.destroy();
-			hero.classList.toggle('is-studio-edit', !st.preview);
-			entry = W.Scrim.stage(hero, prepareStage(st.doc), { edit: !st.preview, clock: now });
-			applyInfo();
 		}
+		function mountView(v) {
+			if (!v.W || !v.hero || !v.heroApi) return;
+			if (v.entry) v.entry.destroy();
+			const edit = v === act && !st.preview;
+			v.hero.classList.toggle('is-studio-edit', edit);
+			v.entry = v.W.Scrim.stage(v.hero, prepareStage(st.doc), { edit, clock: now });
+			applyInfoTo(v);
+		}
+		function mount() { views.forEach(mountView); alias(act); }
 
 		/* ---- the info card (the hero's built-in pane), driven by st.doc.info ---- */
-		function infoEl() { return hero && hero.querySelector('.scrim-pane--info'); }
-		function infoDefaults() {
-			const a = infoEl();
+		function infoEl(v) { const hh = v ? v.hero : hero; return hh && hh.querySelector('.scrim-pane--info'); }
+		function infoDefaults(a = infoEl()) {
 			if (!a) return {};
 			if (!a._sstDef) {
 				const q = (sel) => a.querySelector(sel);
@@ -1240,10 +1304,11 @@
 			}
 			return a._sstDef;
 		}
-		function applyInfo() {
-			const a = infoEl();
+		function applyInfo() { views.forEach(applyInfoTo); }
+		function applyInfoTo(v) {
+			const a = infoEl(v);
 			if (!a) return;
-			const inf = st.doc.info, def = infoDefaults();
+			const inf = st.doc.info, def = infoDefaults(a), pv = st.preview || v !== act;
 			const txt = (k) => (inf[k] != null && String(inf[k]) !== '' ? String(inf[k]) : def[k]);
 			const q = (sel) => a.querySelector(sel);
 			if (q('.scrim-pane-kicker')) q('.scrim-pane-kicker').textContent = txt('kicker');
@@ -1254,9 +1319,9 @@
 			a.classList.toggle('is-placed', placed);
 			['x', 'y', 'w'].forEach((k) => { if (placed) a.style.setProperty('--' + k, inf[k] != null ? inf[k] : T.info[k].default); else a.style.removeProperty('--' + k); });
 			const off = inf.show === false;
-			a.hidden = off && st.preview;
-			a.classList.toggle('is-studio-hidden', off && !st.preview);
-			if (W.Scrim.guard) W.Scrim.guard(hero);
+			a.hidden = off && pv;
+			a.classList.toggle('is-studio-hidden', off && !pv);
+			if (v.W.Scrim.guard) v.W.Scrim.guard(v.hero);
 		}
 		function setInfo(k, v) {
 			const inf = st.doc.info;
@@ -1318,7 +1383,7 @@
 				if (st.sel !== 'info') select('info');
 				if (phoneCanvas()) return; /* phones: the card always spans the bottom */
 				const lift = parseFloat(infoEl().getAttribute('data-lift') || 0);
-				drag = { info: true, knob: !!knob, x: e.clientX, y: e.clientY, lr: safeBox(), moved: false, lift };
+				drag = { info: true, knob: !!knob, x: e.clientX, y: e.clientY, lr: safeBox(), moved: false, lift, org: rectOf(infoEl()) };
 				D.addEventListener('pointermove', onCanvasMove);
 				D.addEventListener('pointerup', onCanvasUp, { once: true });
 				return;
@@ -1332,7 +1397,7 @@
 			const pl = Scrim.placement(c, lay());
 			if (pl.flow || pl.hide) return; /* phone band: placed automatically (inspector: "Over the video") */
 			const lr = entry.layer.getBoundingClientRect();
-			drag = { i, c, wrap, knob: !!knob, x: e.clientX, y: e.clientY, cx: pl.x, cy: pl.y, cw: pl.w, lr, moved: false, tgt: null };
+			drag = { i, c, wrap, knob: !!knob, x: e.clientX, y: e.clientY, cx: pl.x, cy: pl.y, cw: pl.w, lr, moved: false, tgt: null, org: rectOf(wrap) };
 			D.addEventListener('pointermove', onCanvasMove);
 			D.addEventListener('pointerup', onCanvasUp, { once: true });
 		}
@@ -1347,6 +1412,7 @@
 				if (drag.knob) inf.w = r1(clamp(drag.cw + dx, T.info.w.min, 100));
 				else { inf.x = r1(clamp(drag.cx + dx, 0, 100)); inf.y = r1(clamp(drag.cy + dy, 0, 100)); }
 				applyInfo();
+				snap(e, infoEl(), inf, 'tl', T.info.w.min, applyInfo);
 				return;
 			}
 			const c = drag.c;
@@ -1362,31 +1428,114 @@
 				drag.wrap.style.left = t.x + '%';
 				drag.wrap.style.top = t.y + '%';
 			}
+			snap(e, drag.wrap, t, c.anchor || 'tl', 1, () => { drag.wrap.style.left = t.x + '%'; drag.wrap.style.top = t.y + '%'; drag.wrap.style.width = t.w + '%'; });
+		}
+		const rectOf = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+		/* Drag guides (1.16.0, Keith: "Clicking and dragging should include guides to preview
+		   drop zones as objects are dragged to different positions"): the area a pane can sit
+		   in, its center lines and where the pane started; a line lights up when an edge or the
+		   middle of the pane lines up with the area, another pane or the top of the captions,
+		   and the pane snaps to it. Hold Alt to place it freely. */
+		function guideLines() {
+			const lr = drag.lr, xs = [], ys = [];
+			const add = (r, kind) => { xs.push([r.left, kind], [r.left + r.width / 2, kind], [r.right, kind]); ys.push([r.top, kind], [r.top + r.height / 2, kind], [r.bottom, kind]); };
+			add(lr, 'area');
+			entry.cues.forEach((q) => { if (q.wrap === drag.wrap || q.wrap.hidden) return; const r = q.wrap.getBoundingClientRect(); if (r.width && r.height) add(r, 'pane'); });
+			const ia = infoEl();
+			if (ia && !drag.info && !ia.hidden) add(ia.getBoundingClientRect(), 'pane');
+			const z = effCaptions() !== 'off' ? W.Scrim.captions.zone(hero, true) : null;
+			if (z) ys.push([z.top, 'captions']);
+			return { xs, ys };
+		}
+		function nearest(edges, lines, th) {
+			let best = null;
+			edges.forEach((e) => lines.forEach(([g, kind]) => { const d = g - e; if (Math.abs(d) <= th && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, g, kind }; }));
+			return best;
+		}
+		/* el: the element being dragged; t: its x/y/w (% of drag.lr); redraw: applies t. */
+		function snap(e, el, t, anchor, minW, redraw) {
+			const G = guideLines(), lr = drag.lr, th = 7 / (act.k || 1);
+			let r = el.getBoundingClientRect(), sx = null, sy = null;
+			if (!e.altKey) {
+				if (drag.knob) {
+					if (anchor !== 'c') {
+						const right = !['tr', 'br'].includes(anchor);
+						sx = nearest([right ? r.right : r.left], G.xs, th);
+						if (sx) t.w = r1(clamp(t.w + (right ? sx.d : -sx.d) / lr.width * 100, minW, 100));
+					}
+				} else {
+					sx = nearest([r.left, r.left + r.width / 2, r.right], G.xs, th);
+					sy = nearest([r.top, r.top + r.height / 2, r.bottom], G.ys, th);
+					if (sx) t.x = r1(clamp(t.x + sx.d / lr.width * 100, 0, 100));
+					if (sy) t.y = r1(clamp(t.y + sy.d / lr.height * 100, 0, 100));
+				}
+				if (sx || sy) { redraw(); r = el.getBoundingClientRect(); }
+			}
+			drag.read = drag.knob ? 'width ' + t.w + '%' : 'x ' + t.x + '% · y ' + t.y + '%';
+			const g = act.guideEl;
+			if (!g) return;
+			g.textContent = '';
+			guideBox(g, 'sst-g-area', lr, drag.info ? 'Card area' : 'Video area');
+			guideBox(g, 'sst-g-mid is-v', { left: lr.left + lr.width / 2, right: lr.left + lr.width / 2, top: lr.top, bottom: lr.bottom });
+			guideBox(g, 'sst-g-mid is-h', { left: lr.left, right: lr.right, top: lr.top + lr.height / 2, bottom: lr.top + lr.height / 2 });
+			if (drag.org) guideBox(g, 'sst-g-ghost', drag.org, 'Start');
+			if (sx) guideBox(g, 'sst-g-snap is-v', { left: sx.g, right: sx.g, top: Math.min(lr.top, r.top), bottom: Math.max(lr.bottom, r.bottom) });
+			if (sy) guideBox(g, 'sst-g-snap is-h' + (sy.kind === 'captions' ? ' is-cc' : ''), { left: Math.min(lr.left, r.left), right: Math.max(lr.right, r.right), top: sy.g, bottom: sy.g }, sy.kind === 'captions' ? 'Top of the captions' : null);
+		}
+		function guideBox(g, cls, r, label) {
+			const d = g.ownerDocument.createElement('div');
+			d.className = cls;
+			Object.assign(d.style, { left: r.left + 'px', top: r.top + 'px', width: Math.max(0, r.right - r.left) + 'px', height: Math.max(0, r.bottom - r.top) + 'px' });
+			if (label) d.setAttribute('data-label', label);
+			g.append(d);
+		}
+		function clearGuides() { views.forEach((v) => { if (v.guideEl) v.guideEl.textContent = ''; }); }
+		/* Dragging a pane in from the Panes list: show where it will land. */
+		function dropPreview(p) {
+			const g = act.guideEl;
+			if (!entry || !g) return;
+			const lr = entry.layer.getBoundingClientRect(), L = lay();
+			const over = p.px >= lr.left && p.px <= lr.right && p.py >= lr.top && p.py <= lr.bottom;
+			g.textContent = '';
+			guideBox(g, 'sst-g-area' + (over ? ' is-on' : ''), lr, 'Over the video');
+			if (L === 'phone' && !over) {
+				const sr = hero.querySelector('[data-scrim-stage]').getBoundingClientRect();
+				guideBox(g, 'sst-g-band', sr, W.innerWidth > W.innerHeight ? 'Beside the video' : 'Below the video');
+				return;
+			}
+			const x = clamp((p.px - lr.left) / lr.width * 100, 0, 95), y = clamp((p.py - lr.top) / lr.height * 100, 0, 95), w = L === 'phone' ? 60 : 32;
+			const left = lr.left + x / 100 * lr.width, top = lr.top + y / 100 * lr.height, wid = Math.min(w / 100 * lr.width, lr.right - left);
+			guideBox(g, 'sst-g-drop', { left, top, right: left + wid, bottom: top + Math.max(48, wid * 0.42) }, 'Drops here');
 		}
 		function onCanvasUp() {
 			D.removeEventListener('pointermove', onCanvasMove);
+			clearGuides();
 			if (drag && drag.moved) { st.markDirty(); if (!drag.info) mount(); renderInspector(); renderLayoutBar(); }
 			drag = null;
 		}
 
 		/* Drop a pane from the library onto the video. */
-		catcher.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('text/scrim-pane')) { e.preventDefault(); catcher.classList.add('is-over'); } });
-		catcher.addEventListener('dragleave', () => catcher.classList.remove('is-over'));
-		catcher.addEventListener('drop', (e) => {
-			e.preventDefault();
-			catcher.classList.remove('is-over');
-			document.body.classList.remove('sst-dragging-pane');
-			const pid = +e.dataTransfer.getData('text/scrim-pane');
-			if (!pid || !entry) return;
-			const fr = iframe.getBoundingClientRect(), k = st.k || 1;
-			const px = (e.clientX - fr.left) / k, py = (e.clientY - fr.top) / k;
-			const lr = entry.layer.getBoundingClientRect();
-			const pos = { x: r1(clamp((px - lr.left) / lr.width * 100, 0, 95)), y: r1(clamp((py - lr.top) / lr.height * 100, 0, 95)) };
-			const L = lay(), over = px >= lr.left && px <= lr.right && py >= lr.top && py <= lr.bottom;
-			/* Desktop takes the drop point; another layout gets it as its own position too
-			   (on a phone only when dropped over the video; elsewhere it goes below it). */
-			if (L !== 'desktop' && (L !== 'phone' || over)) pos.layouts = { [L]: { x: pos.x, y: pos.y, w: L === 'phone' ? 60 : 32 } };
-			addCue(pid, pos);
+		views.forEach((v) => {
+			const cat = v.catcher;
+			const point = (e) => { const fr = v.iframe.getBoundingClientRect(), k = v.k || 1; return { px: (e.clientX - fr.left) / k, py: (e.clientY - fr.top) / k }; };
+			cat.addEventListener('dragover', (e) => { if (v !== act || ![...e.dataTransfer.types].includes('text/scrim-pane')) return; e.preventDefault(); cat.classList.add('is-over'); dropPreview(point(e)); });
+			cat.addEventListener('dragleave', () => { cat.classList.remove('is-over'); clearGuides(); });
+			cat.addEventListener('drop', (e) => {
+				e.preventDefault();
+				cat.classList.remove('is-over');
+				clearGuides();
+				document.body.classList.remove('sst-dragging-pane');
+				const pid = +e.dataTransfer.getData('text/scrim-pane');
+				if (!pid || !entry || v !== act) return;
+				const { px, py } = point(e);
+				const lr = entry.layer.getBoundingClientRect();
+				const pos = { x: r1(clamp((px - lr.left) / lr.width * 100, 0, 95)), y: r1(clamp((py - lr.top) / lr.height * 100, 0, 95)) };
+				const L = lay(), over = px >= lr.left && px <= lr.right && py >= lr.top && py <= lr.bottom;
+				/* Desktop takes the drop point; another layout gets it as its own position too
+				   (on a phone only when dropped over the video; elsewhere it goes below it). */
+				if (L !== 'desktop' && (L !== 'phone' || over)) pos.layouts = { [L]: { x: pos.x, y: pos.y, w: L === 'phone' ? 60 : 32 } };
+				addCue(pid, pos);
+			});
 		});
 
 		/* The x/y/w a drag writes to: the cue itself on desktop, else that layout's own
@@ -1460,6 +1609,22 @@
 			timeOut.textContent = fmt(t) + (st.dur ? ' / ' + fmt(st.dur) : '');
 			tl.tick();
 			if (!entry || !hero || !selBox) return;
+			/* Hover (1.16.0, Keith: "Hover effect should be more apparent, with a pulsing glow
+			   effect on hover"): a glowing frame and the pane's name on what a click selects. */
+			const hv = act.hoverEl;
+			if (hv) {
+				let tg = !st.preview && !drag && act.hover && act.hover.isConnected ? act.hover : null;
+				const isInfo = tg && tg.classList.contains('scrim-pane--info');
+				if (tg && (isInfo ? st.sel === 'info' : +tg.getAttribute('data-cue') === st.sel)) tg = null;
+				hv.hidden = !tg;
+				if (tg) {
+					const r = tg.getBoundingClientRect();
+					Object.assign(hv.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+					const c = !isInfo && st.doc.cues[+tg.getAttribute('data-cue')];
+					hv.firstChild.textContent = (isInfo ? 'Info card' : c ? cueLabel(c) : 'Pane') + ' · click to select';
+				}
+			}
+			const reading = drag && drag.moved && drag.read ? ' · ' + drag.read : '';
 			const ccOn = effCaptions() !== 'off';
 			const z = ccOn ? W.Scrim.captions.zone(hero, true) : null;
 			warnings = entry.cues.map((q) => !q.wrap.hidden && clip(z, q.wrap.getBoundingClientRect()));
@@ -1471,7 +1636,7 @@
 				Object.assign(selBox.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
 				selBox.hidden = false;
 				selBox.classList.remove('is-warn');
-				selBox.firstChild.textContent = 'Info card' + (st.doc.info.show === false ? ' · hidden' : '') + (phoneCanvas() ? ' · placed automatically on this screen' : '');
+				selBox.firstChild.textContent = 'Info card' + (st.doc.info.show === false ? ' · hidden' : '') + (phoneCanvas() ? ' · placed automatically on this screen' : '') + reading;
 				selBox.lastChild.className = 'sst-knob sst-knob--r';
 				selBox.lastChild.hidden = phoneCanvas();
 			}
@@ -1483,7 +1648,7 @@
 				selBox.hidden = false;
 				selBox.classList.toggle('is-warn', !!hit);
 				const L = lay(), pl = Scrim.placement(st.doc.cues[st.sel], L);
-				selBox.firstChild.textContent = cueLabel(st.doc.cues[st.sel]) + (pl.flow ? ' · below the video (phones)' : L !== 'desktop' ? (pl.own ? ' · ' + LAYOUT_NAMES[L].toLowerCase() + ' position' : ' · desktop position') : '') + (hit ? ' · over captions' : '');
+				selBox.firstChild.textContent = cueLabel(st.doc.cues[st.sel]) + (pl.flow ? ' · below the video (phones)' : L !== 'desktop' ? (pl.own ? ' · ' + LAYOUT_NAMES[L].toLowerCase() + ' position' : ' · desktop position') : '') + (hit ? ' · over captions' : '') + reading;
 				const kn = selBox.lastChild, right = !['tr', 'br'].includes(st.doc.cues[st.sel].anchor);
 				kn.className = 'sst-knob ' + (right ? 'sst-knob--r' : 'sst-knob--l');
 				kn.hidden = !!pl.flow;
@@ -1567,7 +1732,7 @@
 			}
 			const others = Object.keys(LAYOUT_NAMES).filter((k) => k !== L).map((k) => {
 				const q = Scrim.placement(c, k);
-				return h('button.sst-lchip', { type: 'button', title: 'Show the ' + LAYOUT_NAMES[k] + ' layout', onclick: () => setPreset(LAYOUT_SIZE[k]) }, LAYOUT_NAMES[k] + ': ', h('b', { text: q.hide ? 'hidden' : k === 'desktop' ? 'base' : q.flow ? 'below video' : q.own ? 'own' : 'as desktop' }));
+				return h('button.sst-lchip', { type: 'button', title: 'Show the ' + LAYOUT_NAMES[k] + ' layout', onclick: () => showLayout(k) }, LAYOUT_NAMES[k] + ': ', h('b', { text: q.hide ? 'hidden' : k === 'desktop' ? 'base' : q.flow ? 'below video' : q.own ? 'own' : 'as desktop' }));
 			});
 			return section('Position · ' + name + ' layout', body, h('div.sst-lchips', {}, others));
 		}
@@ -1627,8 +1792,20 @@
 			} catch (e) { toast('Not deleted: ' + e.message, 'err'); }
 		}
 
-		fitFrame();
-		loadCanvas();
+		views.forEach((x) => { x.el.classList.toggle('is-active', x === act); io.observe(x.el); });
+		renderLayoutBar();
+		requestAnimationFrame(() => { fitFrame(); stagebox.scrollLeft = act.el.offsetLeft - (stagebox.clientWidth - act.el.offsetWidth) / 2; if (!act.started) start(act); });
+		/* Scrolled the strip by hand: edit the view that settled in the middle. */
+		let scrollT = 0;
+		stagebox.addEventListener('scroll', () => {
+			clearTimeout(scrollT);
+			scrollT = setTimeout(() => {
+				const mid = stagebox.scrollLeft + stagebox.clientWidth / 2;
+				let best = act, bd = Infinity;
+				views.forEach((v) => { const d = Math.abs(v.el.offsetLeft + v.el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = v; } });
+				if (best !== act) go(best, false);
+			}, 140);
+		}, { passive: true });
 		renderInspector();
 		tl.render();
 		return {
@@ -1641,7 +1818,7 @@
 			nudge: (dx, dy) => {
 				if (st.sel === 'info') { if (phoneCanvas()) return; pinInfo(); const inf = st.doc.info; inf.x = r1(clamp(inf.x + dx, 0, 100)); inf.y = r1(clamp(inf.y + dy, 0, 100)); st.markDirty(); applyInfo(); renderInspector(); return; }
 				const c = st.doc.cues[st.sel]; if (!c) return; c.x = r1(clamp(c.x + dx, 0, 100)); c.y = r1(clamp(c.y + dy, 0, 100)); st.markDirty(); mount(); renderInspector(); },
-			destroy() { cancelAnimationFrame(raf); ro.disconnect(); if (entry) entry.destroy(); iframe.src = 'about:blank'; }
+			destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); views.forEach((v) => { if (v.entry) v.entry.destroy(); v.iframe.src = 'about:blank'; }); }
 		};
 	}
 
