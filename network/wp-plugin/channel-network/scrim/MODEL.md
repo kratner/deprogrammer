@@ -216,7 +216,22 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
 - **Since 1.16.1: Home has no library column** (Keith, 2026-12-11, marked up in
   `docs/drawings/scrim-studio.tldraw`; he chose "Home only"). The wall runs full width and
   ends with a Panes section (live previews; open one, New pane, Restore starter panes).
-  The Stage Editor and Pane Designer keep the column, where panes are dragged in from.
+  The Pane Designer keeps the column.
+- **Since 1.17.0: the Stage Editor works in panels** (Keith, 2026-12-11: "remove the left
+  column, make it a draggable resizable panel. Do the same for the right column items").
+  Library, Selected pane, Video, Captions, Info card and Cues are panels
+  (`assets/scrim/studio-panels.js`). Each sits in the left or right dock or floats over the
+  stage. Drag a panel by its title: over a dock a line shows where it goes; elsewhere it
+  floats and snaps to the stage's and other panels' edges. Double-click a title to float or
+  dock it, drag the corner to resize, and use the fold and close buttons. "Panels ▾" lists
+  every panel and resets the layout. Drag the line beside a dock to resize it; double-click
+  it to reset. The layout is kept per browser (localStorage `sst-ws-stage`). At 900px and
+  under nothing floats. Selecting a pane opens Selected pane; selecting the info card opens
+  Info card. This follows the behavior of Team Hub's Preflight panels, rewritten for Scrim
+  (no code shared).
+- **Since 1.17.0: no "Scrim panes" / "Scrim stages" admin menu items** (Keith, 2026-12-11:
+  "may be unnecessary as we're building it all into scrim studio"). The post types stay
+  (data, revisions, MCP); their list and Add screens redirect to Scrim Studio.
 - Saves go through the `scrim/save-*` abilities over REST, so Studio, WP-CLI and MCP share
   one validator. Runtime hooks Studio uses: `Scrim.stage(hero, doc, { edit, clock })`,
   `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's

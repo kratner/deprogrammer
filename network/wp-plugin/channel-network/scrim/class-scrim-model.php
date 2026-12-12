@@ -72,11 +72,10 @@ class Scrim_Model {
 	}
 
 	public static function register() {
-		$parent = apply_filters( 'scrim_admin_parent', true );
 		$common = [
 			'public'       => false,
 			'show_ui'      => true,
-			'show_in_menu' => $parent,
+			'show_in_menu' => false, // 1.17.0: Scrim Studio is where panes and stages are made; no menu items of their own
 			'supports'     => [ 'title', 'revisions' ],
 			'capability_type' => 'post',
 			'map_meta_cap' => true,

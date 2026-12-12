@@ -32,7 +32,19 @@ class Scrim_Studio {
 		add_action( 'admin_menu', [ __CLASS__, 'menu' ], 11 ); // after the host's top-level menu
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'assets' ] );
 		add_action( 'admin_post_scrim_canvas', [ __CLASS__, 'canvas' ] );
+		add_action( 'load-edit.php', [ __CLASS__, 'to_studio' ] );
+		add_action( 'load-post-new.php', [ __CLASS__, 'to_studio' ] );
 		add_action( 'rest_api_init', [ __CLASS__, 'routes' ] );
+	}
+
+	/** The old pane and stage list and "Add" screens open Scrim Studio instead (their menu items are gone, 1.17.0). */
+	public static function to_studio() {
+		$type = isset( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! in_array( $type, [ Scrim_Model::PANE, Scrim_Model::STAGE ], true ) ) {
+			return;
+		}
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
+		exit;
 	}
 
 	public static function menu() {
@@ -55,7 +67,8 @@ class Scrim_Studio {
 		wp_enqueue_style( 'scrim-studio', $url . 'studio.css', [ 'scrim-panes', 'scrim-studio-inter' ], $ver );
 		wp_enqueue_script( 'scrim', $url . 'scrim.js', [], $ver, true );
 		wp_enqueue_script( 'scrim-panes', $url . 'scrim-panes.js', [ 'scrim' ], $ver, true );
-		wp_enqueue_script( 'scrim-studio', $url . 'studio.js', [ 'scrim-panes' ], $ver, true );
+		wp_enqueue_script( 'scrim-studio-panels', $url . 'studio-panels.js', [], $ver, true );
+		wp_enqueue_script( 'scrim-studio', $url . 'studio.js', [ 'scrim-panes', 'scrim-studio-panels' ], $ver, true );
 		wp_add_inline_script( 'scrim-studio', 'window.SCRIM_STUDIO = ' . wp_json_encode( self::boot(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 		add_filter( 'admin_body_class', static fn( $c ) => $c . ' scrim-studio-page' );
 	}
