@@ -113,6 +113,7 @@ class Scrim_Studio {
 			'canHtml'   => current_user_can( 'unfiltered_html' ),
 			'starterMissing' => class_exists( 'Scrim_Starter' ) ? count( Scrim_Starter::missing() ) : 0,
 			'version'   => defined( 'CN_VERSION' ) ? CN_VERSION : '',
+			'workspaces' => (object) self::workspaces(),
 		];
 	}
 
@@ -141,7 +142,44 @@ class Scrim_Studio {
 		exit;
 	}
 
+	const WS_META = 'scrim_studio_workspaces';
+
+	/** Named panel layouts, per user: { editor key: { name: layout } }. */
+	private static function workspaces() {
+		$w = get_user_meta( get_current_user_id(), self::WS_META, true );
+		return is_array( $w ) ? $w : [];
+	}
+
 	public static function routes() {
+		register_rest_route( 'scrim/v1', '/studio/workspaces', [
+			'methods'             => 'POST',
+			'permission_callback' => static fn() => current_user_can( 'manage_options' ),
+			'args'                => [
+				'key'   => [ 'type' => 'string', 'pattern' => '^[a-z0-9-]{1,40}$', 'required' => true ],
+				'items' => [ 'type' => 'object', 'required' => true ],
+			],
+			'callback'            => static function ( $r ) {
+				$clean = [];
+				foreach ( (array) $r['items'] as $name => $layout ) {
+					$name = trim( wp_strip_all_tags( (string) $name ) );
+					if ( '' === $name || ! is_array( $layout ) || count( $clean ) >= 30 ) {
+						continue;
+					}
+					$clean[ mb_substr( $name, 0, 60 ) ] = $layout; // the panel script normalizes a layout when it loads one
+				}
+				if ( strlen( (string) wp_json_encode( $clean ) ) > 65536 ) {
+					return new WP_Error( 'scrim_ws_size', 'Too many saved workspaces.', [ 'status' => 400 ] );
+				}
+				$all = self::workspaces();
+				if ( $clean ) {
+					$all[ (string) $r['key'] ] = $clean;
+				} else {
+					unset( $all[ (string) $r['key'] ] );
+				}
+				update_user_meta( get_current_user_id(), self::WS_META, $all );
+				return [ 'key' => (string) $r['key'], 'items' => (object) $clean ];
+			},
+		] );
 		register_rest_route( 'scrim/v1', '/studio/video', [
 			'methods'             => 'GET',
 			'permission_callback' => static fn() => current_user_can( 'manage_options' ),

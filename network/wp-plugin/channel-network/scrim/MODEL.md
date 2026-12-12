@@ -229,6 +229,16 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   under nothing floats. Selecting a pane opens Selected pane; selecting the info card opens
   Info card. This follows the behavior of Team Hub's Preflight panels, rewritten for Scrim
   (no code shared).
+- **Since 1.17.1: named workspaces** (Keith, 2026-12-11: "enable saving the workspace and
+  panel positions and states with named workspaces"). Panels ▾ → Workspaces: save the
+  layout (docks, widths, floating places and sizes, folded and closed panels) under a name,
+  load it, save changes to it (the menu marks a changed one), or delete it. Kept per user in
+  the `scrim_studio_workspaces` user meta (POST `scrim/v1/studio/workspaces`), so they
+  follow the user between computers; up to 30 per editor.
+- **Since 1.17.1: Home wall drag and hover** (Keith, 2026-12-11). Cards glow with a pulse on
+  hover. Dragging a card leaves the others in place and shows a glowing "Drops here"
+  separator in the gap where it will land; the card moves on drop, and a drop outside its
+  section changes nothing.
 - **Since 1.17.0: no "Scrim panes" / "Scrim stages" admin menu items** (Keith, 2026-12-11:
   "may be unnecessary as we're building it all into scrim studio"). The post types stay
   (data, revisions, MCP); their list and Add screens redirect to Scrim Studio.
