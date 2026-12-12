@@ -197,7 +197,27 @@ body.scrim-studio-page { background: #05070a; }
 .sst-se-tools select { width: auto; }
 .sst-hint { color: var(--ink3); font-size: 12px; }
 .sst-se-stage { position: relative; min-width: 0; min-height: 0; background: radial-gradient(ellipse at center, #10151c, #05070a 75%); }
-.sst-stagebox { position: absolute; inset: 0; display: grid; place-items: center; }
+/* Screen views (1.16.0): a strip of live previews, one per screen size, that scrolls
+   sideways and snaps; the one in the middle is the one being edited. */
+.sst-stagebox { position: absolute; inset: 0; display: flex; gap: 20px; padding: 0 7%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+.sst-view { position: relative; flex: 0 0 86%; min-width: 0; scroll-snap-align: center; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 10px 0 14px; opacity: .42; transition: opacity .25s; }
+.sst-view.is-active { opacity: 1; }
+.sst-view-head { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink2); font: 500 12px/1.2 Inter, system-ui, sans-serif; }
+.sst-view-head b { color: var(--ink); font-size: 13px; font-weight: 700; }
+.sst-view-lay { padding: 3px 9px; border-radius: 999px; background: rgb(255 255 255 / 8%); }
+.sst-view.is-active .sst-view-lay { background: var(--a); color: #04120a; font-weight: 600; }
+.sst-view-box { position: relative; display: grid; place-items: center; min-height: 0; }
+.sst-view.is-active .sst-scaler { box-shadow: 0 0 0 2px var(--a), 0 20px 60px rgb(0 0 0 / 55%); }
+.sst-view-shield { position: absolute; inset: 0; z-index: 4; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.sst-view:not(.is-active):hover { opacity: .7; }
+.sst-view.is-active .sst-view-shield { display: none; }
+.sst-view:not(.is-active) .sst-catch { display: none !important; }
+.sst-view-arrow { position: absolute; top: 50%; z-index: 6; width: 34px; height: 56px; margin-top: -28px; border: 1px solid var(--line2); border-radius: 10px; background: rgb(10 14 20 / 82%); color: var(--ink); font: 400 26px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+.sst-view-arrow.is-prev { left: 8px; }
+.sst-view-arrow.is-next { right: 8px; }
+.sst-view-arrow:hover:not(:disabled) { border-color: var(--a); color: var(--a); }
+.sst-view-arrow:disabled { opacity: .3; cursor: default; }
+.sst-view-arrow:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
 .sst-scaler { position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px var(--line2), 0 20px 60px rgb(0 0 0 / 55%); }
 .sst-canvas { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #05070a; }
 .sst-catch { position: absolute; inset: 0; display: none; z-index: 3; }
@@ -377,7 +397,7 @@ details.sst-ws[open] > summary h2::before { content: '▾'; }
 .sst-wc:focus:not(:focus-visible) { outline: none; }
 
 /* ---------- Screen layouts (1.15.0) ---------- */
-.sst-layouts { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); }
+.sst-layouts { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); }
 .sst-layout { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink2); font: 600 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; }
 .sst-layout:hover { color: var(--ink); background: rgb(255 255 255 / 6%); }
 .sst-layout.is-on { background: var(--a); color: #04120a; }

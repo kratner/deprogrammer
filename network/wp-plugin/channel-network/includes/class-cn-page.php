@@ -17,6 +17,7 @@ final class CN_Page {
 
 	public static function init() {
 		add_filter( 'template_include', [ __CLASS__, 'template' ], 99 );
+		add_action( 'init', [ __CLASS__, 'canvas_request' ] );
 		add_action( 'wp_enqueue_scripts', [ __CLASS__, 'assets' ], 100 );
 		// Site Kit's own "Sign in with Google" registers on template_redirect and would
 		// initialise Google Identity Services a second time with its own callback; only the
@@ -78,13 +79,20 @@ final class CN_Page {
 		// Scrims play on the hero and in the video player (Keith, 2026-12-11), so the pane
 		// runtime loads whenever any video has a live stage (1.14.0).
 		$scrimmed = Scrim_Model::live_videos( 'youtube' );
+		$canvas   = '' !== self::$canvas_video;
+		if ( $canvas ) {
+			// Studio's canvas: the whole Scrim runtime plus its editing layer.
+			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
+			wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'channel-network' ], CN_VERSION );
+			wp_enqueue_style( 'scrim-canvas', CN_URL . 'assets/scrim/canvas.css', [ 'scrim' ], CN_VERSION );
+		}
 		if ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) {
 			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
 		}
-		if ( ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) || $scrimmed ) {
+		if ( ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) || $scrimmed || $canvas ) {
 			wp_enqueue_script( 'scrim', CN_URL . 'assets/scrim/scrim.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
-		if ( self::hero_stage() || $scrimmed ) {
+		if ( self::hero_stage() || $scrimmed || $canvas ) {
 			wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'channel-network' ], CN_VERSION );
 			wp_enqueue_script( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.js', [ 'scrim' ], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
@@ -172,25 +180,73 @@ final class CN_Page {
 		return $memo;
 	}
 
+	/** Canvas mode's video and captions (1.16.0), set by canvas_request(). */
+	private static $canvas_video = '';
+	private static $canvas_cc    = 'on';
+
 	/**
-	 * Scrim Studio's canvas (#82): this page's header, the real hero for $video and the
-	 * page column as placeholders, so Studio shows a stage exactly as visitors see it at
-	 * whatever screen size its iframe has. Admins only (Scrim_Studio::canvas checks).
+	 * Scrim Studio's canvas on the real page (1.16.0, Keith 2026-12-11: "page preview should
+	 * mirror the appearance of the actual page"): /network/?scrim_canvas=VIDEO renders this
+	 * page as it is (header, chips, sections), with VIDEO in the hero and no admin bar, for
+	 * an admin only. Studio mounts the stage being edited on that hero.
 	 */
-	public static function studio_canvas( $video, $captions ) {
-		self::$canvas = true;
-		$h = null;
+	public static function canvas_request() {
+		if ( ! isset( $_GET['scrim_canvas'] ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$video = preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_GET['scrim_canvas'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		if ( '' === $video ) {
+			return;
+		}
+		$cc                 = isset( $_GET['scrim_cc'] ) ? sanitize_key( wp_unslash( $_GET['scrim_cc'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		self::$canvas       = true;
+		self::$canvas_video = $video;
+		self::$canvas_cc    = in_array( $cc, [ 'on', 'viewer', 'off' ], true ) ? $cc : 'on';
+		add_filter( 'show_admin_bar', '__return_false' );
+		add_filter( 'body_class', static fn( $c ) => array_merge( $c, [ 'scrim-canvas' ] ) );
+		add_action(
+			'template_redirect',
+			static function () {
+				nocache_headers();
+				header( 'X-Frame-Options: SAMEORIGIN' );
+			}
+		);
+	}
+
+	/** In canvas mode, the hero card for the video being edited; else null. */
+	public static function canvas_hero() {
+		if ( '' === self::$canvas_video ) {
+			return null;
+		}
+		$h = self::hero_card( self::$canvas_video );
+		$h['captions'] = self::$canvas_cc;
+		return $h;
+	}
+
+	/** A hero card for any video: its highlight card when it is one, else built from its meta. */
+	private static function hero_card( $video ) {
 		foreach ( CN_Highlights::all() as $i => $x ) {
 			if ( $x['id'] === $video ) {
-				$h = CN_Highlights::card( $x, $i );
-				break;
+				return CN_Highlights::card( $x, $i );
 			}
 		}
-		if ( ! $h ) {
-			$m = Scrim_Model::video_meta( $video );
-			$h = CN_Highlights::card( [ 'id' => $video, 'title' => '' !== $m['title'] ? $m['title'] : $video, 'channel' => $m['channel'] ?? '', 'channel_id' => $m['channel_id'] ?? '' ], 0 );
+		$m = Scrim_Model::video_meta( $video );
+		return CN_Highlights::card( [ 'id' => $video, 'title' => '' !== $m['title'] ? $m['title'] : $video, 'channel' => $m['channel'] ?? '', 'channel_id' => $m['channel_id'] ?? '' ], 0 );
+	}
+
+	/**
+	 * Scrim Studio's canvas (#82). Since 1.16.0 it sends Studio's iframe to the real page in
+	 * canvas mode (canvas_request). The placeholder page below is the fallback for a site
+	 * with no network page. Admins only (Scrim_Studio::canvas checks).
+	 */
+	public static function studio_canvas( $video, $captions ) {
+		$page = get_posts( [ 'post_type' => 'page', 'post_status' => [ 'publish', 'draft', 'private' ], 'meta_key' => self::META, 'meta_value' => '1', 'numberposts' => 1, 'fields' => 'ids' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		if ( $page ) {
+			wp_safe_redirect( add_query_arg( [ 'scrim_canvas' => rawurlencode( $video ), 'scrim_cc' => rawurlencode( $captions ) ], get_permalink( $page[0] ) ) );
+			exit;
 		}
-		$cn_hero             = $h;
+		self::$canvas        = true;
+		$cn_hero             = self::hero_card( $video );
 		$cn_hero['captions'] = $captions;
 		$v                   = CN_VERSION;
 		$scrim               = CN_URL . 'assets/scrim/';
