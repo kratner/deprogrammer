@@ -863,7 +863,7 @@
 
 		const layers = h('div.sst-layers');
 		const backdrop = h('div.sst-backdrop');
-		const frame = h('div.sst-pe-frame');
+		const frame = h('div.sst-pe-frame.is-editing');
 		const overlay = h('div.sst-pe-ov');
 		const canvas = h('div.sst-pe-canvas', {}, backdrop, frame, overlay);
 		const zoomSel = h('select', { 'aria-label': 'Preview size', onchange: (e) => { st.zoom = +e.target.value; localStorage.setItem('sst-pane-zoom', st.zoom); layout(); } },
@@ -875,19 +875,37 @@
 		const tl = Timeline({
 			pps: 80,
 			tools: [playBtn, timeOut, h('button.sst-btn.is-ghost', { type: 'button', text: '+ Keyframe', onclick: () => addKey() })],
-			empty: 'No keyframes. Add one to animate the selected part (fade, slide, scale, rotate, blur).',
-			duration: () => (nodeAt(st.sel) || st.doc).length || st.doc.length || 4,
+			empty: 'Nothing in this pane yet.',
+			duration: () => st.doc.length || 4,
 			time: () => st.t,
 			playing: () => st.playing,
+			/* The pane is a clip with its own timeline (1.21.0, Keith 2026-12-13: "Each pane should be its own
+			   self-contained clip which can contain any number of objects, with its own timeline"): a row for
+			   every part, with its keyframes under it. Select a row to select the part; drag a keyframe to retime it. */
 			rows: () => {
-				const n = nodeAt(st.sel);
-				return n ? (n.anim || []).map((k, i) => ({ id: i, label: k.prop + ' ' + k.from + ' → ' + k.to, start: k.t, end: k.t + k.d, sel: i === st.kf })) : [];
+				const out = [];
+				const walk = (n, p, depth, label) => {
+					if (!n) return;
+					out.push({ id: 'n' + p.join('.'), label: '\u00a0\u00a0\u00a0'.repeat(depth) + label, start: 0, end: null, sel: same(p, st.sel) && st.kf < 0, locked: true });
+					(n.anim || []).forEach((k, i) => out.push({ id: 'k' + p.join('.') + ':' + i, label: '\u00a0\u00a0\u00a0'.repeat(depth) + '↳ ' + k.prop + ' ' + k.from + ' → ' + k.to, start: k.t, end: k.t + k.d, sel: same(p, st.sel) && i === st.kf }));
+					(n.children || []).forEach((c, i) => { if (c.ref) out.push({ id: 'n' + p.concat(i).join('.'), label: '\u00a0\u00a0\u00a0'.repeat(depth + 1) + '↗ ' + paneTitle(c.ref), start: 0, end: null, sel: same(p.concat(i), st.sel), locked: true }); else walk(c.pane, p.concat(i), depth + 1, layerName(c)); });
+				};
+				walk(st.doc, [], 0, st.title || 'Pane');
+				return out;
 			},
-			onSelect: (i) => { st.kf = i; tl.render(); renderKf(); },
-			onChange: (i, s, e, done) => {
-				const n = nodeAt(st.sel);
-				if (!n) return;
-				if (!done) { n.anim[i].t = s; n.anim[i].d = r2(Math.max(0, e - s)); applyTime(); renderKf(); }
+			onSelect: (id) => {
+				const m = /^([nk])([\d.]*)(?::(\d+))?$/.exec(String(id));
+				if (!m) return;
+				const p = m[2] ? m[2].split('.').map(Number) : [];
+				st.sel = p; st.kf = m[1] === 'k' ? +m[3] : -1;
+				renderLayers(); drawOverlay(); renderInspector(); renderKf(); tl.render();
+			},
+			onChange: (id, s, e, done) => {
+				const m = /^k([\d.]*):(\d+)$/.exec(String(id));
+				const n = m && nodeAt(m[1] ? m[1].split('.').map(Number) : []);
+				if (!n || !n.anim) return;
+				const k = n.anim[+m[2]];
+				if (!done) { k.t = s; k.d = r2(Math.max(0, e - s)); n._by = null; applyTime(); renderKf(); }
 				else { st.markDirty(); refresh(); }
 			},
 			onSeek: (t, scrubbing) => { if (t == null) return; st.t = t; st.playing = false; playBtn.textContent = '▶'; applyTime(); tl.tick(); timeOut.textContent = fmt(t); }
@@ -901,6 +919,7 @@
 		if (B.videos[0]) backdrop.style.backgroundImage = 'url(' + thumb(B.videos[0].id, 'hqdefault') + ')';
 
 		const actions = [];
+		if (app.from) { const back = app.from; actions.push(h('button.sst-btn.is-ghost', { type: 'button', text: '‹ Back to the stage', title: 'Back to the stage you opened this pane from (Escape)', onclick: () => open(back.kind, back.id) })); }
 		if (st.id) actions.push(h('button.sst-btn.is-ghost', { type: 'button', text: 'Duplicate', onclick: () => open('pane', null, { title: 'Copy of ' + st.title, doc: clone(st.doc) }) }));
 		if (st.id) actions.push(h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Delete', onclick: () => del() }));
 		headFor(st, 'pane', () => save(), actions);
@@ -914,6 +933,13 @@
 			const el = Scrim.renderPane(res, ctx);
 			frame.append(el);
 			view = { res, ctx, el };
+			frame.setAttribute('data-name', 'Editing: ' + (st.title || 'Pane'));
+			/* A part with nothing to show yet says what it needs, instead of an empty outline (1.21.0). */
+			ctx.nodes.forEach((n) => {
+				const pr = n.props || {};
+				const need = n.type === 'video' && !pr.id ? 'Video: paste a YouTube link on the right' : n.type === 'image' && !pr.src ? 'Image: choose one on the right' : (n.type === 'text' || n.type === 'neon') && !String(pr.text || '').trim() ? 'Text: type it on the right' : n.type === 'html' && !String(pr.html || '').trim() ? 'HTML: add it on the right' : '';
+				if (need && n._el) n._el.append(h('div.sst-ph', { text: need }));
+			});
 			requestAnimationFrame(() => { ctx.nodes.forEach((n) => n._fit && n._fit()); drawOverlay(); });
 			applyTime();
 			renderLayers();
@@ -1023,7 +1049,7 @@
 		}
 		const typeShort = (t) => ({ text: 'Aa', image: 'img', shape: '◻', neon: 'neon', video: '▶', html: '</>', group: '▦' }[t] || t);
 
-		function addChild(p, v) {
+		function addChild(p, v, at) {
 			const g = nodeAt(p);
 			const pa = (p.length ? null : st.doc.aspect) || 1.6;
 			let c;
@@ -1036,11 +1062,65 @@
 				if (t === 'text') c.pane.props.text = 'Text';
 				if (t === 'neon') c.pane.props.text = 'LIVE';
 			}
+			if (at) { c.x = r1(clamp(at.x - c.w / 2, -50, 95)); c.y = r1(clamp(at.y - c.h / 2, -50, 95)); }
 			g.children = g.children || [];
 			g.children.push(c);
 			st.markDirty();
 			rebuild(p.concat(g.children.length - 1));
 		}
+		/* Does saved pane a use saved pane b anywhere inside it? (A pane can't contain itself.) */
+		function uses(a, b, seen = new Set()) {
+			if (a === b) return true;
+			if (seen.has(a)) return false;
+			seen.add(a);
+			const rec = store.panes.get(a);
+			const walk = (n) => (n && n.children || []).some((c) => (c.ref ? uses(c.ref, b, seen) : walk(c.pane)));
+			return !!rec && walk(rec.doc);
+		}
+		/* Drag a pane from the Panes list into the pane being edited (1.21.0, Keith 2026-12-13: "We should be
+		   able to drag other panes into the current pane being edited in addition to the object primitives"). */
+		const dropTarget = () => { const g = nodeAt(st.sel); return g && g.type === 'group' ? st.sel : st.doc.type === 'group' ? [] : null; };
+		canvas.addEventListener('dragover', (e) => {
+			if (![...e.dataTransfer.types].includes('text/scrim-pane')) return;
+			e.preventDefault();
+			e.dataTransfer.dropEffect = dropTarget() ? 'copy' : 'none';
+			canvas.classList.add('is-over');
+		});
+		canvas.addEventListener('dragleave', (e) => { if (!canvas.contains(e.relatedTarget)) canvas.classList.remove('is-over'); });
+		canvas.addEventListener('drop', (e) => {
+			e.preventDefault();
+			canvas.classList.remove('is-over');
+			document.body.classList.remove('sst-dragging-pane');
+			const pid = +e.dataTransfer.getData('text/scrim-pane');
+			if (!pid) return;
+			const tp = dropTarget();
+			if (!tp) { toast('To put panes inside this one, make it a compound pane first (Type, on the right).'); return; }
+			if (st.id && uses(pid, st.id)) { toast('That pane contains this one, so it can’t go inside it.', 'err'); return; }
+			const gel = tp.length ? elAt(tp) : view && view.el;
+			const r = gel ? gel.getBoundingClientRect() : null;
+			const at = r && r.width ? { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 } : null;
+			addChild(tp, 'ref:' + pid, at);
+		});
+		/* Pinch on a trackpad or touch screen, or Ctrl/⌘ + scroll, zooms the preview. */
+		const setPeZoom = (z) => {
+			st.zoom = Math.round(clamp(z, 10, 100));
+			if (![...zoomSel.options].some((o) => +o.value === st.zoom)) zoomSel.append(h('option', { value: st.zoom, text: st.zoom + '% of the video width' }));
+			zoomSel.value = String(st.zoom);
+			localStorage.setItem('sst-pane-zoom', st.zoom);
+			layout();
+		};
+		canvas.addEventListener('wheel', (e) => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); setPeZoom(st.zoom * clamp(Math.exp(-e.deltaY * 0.01), 0.8, 1.25)); }, { passive: false });
+		let peG = 0;
+		canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); peG = st.zoom; });
+		canvas.addEventListener('gesturechange', (e) => { e.preventDefault(); setPeZoom(peG * e.scale); });
+		let pePinch = null;
+		canvas.addEventListener('touchmove', (e) => {
+			if (e.touches.length !== 2) { pePinch = null; return; }
+			e.preventDefault();
+			const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+			if (!pePinch) pePinch = { d, z: st.zoom }; else setPeZoom(pePinch.z * d / pePinch.d);
+		}, { passive: false });
+		canvas.addEventListener('touchend', () => { pePinch = null; });
 		function reorder(p, d) {
 			const g = nodeAt(p.slice(0, -1)), i = p[p.length - 1], j = i + d;
 			if (j < 0 || j >= g.children.length) return;
@@ -1136,6 +1216,9 @@
 				if (len > 0) local = n.loop === false ? Math.min(local, len) : local % len;
 				Scrim.animate(n, local);
 			});
+			/* Paused, a part that is invisible at the playhead (before it fades in, say) shows as a faint ghost so
+			   it can still be seen and edited (1.21.0: a pane that fades in from 0 looked empty at 0:00). */
+			view.ctx.nodes.forEach((n) => { if (n._el) n._el.classList.toggle('sst-ghost', !st.playing && parseFloat(n._el.style.opacity === '' ? 1 : n._el.style.opacity) < 0.25); });
 		}
 		let raf = 0, last = 0;
 		function toggle() {
@@ -1143,7 +1226,7 @@
 			playBtn.textContent = st.playing ? '❚❚' : '▶';
 			playBtn.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
 			last = performance.now();
-			if (st.playing) loop();
+			if (st.playing) loop(); else applyTime();
 		}
 		function loop() {
 			if (!st.playing) return;
@@ -1186,6 +1269,14 @@
 			} catch (e) { toast('Not deleted: ' + e.message, 'err'); }
 		}
 
+		/* Open where the pane has finished coming in, so it shows as designed (not invisible at 0:00). */
+		(() => {
+			let t = 0;
+			const walk = (n) => { if (!n) return; (n.anim || []).forEach((k) => { if (k.t < 1.5) t = Math.max(t, k.t + k.d); }); (n.children || []).forEach((c) => walk(c.pane)); };
+			walk(st.doc);
+			st.t = r2(Math.min(t, st.doc.length || 4));
+			timeOut.textContent = fmt(st.t);
+		})();
 		refresh();
 		renderInspector();
 		layout();
@@ -1265,7 +1356,7 @@
 			if (scroll) v.el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
 			if (v === act) return;
 			const old = act, t = now();
-			[old.selBox, old.zoneEl, old.hoverEl].forEach((x) => { if (x) x.hidden = true; });
+			[old.selBox, old.zoneEl, old.hoverEl, old.moreEl].forEach((x) => { if (x) x.hidden = true; });
 			if (old.guideEl) old.guideEl.textContent = '';
 			old.hover = null;
 			if (old.heroApi) old.heroApi.setPaused(true);
@@ -1365,7 +1456,12 @@
 			h('button.sst-btn.is-ghost', { type: 'button', title: 'Zoom out (−)', 'aria-label': 'Zoom out', text: '−', onclick: () => setZoom(sz / 1.25) }),
 			zLbl,
 			h('button.sst-btn.is-ghost', { type: 'button', title: 'Zoom in (+). Pinch on the trackpad or screen works too.', 'aria-label': 'Zoom in', text: '+', onclick: () => setZoom(sz * 1.25) }));
-		const tools = h('div.sst-se-tools', {}, layoutBar, zoneBtn, zoomBar, h('span.sst-spacer'), h('span.sst-hint', { text: 'Pinch or Ctrl/⌘ + scroll to zoom the stage · scroll between screens · drag panes on the video (Alt: no snapping)' }));
+		/* What the strip is (1.21.0, Keith 2026-12-13: "should have a label or icon telling the user what those
+		   labels mean (i.e., Target Screen Sizes)"). */
+		const layLbl = h('span.sst-layouts-lbl', { title: 'Target screen sizes: the screens visitors see this page on, from very wide monitors to phones. Each is a live preview of the page at that size; pick one to edit how it looks there.' });
+		layLbl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="15" height="11" rx="1.5"/><path d="M7 19h5M9.5 15v4"/><rect x="17" y="9" width="5" height="11" rx="1"/></svg><span>Target screen sizes</span>';
+		layoutBar.setAttribute('aria-label', 'Target screen sizes');
+		const tools = h('div.sst-se-tools', {}, layLbl, layoutBar, zoneBtn, zoomBar, h('span.sst-spacer'), h('span.sst-hint', { text: 'Pinch or Ctrl/⌘ + scroll to zoom the stage · scroll between screens · drag panes on the video (Alt: no snapping)' }));
 		const body = h('div.sst-se.has-panels', {},
 			tools,
 			toolbar,
@@ -1453,6 +1549,9 @@
 				const [x, y] = v ? outer(v, e.clientX, e.clientY) : [e.clientX, e.clientY];
 				setZoom(sz * clamp(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.01)), 0.8, 1.25), x, y);
 			} else if (v && sz > 1) { e.preventDefault(); act.box.scrollLeft += e.deltaX; act.box.scrollTop += e.deltaY; }
+			/* At fit: sideways scrolling moves between screens (an iframe keeps its wheel events, so pass them
+			   on); up and down scrolls the page in the preview, to reach what sits below the first screen. */
+			else if (v && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); stagebox.scrollLeft += e.deltaX; }
 		}
 		/* Safari on the Mac: trackpad pinch comes as gesture events. */
 		let gBase = 1;
@@ -1484,7 +1583,7 @@
 		const canvasUrl = () => B.canvas + '&video=' + encodeURIComponent(vid) + '&captions=' + encodeURIComponent(effCaptions());
 		function start(v) {
 			if (v.entry) v.entry.destroy();
-			Object.assign(v, { started: true, W: null, D: null, hero: null, heroApi: null, entry: null, selBox: null, zoneEl: null, hoverEl: null, guideEl: null, hover: null });
+			Object.assign(v, { started: true, W: null, D: null, hero: null, heroApi: null, entry: null, selBox: null, zoneEl: null, hoverEl: null, moreEl: null, guideEl: null, hover: null });
 			if (v === act) alias(v);
 			v.iframe.src = canvasUrl();
 		}
@@ -1506,9 +1605,25 @@
 				v.selBox = add('sst-sel', '<span class="sst-sel-tag"></span><span class="sst-knob sst-knob--r"></span>');
 				v.zoneEl = add('sst-cc-zone', '<span>Captions</span>');
 				v.hoverEl = add('sst-hover', '<span class="sst-hover-tag"></span>');
+				v.moreEl = add('sst-more', '<span>More below ↓</span>');
 				zoom(v);
 				v.guideEl = Dv.body.appendChild(Object.assign(Dv.createElement('div'), { className: 'sst-guides' }));
-				Dv.addEventListener('pointerdown', (e) => { if (v === act && e.isPrimary) onCanvasDown(e); });
+				Dv.addEventListener('pointerdown', (e) => {
+					if (v !== act || !e.isPrimary) return;
+					if (e.target.closest && e.target.closest('.sst-more')) { e.preventDefault(); scrollCanvasTo(v.hero.getBoundingClientRect().bottom - v.W.innerHeight + 24); return; }
+					onCanvasDown(e);
+				});
+				/* Double-click a pane to open it in the Pane Designer (1.21.0, Keith 2026-12-13: "Double-clicking
+				   on a pane should open a Pane Editor which should be its own stage"). Escape or "Back to the
+				   stage" comes back here. */
+				Dv.addEventListener('dblclick', (e) => {
+					if (v !== act || st.preview) return;
+					const w = e.target.closest && e.target.closest('.scrim-cue');
+					if (!w) return;
+					const c = st.doc.cues[+w.getAttribute('data-cue')];
+					if (c && typeof c.pane === 'number' && store.panes.get(c.pane)) open('pane', c.pane);
+					else toast('This pane was made inside this stage only, so it has no designer of its own.');
+				});
 				Dv.documentElement.style.touchAction = 'none'; /* the stage handles pinch itself; the browser must not zoom the canvas page */
 				Dv.addEventListener('wheel', (e) => onWheel(e, v), { passive: false });
 				Dv.addEventListener('gesturestart', onGStart);
@@ -1629,6 +1744,8 @@
 				e.preventDefault();
 				if (st.sel !== 'info') select('info');
 				if (phoneCanvas()) return; /* phones: the card always spans the bottom */
+				/* Framed (YouTube) stages: the card sits in the band below the video, so only its width can change. */
+				if (entry.framed && !knob) { bandHint(); return; }
 				const lift = parseFloat(infoEl().getAttribute('data-lift') || 0);
 				drag = { info: true, knob: !!knob, x: e.clientX, y: e.clientY, lr: safeBox(), moved: false, lift, org: rectOf(infoEl()) };
 				D.addEventListener('pointermove', onCanvasMove);
@@ -1642,7 +1759,9 @@
 			if (i !== st.sel) select(i);
 			const c = st.doc.cues[i];
 			const pl = Scrim.placement(c, lay());
-			if (pl.flow || pl.hide) return; /* phone band: placed automatically (inspector: "Over the video") */
+			/* In the band below the video (phones, and every screen of a framed YouTube stage) panes are placed
+			   automatically: dragging them used to move them about on top of the band's own layout (1.21.0). */
+			if ((entry.cues[i] && entry.cues[i].flow) || pl.flow || pl.hide) { if (entry.framed) bandHint(); return; }
 			const lr = entry.layer.getBoundingClientRect();
 			drag = { i, c, wrap, knob: !!knob, x: e.clientX, y: e.clientY, cx: pl.x, cy: pl.y, cw: pl.w, lr, moved: false, tgt: null, org: rectOf(wrap) };
 			D.addEventListener('pointermove', onCanvasMove);
@@ -1678,6 +1797,27 @@
 			snap(e, drag.wrap, t, c.anchor || 'tl', 1, () => { drag.wrap.style.left = t.x + '%'; drag.wrap.style.top = t.y + '%'; drag.wrap.style.width = t.w + '%'; });
 		}
 		const rectOf = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+		let hinted = false;
+		function bandHint() {
+			if (hinted) return;
+			hinted = true;
+			toast('YouTube allows nothing over its player, so on this stage the info card and the panes sit in the band below the video, laid out automatically. Drag the info card’s handle to change its width.');
+		}
+		/* The page in a preview scrolls like the real one (1.21.0, Keith 2026-12-13: an info card below the video
+		   was "getting trimmed on the bottom in the stage editor, so resizing handles may be trimmed as well").
+		   The screen keeps its real size, because the page's layout depends on the screen's height; instead the
+		   preview scrolls to keep what you select, its label and its handles in sight. */
+		function scrollCanvasTo(dy) { const se = D && D.scrollingElement; if (se && dy) se.scrollBy({ top: dy, behavior: 'smooth' }); }
+		function reveal() {
+			requestAnimationFrame(() => {
+				if (!entry || !W) return;
+				const el = st.sel === 'info' ? infoEl() : entry.cues[st.sel] && entry.cues[st.sel].wrap;
+				if (!el || el.hidden) return;
+				const r = el.getBoundingClientRect(), zf = Math.min(3, 1 / (act.k || 1)), top = 44 * zf, bot = 20 * zf, H = W.innerHeight;
+				if (r.bottom + bot > H) scrollCanvasTo(Math.min(r.bottom + bot - H, r.top - top));
+				else if (r.top - top < 0) scrollCanvasTo(r.top - top);
+			});
+		}
 		/* Drag guides (1.16.0, Keith: "Clicking and dragging should include guides to preview
 		   drop zones as objects are dragged to different positions"): the area a pane can sit
 		   in, its center lines and where the pane started; a line lights up when an edge or the
@@ -1828,6 +1968,7 @@
 			tl.render();
 			renderInspector();
 			if (i === 'info') panels.reveal('info'); else if (c) panels.reveal('selection');
+			if (i === 'info' || c) reveal();
 		}
 		function removeSel() {
 			if (st.sel === 'info') {
@@ -1885,7 +2026,7 @@
 				Object.assign(selBox.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
 				selBox.hidden = false;
 				selBox.classList.remove('is-warn');
-				selBox.firstChild.textContent = 'Info card' + (st.doc.info.show === false ? ' · hidden' : '') + (phoneCanvas() ? ' · placed automatically on this screen' : '') + reading;
+				selBox.firstChild.textContent = 'Info card' + (st.doc.info.show === false ? ' · hidden' : '') + (phoneCanvas() ? ' · placed automatically on this screen' : entry.framed && !reading ? ' · drag the handle to set its width' : '') + reading;
 				selBox.lastChild.className = 'sst-knob sst-knob--r';
 				selBox.lastChild.hidden = phoneCanvas();
 			}
@@ -1897,11 +2038,13 @@
 				selBox.hidden = false;
 				selBox.classList.toggle('is-warn', !!hit);
 				const L = lay(), pl = Scrim.placement(st.doc.cues[st.sel], L);
-				selBox.firstChild.textContent = cueLabel(st.doc.cues[st.sel]) + (pl.flow ? ' · below the video (phones)' : L !== 'desktop' ? (pl.own ? ' · ' + LAYOUT_NAMES[L].toLowerCase() + ' position' : ' · desktop position') : '') + (hit ? ' · over captions' : '') + reading;
+				selBox.firstChild.textContent = cueLabel(st.doc.cues[st.sel]) + (q.flow ? (entry.framed ? ' · in the band below the video, placed automatically' : ' · below the video (phones)') : pl.flow ? ' · below the video (phones)' : L !== 'desktop' ? (pl.own ? ' · ' + LAYOUT_NAMES[L].toLowerCase() + ' position' : ' · desktop position') : '') + (hit ? ' · over captions' : '') + reading;
 				const kn = selBox.lastChild, right = !['tr', 'br'].includes(st.doc.cues[st.sel].anchor);
 				kn.className = 'sst-knob ' + (right ? 'sst-knob--r' : 'sst-knob--l');
-				kn.hidden = !!pl.flow;
+				kn.hidden = !!(pl.flow || q.flow);
 			} else selBox.hidden = true;
+			const mo = act.moreEl;
+			if (mo) mo.hidden = st.preview || !!drag || hero.getBoundingClientRect().bottom <= W.innerHeight + 2;
 			const showZone = z && !st.preview && (st.zone || drag || hit);
 			zoneEl.hidden = !showZone;
 			if (showZone) { Object.assign(zoneEl.style, { left: z.left + 'px', top: z.top + 'px', width: z.right - z.left + 'px', height: z.bottom - z.top + 'px' }); zoneEl.classList.toggle('is-hit', !!hit); }

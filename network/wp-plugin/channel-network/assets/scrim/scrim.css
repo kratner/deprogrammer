@@ -624,6 +624,9 @@ body.admin-bar .scrim-hero.is-framed { height: auto; }
 	position: relative; left: auto; top: auto; translate: none; margin-bottom: 0;
 	flex: 1 1 360px; width: auto; max-width: 640px;
 }
+/* A width set for the card (Studio: drag its handle) holds in the band too (1.21.0); before,
+   the band ignored it and only Studio's readout changed. */
+.scrim-hero.is-framed .scrim-stage > .scrim-pane--info.is-placed { flex: 0 1 calc(var(--w, 40) * 1%); max-width: none; min-width: min(100%, 260px); }
 .scrim-hero.is-framed .scrim-hero-controls { right: var(--scrim-inset, 16px); bottom: 14px; }
 @media (min-width: 1440px) and (min-aspect-ratio: 3 / 2) {
 	/* Two columns: the hero column scrolls with its content instead of pinning a full-height frame. */
