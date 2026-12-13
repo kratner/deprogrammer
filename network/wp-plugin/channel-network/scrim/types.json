@@ -83,6 +83,7 @@
     "title":     { "kind": "text", "default": "", "label": "Title" },
     "description": { "kind": "longtext", "default": "", "label": "Description" },
     "duration":  { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Length (s, 0 = read from the file)" },
+    "silent":    { "kind": "bool", "default": false, "label": "No sound track (the Watch button then says Watch, not Watch with sound)" },
     "license":   { "kind": "enum", "options": ["own", "public-domain", "cc0", "cc-by", "cc-by-sa", "pexels", "other"], "default": "own", "label": "License: own = you hold the rights" },
     "credit":    { "kind": "text", "default": "", "label": "Credit line (shown with the video; required for cc-by, cc-by-sa and public-domain sources such as NASA)" },
     "creditUrl": { "kind": "url", "default": "", "label": "Credit link" },

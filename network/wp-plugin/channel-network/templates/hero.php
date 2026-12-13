@@ -72,7 +72,7 @@ $cn_h_note  = $cn_h_txt( 'note', $cn_hero['note'] );
 				<?php endif; ?>
 			</p>
 			<div class="scrim-pane-actions">
-				<a class="scrim-btn scrim-btn-primary" href="<?php echo esc_url( $cn_h_watch ); ?>" <?php echo $cn_h_open; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?> data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="scrim-btn-label"><?php echo esc_html( $cn_h_txt( 'button', __( 'Watch with sound', 'channel-network' ) ) ); ?></span></a>
+				<a class="scrim-btn scrim-btn-primary" href="<?php echo esc_url( $cn_h_watch ); ?>" <?php echo $cn_h_open; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?> data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="scrim-btn-label"><?php echo esc_html( $cn_h_txt( 'button', ( ! empty( $cn_hero['silent'] ) ? __( 'Watch', 'channel-network' ) : __( 'Watch with sound', 'channel-network' ) ) ) ); ?></span></a>
 			</div>
 		</article>
 	</div>

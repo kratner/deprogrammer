@@ -291,6 +291,8 @@ class Scrim_CLI {
 	 * : For add.
 	 * [--source-url=<url>]
 	 * : For add: where the file came from.
+	 * [--silent]
+	 * : For add: the file has no sound track (its Watch button says Watch).
 	 *
 	 * ## EXAMPLES
 	 *     wp scrim video add --src=https://example.org/clip.mp4 --title="Launch" --license=public-domain --credit="NASA" --user=admin
@@ -302,6 +304,9 @@ class Scrim_CLI {
 				if ( isset( $assoc[ $flag ] ) ) {
 					$doc[ $key ] = $assoc[ $flag ];
 				}
+			}
+			if ( ! empty( $assoc['silent'] ) ) {
+				$doc['silent'] = true;
 			}
 			$r = wp_get_ability( 'scrim/save-video' )->execute( [ 'doc' => $doc ] + ( isset( $assoc['title'] ) ? [ 'title' => $assoc['title'] ] : [] ) );
 			if ( is_wp_error( $r ) ) {
