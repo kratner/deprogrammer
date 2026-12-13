@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-scrim-cli.php
- * PATH: network/wp-plugin/channel-network/scrim/class-scrim-cli.php
+ * PATH: network/wp-plugin/scrim/includes/class-scrim-cli.php
  *
  * WP-CLI for the Scrim overlay model (#81):
  *   wp scrim demo --video=<id> [--next=<id>]   sample panes + a stage for a video
@@ -171,14 +171,14 @@ class Scrim_CLI {
 	 * [--input=<json>]
 	 * : Input as JSON; "-" reads it from stdin.
 	 * [--category=<slug>]
-	 * : For list: scrim or channel-network (default: both).
+	 * : For list: an ability category (default: scrim plus any a host plugin adds).
 	 * [--format=<format>]
 	 * : For list: table (default) or json (with descriptions and input schemas).
 	 */
 	public function ability( $args, $assoc ) {
 		$action = $args[0] ?? 'list';
 		if ( 'list' === $action ) {
-			$cats = isset( $assoc['category'] ) ? [ $assoc['category'] ] : [ 'scrim', 'channel-network' ];
+			$cats = isset( $assoc['category'] ) ? [ $assoc['category'] ] : (array) apply_filters( 'scrim_cli_categories', [ 'scrim' ] );
 			$rows = [];
 			foreach ( wp_get_abilities() as $ab ) {
 				if ( ! in_array( $ab->get_category(), $cats, true ) ) {

@@ -1,5 +1,5 @@
 /* FILE: canvas.css
-   PATH: network/wp-plugin/channel-network/assets/scrim/canvas.css
+   PATH: network/wp-plugin/scrim/assets/canvas.css
    Scrim Studio canvas (#82): the page around the hero drawn as placeholders, and the
    editing layer Studio adds over the hero (selection, resize knob, caption zone).
    Loaded only inside Studio's canvas iframe, never on the public page. */

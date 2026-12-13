@@ -54,6 +54,7 @@ Understanding Social Proof Bias: When Popular = True
 TITLES
 PP=$(val post create --post_type=page --post_status=publish --post_title="Privacy Policy" --porcelain $U)
 wpc option update wp_page_for_privacy_policy "$PP" $U
+wpc plugin activate scrim $U
 wpc plugin activate channel-network $U
 wpc channel-network create-page $U
 PID=$(val post list --post_type=page --meta_key=_cn_network_page --meta_value=1 --field=ID $U)

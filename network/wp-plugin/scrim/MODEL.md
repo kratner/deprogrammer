@@ -128,7 +128,7 @@ Keith, 2026-12-11: on phones "Video on top, card below", and panes "Below the vi
 - `Scrim.layoutOf(window)` and `Scrim.placement(cue, layout)` are the shared rules, used by
   the runtime and by Studio.
 
-## Runtime (assets/scrim/scrim-panes.js)
+## Runtime (assets/scrim-panes.js)
 
 - `Scrim.types[type]` holds `render(node, el, ctx)` and an optional `tick(node, el, t)`.
   `Scrim.renderPane(node)` builds the DOM tree.
@@ -141,8 +141,8 @@ Keith, 2026-12-11: on phones "Video on top, card below", and panes "Below the vi
 
 ## Scrim Studio (#82, plugin 1.12.0; 1.13.0; 1.14.0; 1.15.0; 1.16.0)
 
-wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
-`assets/scrim/studio.js|css`, `canvas.css`).
+wp-admin → Channel Network → Scrim Studio (`includes/class-scrim-studio.php`,
+`assets/studio.js|css`, `canvas.css`).
 
 - **Library:** stages and panes, with live mini previews. Drag a pane onto a stage's video.
 - **Pane Designer:** forms built from `types.json`; compound panes with new or saved parts
@@ -224,7 +224,7 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
 - **Since 1.17.0: the Stage Editor works in panels** (Keith, 2026-12-11: "remove the left
   column, make it a draggable resizable panel. Do the same for the right column items").
   Library, Selected pane, Video, Captions, Info card and Cues are panels
-  (`assets/scrim/studio-panels.js`). Each sits in the left or right dock or floats over the
+  (`assets/studio-panels.js`). Each sits in the left or right dock or floats over the
   stage. Drag a panel by its title: over a dock a line shows where it goes; elsewhere it
   floats and snaps to the stage's and other panels' edges. Double-click a title to float or
   dock it, drag the corner to resize, and use the fold and close buttons. "Panels ▾" lists
@@ -315,7 +315,7 @@ with Scrim · A Four Ounces project", on by default).
 
 ## Guided tour (#105, 1.19.0)
 
-`Scrim_Tour` (scrim/class-scrim-tour.php, assets/scrim/tour.js + tour.css). Steps come
+`Scrim_Tour` (includes/class-scrim-tour.php, assets/tour.js + tour.css). Steps come
 from the `scrim_tour_steps` filter: Scrim gives the welcome, the two Studio steps and the
 close, and Channel Network adds Settings and queue steps (`CN_Admin::tour_steps`). A step
 is `id`, `order`, `title`, `text`, `screen` (`any`, or `page` + optional `tab` /
@@ -372,3 +372,22 @@ Themes (#84).
 - Pane Designer: zebra edit border; parts that are invisible at the playhead show as ghosts;
   empty parts say what they need; the timeline lists every part with its keyframes; panes can
   be dragged in from the Panes list; pinch or Ctrl/⌘ + scroll zooms the preview.
+
+## The engine as its own plugin (1.22.0, #98 step 1)
+
+- Scrim is now the `scrim` plugin (`wp-plugin/scrim/`: `scrim.php`, `includes/`, `assets/`,
+  `types.json`, `starter.json`, this file). It was the `scrim/` and `assets/scrim/` folders
+  inside channel-network.
+- Data names did not change: post types `scrim_pane`, `scrim_stage`, `scrim_source`, REST
+  `scrim/v1`, abilities `scrim/*`, `wp scrim`, option and meta keys. A site that ran Scrim
+  inside channel-network keeps its panes and stages once both plugins are active.
+- Constants: `SCRIM_VERSION`, `SCRIM_DIR`, `SCRIM_URL`. Text domain `scrim` (shared with the
+  theme for now; revisit in #104).
+- Hosts: channel-network wires itself in on `plugins_loaded` (priority 5) when
+  `class_exists( 'Scrim_Model' )`, through the existing filters, plus
+  `scrim_cli_categories` (new: ability categories `wp scrim ability list` shows). Without
+  Scrim, channel-network still serves the page with no hero, Showcase or overlays, and shows
+  an admin notice.
+- The Scrim theme shows an "Activate Scrim" notice while the plugin is inactive.
+- Never activate Scrim next to a channel-network older than 1.22.0: both would declare the
+  `Scrim_*` classes (fatal). Deploy order: send both, then activate Scrim.

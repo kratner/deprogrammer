@@ -5,7 +5,7 @@
  *
  * Scrim hero (kratner/planning #80): the first highlight as a full-screen, muted, looping
  * background video under the top bar, with a glass info pane on the stage. Works without
- * JavaScript (poster + pane, and the Watch button links to YouTube); assets/scrim/scrim.js
+ * JavaScript (poster + pane, and the Watch button links to YouTube); the Scrim plugin's assets/scrim.js
  * adds the video, the controls and pausing; network.js's player opens the Watch button.
  *
  * Expects $cn_hero (CN_Page::hero()) from templates/network.php: a highlight card plus

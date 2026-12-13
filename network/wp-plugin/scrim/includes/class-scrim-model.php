@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-scrim-model.php
- * PATH: network/wp-plugin/channel-network/scrim/class-scrim-model.php
+ * PATH: network/wp-plugin/scrim/includes/class-scrim-model.php
  *
  * Scrim overlay model (kratner/planning #81): saved panes (scrim_pane) and per-video cue
  * lists (scrim_stage) as JSON documents, validated against types.json; reference
@@ -160,7 +160,7 @@ class Scrim_Model {
 	/** types.json, decoded once. */
 	public static function types() {
 		if ( null === self::$types ) {
-			$raw         = file_get_contents( __DIR__ . '/types.json' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file.
+			$raw         = file_get_contents( SCRIM_DIR . 'types.json' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file.
 			self::$types = json_decode( (string) $raw, true ) ?: [ 'common' => [], 'types' => [], 'cue' => [], 'anim' => [ 'props' => [], 'eases' => [] ] ];
 		}
 		return self::$types;

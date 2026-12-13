@@ -32,6 +32,7 @@ services:
     volumes:
       - wp:/var/www/html
       - ../wp-plugin/channel-network:/var/www/html/wp-content/plugins/channel-network
+      - ../wp-plugin/scrim:/var/www/html/wp-content/plugins/scrim
       - ../wp-theme/scrim:/var/www/html/wp-content/themes/scrim
       - ./fixtures:/fixtures:ro
   cli:
@@ -51,6 +52,7 @@ services:
     volumes:
       - wp:/var/www/html
       - ../wp-plugin/channel-network:/var/www/html/wp-content/plugins/channel-network
+      - ../wp-plugin/scrim:/var/www/html/wp-content/plugins/scrim
       - ../wp-theme/scrim:/var/www/html/wp-content/themes/scrim
       - ./fixtures:/fixtures:ro
     entrypoint: ["wp"]

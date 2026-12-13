@@ -1,5 +1,5 @@
 /* FILE: studio.js
-   PATH: network/wp-plugin/channel-network/assets/scrim/studio.js
+   PATH: network/wp-plugin/scrim/assets/studio.js
    Scrim Studio (kratner/planning #82), the overlay editor in wp-admin.
    - Library: stages and panes; open, duplicate, delete; drag a pane onto a stage.
    - Pane Designer: fields from scrim/types.json, compound panes (inline or saved panes),
@@ -938,7 +938,7 @@
 			ctx.nodes.forEach((n) => {
 				const pr = n.props || {};
 				const need = n.type === 'video' && !pr.id ? 'Video: paste a YouTube link on the right' : n.type === 'image' && !pr.src ? 'Image: choose one on the right' : (n.type === 'text' || n.type === 'neon') && !String(pr.text || '').trim() ? 'Text: type it on the right' : n.type === 'html' && !String(pr.html || '').trim() ? 'HTML: add it on the right' : '';
-				if (need && n._el) n._el.append(h('div.sst-ph', { text: need }));
+				if (need && n._el) n._el.append(h('div.sst-pe-need', { text: need }));
 			});
 			requestAnimationFrame(() => { ctx.nodes.forEach((n) => n._fit && n._fit()); drawOverlay(); });
 			applyTime();

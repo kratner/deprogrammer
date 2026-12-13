@@ -1,5 +1,5 @@
 /* FILE: scrim.js
-   PATH: network/wp-plugin/channel-network/assets/scrim/scrim.js
+   PATH: network/wp-plugin/scrim/assets/scrim.js
    Scrim runtime, first cut (kratner/planning #80, #81). Lives in its own folder so it can
    move into a standalone Scrim plugin later (#85).
 

@@ -48,15 +48,15 @@ final class Scrim_Tour {
 			[
 				'id'     => 'welcome',
 				'order'  => 0,
-				'title'  => __( 'Welcome! Let’s set up your video wall', 'channel-network' ),
-				'text'   => __( 'This short tour points at the controls you’ll use most: where the videos come from, what visitors can send you, the hero at the top of the page, and overlays in Scrim Studio. It takes about three minutes. Leave whenever you like: the walking figure in the toolbar picks up where you stopped.', 'channel-network' ),
+				'title'  => __( 'Welcome! Let’s set up your video wall', 'scrim' ),
+				'text'   => __( 'This short tour points at the controls you’ll use most: where the videos come from, what visitors can send you, the hero at the top of the page, and overlays in Scrim Studio. It takes about three minutes. Leave whenever you like: the walking figure in the toolbar picks up where you stopped.', 'scrim' ),
 				'screen' => 'any',
 			],
 			[
 				'id'     => 'studio-home',
 				'order'  => 70,
-				'title'  => __( 'Scrim Studio: your page as a wall', 'channel-network' ),
-				'text'   => __( 'Every video on the page, in page order. Drag to reorder where a section allows it, pin with the pin button, and double-click a video (or use its pencil) to give it overlays.', 'channel-network' ),
+				'title'  => __( 'Scrim Studio: your page as a wall', 'scrim' ),
+				'text'   => __( 'Every video on the page, in page order. Drag to reorder where a section allows it, pin with the pin button, and double-click a video (or use its pencil) to give it overlays.', 'scrim' ),
 				'screen' => [ 'page' => Scrim_Studio::PAGE ],
 				'url'    => admin_url( 'admin.php?page=' . Scrim_Studio::PAGE ),
 				'target' => '.sst-main',
@@ -64,8 +64,8 @@ final class Scrim_Tour {
 			[
 				'id'     => 'studio-overlays',
 				'order'  => 80,
-				'title'  => __( 'Where overlays can go', 'channel-network' ),
-				'text'   => __( 'YouTube doesn’t allow anything over its player, so on a YouTube video your panes show beside it, in the band under the video. Panes can sit over the picture only on a Scrim video: a file this site plays itself, like the ones in the Showcase.', 'channel-network' ),
+				'title'  => __( 'Where overlays can go', 'scrim' ),
+				'text'   => __( 'YouTube doesn’t allow anything over its player, so on a YouTube video your panes show beside it, in the band under the video. Panes can sit over the picture only on a Scrim video: a file this site plays itself, like the ones in the Showcase.', 'scrim' ),
 				'screen' => [ 'page' => Scrim_Studio::PAGE ],
 				'url'    => admin_url( 'admin.php?page=' . Scrim_Studio::PAGE ),
 				'target' => '.sst-wgrid[data-sec="showcase"]',
@@ -73,10 +73,10 @@ final class Scrim_Tour {
 			[
 				'id'     => 'finish',
 				'order'  => 1000,
-				'title'  => __( 'That’s the tour', 'channel-network' ),
-				'text'   => __( 'Open your page to see it as visitors do. You can take the tour again, or jump to any step, from the walking figure in the toolbar.', 'channel-network' ),
+				'title'  => __( 'That’s the tour', 'scrim' ),
+				'text'   => __( 'Open your page to see it as visitors do. You can take the tour again, or jump to any step, from the walking figure in the toolbar.', 'scrim' ),
 				'screen' => 'any',
-				'link'   => [ __( 'Open the page', 'channel-network' ), (string) apply_filters( 'scrim_tour_site_url', home_url( '/' ) ) ],
+				'link'   => [ __( 'Open the page', 'scrim' ), (string) apply_filters( 'scrim_tour_site_url', home_url( '/' ) ) ],
 			],
 		];
 		$steps = (array) apply_filters( 'scrim_tour_steps', $core );
@@ -127,19 +127,19 @@ final class Scrim_Tour {
 
 	private static function strings() {
 		return [
-			'tour'      => __( 'Guided tour', 'channel-network' ),
-			'next'      => __( 'Next', 'channel-network' ),
-			'back'      => __( 'Back', 'channel-network' ),
-			'done'      => __( 'Done', 'channel-network' ),
-			'close'     => __( 'Close the tour (it waits where you stopped)', 'channel-network' ),
-			'end'       => __( 'End the tour', 'channel-network' ),
+			'tour'      => __( 'Guided tour', 'scrim' ),
+			'next'      => __( 'Next', 'scrim' ),
+			'back'      => __( 'Back', 'scrim' ),
+			'done'      => __( 'Done', 'scrim' ),
+			'close'     => __( 'Close the tour (it waits where you stopped)', 'scrim' ),
+			'end'       => __( 'End the tour', 'scrim' ),
 			/* translators: 1: step number, 2: number of steps */
-			'of'        => __( 'Step %1$d of %2$d', 'channel-network' ),
-			'steps'     => __( 'All steps', 'channel-network' ),
-			'resume'    => __( 'Resume the tour', 'channel-network' ),
-			'restart'   => __( 'Start over', 'channel-network' ),
-			'missing'   => __( 'This control isn’t on the screen right now; it may appear once there is something to show.', 'channel-network' ),
-			'loading'   => __( 'Opening the next screen…', 'channel-network' ),
+			'of'        => __( 'Step %1$d of %2$d', 'scrim' ),
+			'steps'     => __( 'All steps', 'scrim' ),
+			'resume'    => __( 'Resume the tour', 'scrim' ),
+			'restart'   => __( 'Start over', 'scrim' ),
+			'missing'   => __( 'This control isn’t on the screen right now; it may appear once there is something to show.', 'scrim' ),
+			'loading'   => __( 'Opening the next screen…', 'scrim' ),
 		];
 	}
 
@@ -158,8 +158,8 @@ final class Scrim_Tour {
 		if ( ! self::can() ) {
 			return;
 		}
-		$v = defined( 'CN_VERSION' ) ? CN_VERSION : '1';
-		$u = plugin_dir_url( __DIR__ ) . 'assets/scrim/';
+		$v = SCRIM_VERSION;
+		$u = SCRIM_URL . 'assets/';
 		wp_enqueue_style( 'scrim-tour', $u . 'tour.css', [], $v );
 		wp_enqueue_script( 'scrim-tour', $u . 'tour.js', [], $v, false ); // in the head, so Studio sees ScrimTourBoot when it draws its header
 		wp_add_inline_script( 'scrim-tour', 'window.ScrimTourBoot = ' . wp_json_encode( self::boot() ) . ';', 'before' );
@@ -168,7 +168,7 @@ final class Scrim_Tour {
 	/** The toolbar icon needs its style on the front end too. */
 	public static function front_css() {
 		if ( self::can() && is_admin_bar_showing() ) {
-			wp_enqueue_style( 'scrim-tour', plugin_dir_url( __DIR__ ) . 'assets/scrim/tour.css', [], defined( 'CN_VERSION' ) ? CN_VERSION : '1' );
+			wp_enqueue_style( 'scrim-tour', SCRIM_URL . 'assets/tour.css', [], SCRIM_VERSION );
 		}
 	}
 
@@ -178,12 +178,12 @@ final class Scrim_Tour {
 			return;
 		}
 		$st    = self::state();
-		$label = in_array( $st['status'], [ 'running', 'paused' ], true ) ? __( 'Resume the tour', 'channel-network' ) : __( 'Guided tour', 'channel-network' );
+		$label = in_array( $st['status'], [ 'running', 'paused' ], true ) ? __( 'Resume the tour', 'scrim' ) : __( 'Guided tour', 'scrim' );
 		$bar->add_node( [
 			'id'    => 'scrim-tour',
 			'title' => '<span class="ab-icon scrim-tour-ab-icon">' . self::ICON . '</span><span class="ab-label">' . esc_html( $label ) . '</span>',
 			'href'  => admin_url( 'index.php?scrim_tour=start' ),
-			'meta'  => [ 'title' => __( 'Guided tour: a step-by-step walk through setting up your site', 'channel-network' ), 'class' => 'scrim-tour-ab' ],
+			'meta'  => [ 'title' => __( 'Guided tour: a step-by-step walk through setting up your site', 'scrim' ), 'class' => 'scrim-tour-ab' ],
 		] );
 	}
 
@@ -194,16 +194,16 @@ final class Scrim_Tour {
 		}
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$id     = $screen ? (string) $screen->id : '';
-		if ( 'dashboard' !== $id && false === strpos( $id, 'channel-network' ) && false === strpos( $id, 'scrim' ) ) {
+		if ( 'dashboard' !== $id && false === strpos( $id, 'scrim' ) && false === strpos( $id, 'scrim' ) ) {
 			return;
 		}
 		printf(
 			'<div class="notice notice-info scrim-tour-notice"><p><span class="scrim-tour-notice-icon">%1$s</span> <strong>%2$s</strong> %3$s</p><p><button type="button" class="button button-primary" data-scrim-tour="start">%4$s</button> <button type="button" class="button-link" data-scrim-tour="dismiss">%5$s</button></p></div>',
 			self::ICON, // phpcs:ignore WordPress.Security.EscapeOutput -- a constant.
-			esc_html__( 'New here?', 'channel-network' ),
-			esc_html__( 'A short guided tour shows you how to set up your video wall, step by step, pointing at each control. About three minutes.', 'channel-network' ),
-			esc_html__( 'Take the tour', 'channel-network' ),
-			esc_html__( 'Not now (the walking figure in the toolbar starts it any time)', 'channel-network' )
+			esc_html__( 'New here?', 'scrim' ),
+			esc_html__( 'A short guided tour shows you how to set up your video wall, step by step, pointing at each control. About three minutes.', 'scrim' ),
+			esc_html__( 'Take the tour', 'scrim' ),
+			esc_html__( 'Not now (the walking figure in the toolbar starts it any time)', 'scrim' )
 		);
 	}
 

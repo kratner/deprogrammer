@@ -5,7 +5,7 @@
  *
  * Plugin Name:       Channel Network
  * Description:       The "Deprogramming" page: a curated network of YouTube news & politics channels with their latest videos, hand-picked highlights, plus visitor channel and member highlight suggestions.
- * Version:           1.21.0
+ * Version:           1.22.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Keith Ratner
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CN_VERSION', '1.21.0' );
+define( 'CN_VERSION', '1.22.0' );
 define( 'CN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CN_URL', plugin_dir_url( __FILE__ ) );
 
@@ -36,41 +36,11 @@ require_once CN_DIR . 'includes/class-cn-showcase.php'; // Showcase row: overlay
 require_once CN_DIR . 'includes/class-cn-wall.php'; // the page as a wall: order + pins (Scrim Studio home)
 require_once CN_DIR . 'includes/class-cn-members.php';
 require_once CN_DIR . 'includes/class-cn-admin.php';
-require_once CN_DIR . 'scrim/class-scrim-model.php'; // Scrim overlay model (#81); self-contained for #85
-require_once CN_DIR . 'scrim/class-scrim-sync.php';  // import/export bundles
-require_once CN_DIR . 'scrim/class-scrim-starter.php'; // starter pane set (#83)
-require_once CN_DIR . 'scrim/class-scrim-abilities.php'; // abilities: REST, WP-CLI, MCP
 require_once CN_DIR . 'includes/class-cn-abilities.php';
-require_once CN_DIR . 'scrim/class-scrim-studio.php'; // Scrim Studio editor (#82)
-require_once CN_DIR . 'scrim/class-scrim-tour.php'; // guided tour (#105)
 
-Scrim_Model::init();
-Scrim_Sync::init();
-Scrim_Starter::init();
-Scrim_Abilities::init();
-CN_Abilities::init();
-Scrim_Studio::init();
-Scrim_Tour::init();
-add_filter( 'scrim_tour_steps', [ 'CN_Admin', 'tour_steps' ] );
-add_filter( 'scrim_tour_site_url', static fn() => CN_Page::url() );
-add_action( 'scrim_studio_canvas', [ 'CN_Page', 'studio_canvas' ], 10, 2 );
-add_filter( 'scrim_studio_site', static fn() => [ 'captions' => CN_Settings::get( 'hero_captions' ), 'ccGuard' => CN_Settings::get( 'hero_cc_guard' ), 'name' => get_bloginfo( 'name' ) ] );
-add_filter( 'scrim_studio_videos', static function () {
-	$cur = CN_Highlights::current();
-	$out = array_map( static fn( $h ) => [ 'id' => $h['id'], 'title' => $h['title'], 'note' => 'Highlight on the page now' ], $cur );
-	foreach ( array_slice( CN_Highlights::archive( $cur ), 0, 15 ) as $h ) {
-		$out[] = [ 'id' => $h['id'], 'title' => $h['title'], 'note' => 'Earlier highlight' ];
-	}
-	return $out;
-} );
-add_filter( 'scrim_studio_wall', [ 'CN_Wall', 'sections' ] );
-add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos', 'remove' => 'channel-network/showcase-remove' ] );
-add_filter( 'scrim_studio_ability_prefixes', static fn( $p ) => array_merge( (array) $p, [ 'channel-network/' ] ) );
-if ( defined( 'WP_CLI' ) && WP_CLI ) {
-	require_once CN_DIR . 'scrim/class-scrim-cli.php';
-}
-add_filter( 'scrim_youtube_api_key', static fn() => CN_Settings::api_key() );
-add_filter( 'scrim_admin_parent', static fn() => CN_Admin::SLUG );
+// Scrim (overlays, Studio, the hero's panes) is its own plugin since 1.22.0 (#98). The page
+// works without it (no overlays, no Studio); with it, this plugin is Scrim's host.
+add_action( 'plugins_loaded', [ 'CN_Plugin', 'scrim' ], 5 );
 
 register_activation_hook( __FILE__, [ 'CN_Plugin', 'activate' ] );
 register_deactivation_hook( __FILE__, [ 'CN_Plugin', 'deactivate' ] );
@@ -87,6 +57,42 @@ final class CN_Plugin {
 		}
 		CN_Suggestions::install();
 		self::schedule();
+	}
+
+	/** True once the Scrim plugin is loaded (checked after every plugin file has loaded). */
+	public static function has_scrim() {
+		return class_exists( 'Scrim_Model' );
+	}
+
+	/** Wire this site's page into Scrim: the canvas, the wall, the tour and the YouTube key. */
+	public static function scrim() {
+		if ( ! self::has_scrim() ) {
+			add_action( 'admin_notices', static function () {
+				if ( current_user_can( 'activate_plugins' ) ) {
+					echo '<div class="notice notice-warning"><p>' . esc_html__( 'Channel Network: activate the Scrim plugin for the hero overlays and Scrim Studio.', 'channel-network' ) . '</p></div>';
+				}
+			} );
+			return;
+		}
+		CN_Abilities::init();
+		add_filter( 'scrim_cli_categories', static fn( $c ) => array_merge( (array) $c, [ 'channel-network' ] ) );
+		add_filter( 'scrim_tour_steps', [ 'CN_Admin', 'tour_steps' ] );
+		add_filter( 'scrim_tour_site_url', static fn() => CN_Page::url() );
+		add_action( 'scrim_studio_canvas', [ 'CN_Page', 'studio_canvas' ], 10, 2 );
+		add_filter( 'scrim_studio_site', static fn() => [ 'captions' => CN_Settings::get( 'hero_captions' ), 'ccGuard' => CN_Settings::get( 'hero_cc_guard' ), 'name' => get_bloginfo( 'name' ) ] );
+		add_filter( 'scrim_studio_videos', static function () {
+			$cur = CN_Highlights::current();
+			$out = array_map( static fn( $h ) => [ 'id' => $h['id'], 'title' => $h['title'], 'note' => 'Highlight on the page now' ], $cur );
+			foreach ( array_slice( CN_Highlights::archive( $cur ), 0, 15 ) as $h ) {
+				$out[] = [ 'id' => $h['id'], 'title' => $h['title'], 'note' => 'Earlier highlight' ];
+			}
+			return $out;
+		} );
+		add_filter( 'scrim_studio_wall', [ 'CN_Wall', 'sections' ] );
+		add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos', 'remove' => 'channel-network/showcase-remove' ] );
+		add_filter( 'scrim_studio_ability_prefixes', static fn( $p ) => array_merge( (array) $p, [ 'channel-network/' ] ) );
+		add_filter( 'scrim_youtube_api_key', static fn() => CN_Settings::api_key() );
+		add_filter( 'scrim_admin_parent', static fn() => CN_Admin::SLUG );
 	}
 
 	public static function deactivate() {

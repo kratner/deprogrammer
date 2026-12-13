@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-scrim-sync.php
- * PATH: network/wp-plugin/channel-network/scrim/class-scrim-sync.php
+ * PATH: network/wp-plugin/scrim/includes/class-scrim-sync.php
  *
  * Scrim import / export (kratner/planning #81 follow-up). Keith, 2026-12-10: "Can we build
  * an import/export overlays feature so we can test locally and sync with the live site?"
