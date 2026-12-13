@@ -358,3 +358,17 @@ to design attractive and readable displays".
 ## Not yet
 
 Themes (#84).
+
+## Studio editing fixes (1.21.0)
+
+- Framed (YouTube) stages: the info card's width (`info.w`, with `place: "custom"`) now
+  holds in the band below the video, on the site and in Studio. Panes in that band are laid
+  out automatically: Studio no longer lets them be dragged or resized there.
+- The page in each Studio preview scrolls like the real page; selecting something scrolls it
+  (with its label and handle) into view, and "More below" marks content past the first screen.
+  The preview keeps the screen's real size, because the page's layout depends on its height.
+- Double-click a pane on a stage to open it in the Pane Designer; "Back to the stage" (or
+  Escape) returns.
+- Pane Designer: zebra edit border; parts that are invisible at the playhead show as ghosts;
+  empty parts say what they need; the timeline lists every part with its keyframes; panes can
+  be dragged in from the Panes list; pinch or Ctrl/⌘ + scroll zooms the preview.
