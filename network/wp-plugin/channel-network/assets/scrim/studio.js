@@ -322,7 +322,8 @@
 	root.textContent = '';
 	root.removeAttribute('aria-busy');
 	root.append(
-		h('header.sst-head', {}, h('div.sst-brand', { title: 'Home', onclick: () => { if (app.kind !== 'home') open('home'); } }, h('span.sst-logo', { 'aria-hidden': 'true' }), h('div.sst-brand-text', {}, h('div.sst-brand-top', {}, h('strong', { text: 'Scrim Studio' }), h('span.sst-site', { text: B.site.name || '' })), modeLabel)), homeBtn, headTitle, headActions),
+		h('header.sst-head', {}, h('div.sst-brand', { title: 'Home', onclick: () => { if (app.kind !== 'home') open('home'); } }, h('span.sst-logo', { 'aria-hidden': 'true' }), h('div.sst-brand-text', {}, h('div.sst-brand-top', {}, h('strong', { text: 'Scrim Studio' }), h('span.sst-site', { text: B.site.name || '' })), modeLabel)), homeBtn, headTitle, headActions,
+			window.ScrimTourBoot ? h('button.sst-tour-btn', { type: 'button', 'data-scrim-tour': 'launch', title: (window.ScrimTourBoot.text || {}).tour || 'Guided tour', 'aria-label': (window.ScrimTourBoot.text || {}).tour || 'Guided tour', html: window.ScrimTourBoot.icon }) : null),
 		bodyEl
 	);
 
@@ -786,7 +787,7 @@
 			if (!wall.sections.length) { body.append(h('p.sst-empty', { text: 'This site does not list its videos. Use New stage to pick one by link.' })); return; }
 			wall.sections.forEach((sec) => {
 				const shown = sec.items.filter(matches);
-				const grid = h('ol.sst-wgrid' + (sec.order && wall.filter === 'all' ? '.is-sortable' : ''), { 'aria-label': sec.label });
+				const grid = h('ol.sst-wgrid' + (sec.order && wall.filter === 'all' ? '.is-sortable' : ''), { 'aria-label': sec.label, 'data-sec': sec.key });
 				sec.items.forEach((v, i) => grid.append(card(sec, v, i)));
 				grid.addEventListener('dragover', onOver);
 				grid.addEventListener('drop', (e) => { e.preventDefault(); if (drag && drag.li.parentNode === grid) drag.ok = true; });

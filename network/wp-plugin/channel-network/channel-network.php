@@ -5,7 +5,7 @@
  *
  * Plugin Name:       Channel Network
  * Description:       The "Deprogramming" page: a curated network of YouTube news & politics channels with their latest videos, hand-picked highlights, plus visitor channel and member highlight suggestions.
- * Version:           1.18.1
+ * Version:           1.19.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Keith Ratner
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CN_VERSION', '1.18.1' );
+define( 'CN_VERSION', '1.19.0' );
 define( 'CN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CN_URL', plugin_dir_url( __FILE__ ) );
 
@@ -42,6 +42,7 @@ require_once CN_DIR . 'scrim/class-scrim-starter.php'; // starter pane set (#83)
 require_once CN_DIR . 'scrim/class-scrim-abilities.php'; // abilities: REST, WP-CLI, MCP
 require_once CN_DIR . 'includes/class-cn-abilities.php';
 require_once CN_DIR . 'scrim/class-scrim-studio.php'; // Scrim Studio editor (#82)
+require_once CN_DIR . 'scrim/class-scrim-tour.php'; // guided tour (#105)
 
 Scrim_Model::init();
 Scrim_Sync::init();
@@ -49,6 +50,9 @@ Scrim_Starter::init();
 Scrim_Abilities::init();
 CN_Abilities::init();
 Scrim_Studio::init();
+Scrim_Tour::init();
+add_filter( 'scrim_tour_steps', [ 'CN_Admin', 'tour_steps' ] );
+add_filter( 'scrim_tour_site_url', static fn() => CN_Page::url() );
 add_action( 'scrim_studio_canvas', [ 'CN_Page', 'studio_canvas' ], 10, 2 );
 add_filter( 'scrim_studio_site', static fn() => [ 'captions' => CN_Settings::get( 'hero_captions' ), 'ccGuard' => CN_Settings::get( 'hero_cc_guard' ), 'name' => get_bloginfo( 'name' ) ] );
 add_filter( 'scrim_studio_videos', static function () {

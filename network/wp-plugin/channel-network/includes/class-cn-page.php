@@ -31,6 +31,12 @@ final class CN_Page {
 	}
 
 	/** The support page (Ko-fi), or '' when none is set. */
+	/** The network page's address (the site's home when there is none yet). */
+	public static function url() {
+		$page = get_posts( [ 'post_type' => 'page', 'post_status' => [ 'publish', 'private' ], 'meta_key' => self::META, 'meta_value' => '1', 'numberposts' => 1, 'fields' => 'ids' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		return $page ? (string) get_permalink( $page[0] ) : home_url( '/' );
+	}
+
 	public static function support_url() {
 		return (string) CN_Settings::get( 'support_url' );
 	}

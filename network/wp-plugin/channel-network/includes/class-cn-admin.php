@@ -150,6 +150,39 @@ final class CN_Admin {
 		echo '</div>';
 	}
 
+	/**
+	 * Channel Network's steps in the guided tour (#105): settings and queues. Scrim adds the
+	 * welcome, Studio and closing steps (Scrim_Tour::steps()).
+	 */
+	public static function tour_steps( $steps ) {
+		$set  = [ 'page' => self::SLUG, 'tab' => 'settings', 'defaultTab' => 'suggestions' ];
+		$surl = self::url( [ 'tab' => 'settings' ] );
+		$mine = [
+			[ 'id' => 'source', 'order' => 10, 'screen' => $set, 'url' => $surl, 'target' => '[data-scrim-tour="source"]',
+				'title' => __( 'Where the videos come from', 'channel-network' ),
+				'text'  => __( 'The wall fills itself from your channel lineup. Choose how new videos are fetched: YouTube’s RSS feeds, or the YouTube Data API. Automatic uses the API when a key is set, and RSS otherwise.', 'channel-network' ) ],
+			[ 'id' => 'apikey', 'order' => 15, 'screen' => $set, 'url' => $surl, 'target' => '[data-scrim-tour="apikey"]',
+				'title' => __( 'Your YouTube Data API key', 'channel-network' ),
+				'text'  => __( 'Optional. Paste a key from Google Cloud to use the API. It is stored on this site only and never shown on the page.', 'channel-network' ) ],
+			[ 'id' => 'members', 'order' => 20, 'screen' => $set, 'url' => $surl, 'target' => '[data-scrim-tour="members"]',
+				'title' => __( 'Let visitors sign in', 'channel-network' ),
+				'text'  => __( 'Members can follow channels, save videos and suggest videos for you to highlight. Accounts are created on this site only.', 'channel-network' ) ],
+			[ 'id' => 'hero', 'order' => 30, 'screen' => $set, 'url' => $surl, 'target' => '[data-scrim-tour="herovideo"]',
+				'title' => __( 'The hero at the top of the page', 'channel-network' ),
+				'text'  => __( 'A full-width video plays behind your page’s headline. Pick where it comes from: the first highlight (a YouTube video, shown framed, so nothing covers its player), or the first video in your Showcase, which can carry live overlays.', 'channel-network' ) ],
+			[ 'id' => 'credit', 'order' => 35, 'screen' => $set, 'url' => $surl, 'target' => '[data-scrim-tour="credit"]',
+				'title' => __( 'The footer credit', 'channel-network' ),
+				'text'  => __( '“Made with Scrim · A Four Ounces project” shows in the footer. It’s on by default; untick it to hide it.', 'channel-network' ) ],
+			[ 'id' => 'suggestions', 'order' => 40, 'screen' => [ 'page' => self::SLUG, 'tab' => 'suggestions', 'defaultTab' => 'suggestions' ], 'url' => self::url( [ 'tab' => 'suggestions' ] ), 'target' => '.nav-tab-wrapper',
+				'title' => __( 'What visitors send you', 'channel-network' ),
+				'text'  => __( 'Visitors suggest channels, members suggest videos, and anyone can write in the suggestion box. Each lands in its own tab here, waiting for you to approve, reject or mark it as spam. Nothing goes on the page until you approve it.', 'channel-network' ) ],
+			[ 'id' => 'highlights', 'order' => 50, 'screen' => [ 'page' => self::SLUG, 'tab' => 'highlights', 'defaultTab' => 'suggestions' ], 'url' => self::url( [ 'tab' => 'highlights' ] ), 'target' => '.nav-tab-wrapper a[href*="tab=highlights"]',
+				'title' => __( 'Highlights: your hand-picked videos', 'channel-network' ),
+				'text'  => __( 'Feature YouTube videos on the page here, each with a note if you like, and approve the videos members suggest. The first highlight leads the page; change the order here or in Scrim Studio.', 'channel-network' ) ],
+		];
+		return array_merge( (array) $steps, $mine );
+	}
+
 	/** Shows where the network page is, or how to create it. */
 	private static function page_notice() {
 		$pages = get_posts( [ 'post_type' => 'page', 'post_status' => [ 'publish', 'draft', 'private' ], 'meta_key' => CN_Page::META, 'meta_value' => '1', 'numberposts' => 1 ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
@@ -619,7 +652,7 @@ final class CN_Admin {
 		$o = CN_Settings::OPTION;
 		?>
 		<table class="form-table" role="presentation">
-			<tr><th scope="row">Video source</th><td>
+			<tr data-scrim-tour="source"><th scope="row">Video source</th><td>
 				<select name="<?php echo esc_attr( $o ); ?>[source]">
 					<option value="auto" <?php selected( $s['source'], 'auto' ); ?>>Automatic (Data API if a key is set, else RSS)</option>
 					<option value="api" <?php selected( $s['source'], 'api' ); ?>>YouTube Data API</option>
@@ -627,7 +660,7 @@ final class CN_Admin {
 				</select>
 				<p class="description">Currently using: <strong><?php echo esc_html( 'api' === CN_Settings::effective_source() ? 'YouTube Data API' : 'RSS feeds' ); ?></strong></p>
 			</td></tr>
-			<tr><th scope="row">YouTube Data API key</th><td>
+			<tr data-scrim-tour="apikey"><th scope="row">YouTube Data API key</th><td>
 				<?php if ( $constant ) : ?>
 					<p>Set in <code>wp-config.php</code> (<code>CN_YT_API_KEY</code>).</p>
 				<?php else : ?>
@@ -639,12 +672,12 @@ final class CN_Admin {
 			<tr><th scope="row">Habit influence</th><td><input type="number" min="0" max="30" name="<?php echo esc_attr( $o ); ?>[habit_strength]" value="<?php echo (int) $s['habit_strength']; ?>"> <span class="description">How strongly the "Top picks" order follows your viewing habits versus recency. 10 = default; 0 = newest first; 20 = habits dominate.</span></td></tr>
 			<tr><th scope="row">Most videos per channel</th><td><input type="number" min="1" max="15" name="<?php echo esc_attr( $o ); ?>[per_channel]" value="<?php echo (int) $s['per_channel']; ?>"> <span class="description">Your most-watched channel gets this many slots in the stream; lighter channels get proportionally fewer (at least 1).</span></td></tr>
 			<tr><th scope="row">Show videos from the last</th><td><input type="number" min="1" max="60" name="<?php echo esc_attr( $o ); ?>[max_age_days]" value="<?php echo (int) $s['max_age_days']; ?>"> days</td></tr>
-			<tr><th scope="row">Member sign-in</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[members_enabled]" value="1" <?php checked( $s['members_enabled'], 1 ); ?>> Let visitors sign in (Google or emailed link) to follow channels and save videos</label><p class="description">Accounts are created on this site only, as subscribers. Members: <?php echo (int) count( get_users( [ 'role' => 'subscriber', 'fields' => 'ID' ] ) ); ?>.</p></td></tr>
+			<tr data-scrim-tour="members"><th scope="row">Member sign-in</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[members_enabled]" value="1" <?php checked( $s['members_enabled'], 1 ); ?>> Let visitors sign in (Google or emailed link) to follow channels and save videos</label><p class="description">Accounts are created on this site only, as subscribers. Members: <?php echo (int) count( get_users( [ 'role' => 'subscriber', 'fields' => 'ID' ] ) ); ?>.</p></td></tr>
 			<tr><th scope="row">Email me</th><td><fieldset><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[notify_videos]" value="1" <?php checked( $s['notify_videos'], 1 ); ?>> When a member suggests a video</label><br><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[notify_channels]" value="1" <?php checked( $s['notify_channels'], 1 ); ?>> When a visitor suggests a channel</label><br><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[notify_feedback]" value="1" <?php checked( $s['notify_feedback'], 1 ); ?>> When someone writes in the suggestion box</label></fieldset><p class="description">Sent to <?php echo esc_html( (string) apply_filters( 'cn_notify_email', get_option( 'admin_email' ) ) ); ?> (Settings → General → Administration Email Address), each with a link straight to its queue.</p></td></tr>
 			<tr><th scope="row">Support link</th><td><input type="url" class="regular-text" name="<?php echo esc_attr( $o ); ?>[support_url]" value="<?php echo esc_attr( $s['support_url'] ); ?>" placeholder="https://ko-fi.com/…"><p class="description">Where "Support" links go (top bar, account menu, footer). Leave empty to hide them.</p></td></tr>
 			<tr><th scope="row">Google client ID</th><td><input type="text" class="regular-text" name="<?php echo esc_attr( $o ); ?>[google_client_id]" value="<?php echo esc_attr( $s['google_client_id'] ); ?>" placeholder="<?php echo esc_attr( CN_Members::google_client_id() ? 'Using Site Kit\'s: ' . CN_Members::google_client_id() : '…apps.googleusercontent.com' ); ?>"><p class="description">Leave empty to reuse Site Kit's Sign in with Google client. Its authorized JavaScript origins must include this site's address.</p></td></tr>
-			<tr><th scope="row">Featured hero</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[hero]" value="1" <?php checked( $s['hero'], 1 ); ?>> Show the first highlight as a full-screen background video at the top of the page</label><p class="description">Muted and looping, with a glass info panel and sound/pause buttons. Off: the first highlight shows as the large card in Highlighted, as before.</p></td></tr>
-			<tr><th scope="row">Hero video</th><td>
+			<tr data-scrim-tour="hero"><th scope="row">Featured hero</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[hero]" value="1" <?php checked( $s['hero'], 1 ); ?>> Show the first highlight as a full-screen background video at the top of the page</label><p class="description">Muted and looping, with a glass info panel and sound/pause buttons. Off: the first highlight shows as the large card in Highlighted, as before.</p></td></tr>
+			<tr data-scrim-tour="herovideo"><th scope="row">Hero video</th><td>
 				<select name="<?php echo esc_attr( $o ); ?>[hero_source]">
 					<option value="highlight" <?php selected( $s['hero_source'], 'highlight' ); ?>>The first highlight</option>
 					<option value="showcase" <?php selected( $s['hero_source'], 'showcase' ); ?>>The first Showcase video</option>
@@ -666,7 +699,7 @@ final class CN_Admin {
 				<p class="description"><?php if ( 'allow' === $s['hero_cc_guard'] && 'off' !== $s['hero_captions'] ) : ?><strong style="color:#b32d2e">Warning:</strong> panels can hide captions, which some visitors depend on. <?php endif; ?>When you're signed in, the page marks any panel that covers captions.</p>
 			</td></tr>
 			<tr><th scope="row">Field guide</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[field_guide]" value="1" <?php checked( $s['field_guide'], 1 ); ?>> Show "Know the hooks before you watch" (4 rotating Articles posts from this site) near the bottom of the page</label></td></tr>
-			<tr><th scope="row">Footer credit</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[credit]" value="1" <?php checked( $s['credit'], 1 ); ?>> Show "Made with Scrim · A Four Ounces project" in the footer</label></td></tr>
+			<tr data-scrim-tour="credit"><th scope="row">Footer credit</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[credit]" value="1" <?php checked( $s['credit'], 1 ); ?>> Show "Made with Scrim · A Four Ounces project" in the footer</label></td></tr>
 			<tr><th scope="row">Shorts</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[exclude_shorts]" value="1" <?php checked( $s['exclude_shorts'], 1 ); ?>> Leave YouTube Shorts out of the stream</label></td></tr>
 		</table>
 		<?php

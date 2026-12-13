@@ -313,6 +313,28 @@ section above Recently watched, for Scrim videos (and YouTube videos). Settings:
 `highlight` | `showcase` (which video the hero plays), and `credit` (the footer's "Made
 with Scrim · A Four Ounces project", on by default).
 
+## Guided tour (#105, 1.19.0)
+
+`Scrim_Tour` (scrim/class-scrim-tour.php, assets/scrim/tour.js + tour.css). Steps come
+from the `scrim_tour_steps` filter: Scrim gives the welcome, the two Studio steps and the
+close, and Channel Network adds Settings and queue steps (`CN_Admin::tour_steps`). A step
+is `id`, `order`, `title`, `text`, `screen` (`any`, or `page` + optional `tab` /
+`defaultTab`), `url` (where Next goes when the step is on another screen), `target` (CSS
+selector; spotlighted, and none means a centered card) and an optional `link`. Settings
+rows carry `data-scrim-tour="…"` to be pointed at.
+
+- Launcher: a walking figure, not a question mark, since that is for help (#106). It's in
+  the toolbar (front and back) and in Studio's header.
+- First run: a notice on the dashboard and the plugin's screens until the tour is started
+  or dismissed.
+- Progress is per user, in user meta `scrim_tour`: `{ status: new | running | paused | done
+  | dismissed, step }`. REST `GET/POST /scrim/v1/tour`, abilities `scrim/tour-status` and
+  `scrim/tour-reset`, and `wp scrim tour status|reset [--user=]`.
+- In the card: Next / Back, arrow keys, and a step list (jump to any step). Esc or × pauses
+  the tour, and the launcher resumes it on the paused step's screen. "End the tour" sets it
+  done.
+- Text is all `__()` in PHP and goes to the script in the boot data (#104).
+
 ## Not yet
 
 Themes (#84).

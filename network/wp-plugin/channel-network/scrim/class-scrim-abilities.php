@@ -124,6 +124,16 @@ class Scrim_Abilities {
 		self::add( 'scrim/import', 'Import a bundle', 'Applies a bundle from scrim/export: creates new documents, updates changed ones (matched by uid), deletes nothing. Use dry_run first to see what would change.',
 			static fn( $in ) => Scrim_Sync::import( $in['bundle'] ?? null, ! empty( $in['dry_run'] ) ), self::req( [ 'bundle' => [ 'type' => 'object', 'additionalProperties' => true, 'description' => 'A bundle from scrim/export.' ], 'dry_run' => [ 'type' => 'boolean', 'default' => false ] ], [ 'bundle' ] ), [ 'idempotent' => true ] );
 
+		// Guided tour (#105): one user's progress, and starting it over.
+		$tuser = [ 'type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => 'User id (0 = you).' ];
+		self::add( 'scrim/tour-status', 'Guided tour progress', 'Where a user is in the guided tour: status (new, running, paused, done or dismissed), the current step, and every step id and title.',
+			static function ( $in = null ) {
+				$u = (int) ( $in['user'] ?? 0 );
+				return Scrim_Tour::state( $u ) + [ 'steps' => array_map( static fn( $s ) => [ 'id' => $s['id'], 'title' => $s['title'] ], Scrim_Tour::steps() ) ];
+			}, self::req( [ 'user' => $tuser ], [] ), $ro );
+		self::add( 'scrim/tour-reset', 'Start the guided tour over', 'Resets a user\'s guided tour to new: the first-run offer shows again in wp-admin.',
+			static fn( $in = null ) => Scrim_Tour::reset( (int) ( $in['user'] ?? 0 ) ), self::req( [ 'user' => $tuser ], [] ), [ 'idempotent' => true ] );
+
 		self::add( 'scrim/install-starter', 'Install the starter panes', 'Adds the starter pane set (lower third, source, fact check, quote, key number, chapter, context, live, neon headline, topic tag, call to action). Existing panes are never changed; with restore, starter panes deleted earlier come back. Returns what was created.',
 			static fn( $in = null ) => Scrim_Starter::install( ! empty( $in['restore'] ) ), self::req( [ 'restore' => [ 'type' => 'boolean', 'default' => false ] ], [] ), [ 'idempotent' => true ] );
 
