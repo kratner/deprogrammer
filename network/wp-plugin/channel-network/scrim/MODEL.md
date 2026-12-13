@@ -10,6 +10,9 @@ Requirements (Keith, 2026-12-09):
 - Every pane has its own timeline. Its length is configurable, and it loops or plays once.
 - A cue places a pane on a source video. The source video's length sets the main timeline.
 - Videos are only ever embedded, never hosted: YouTube first, other embeddable services later.
+  *Changed in 1.18.0 (Keith, 2026-12-12): YouTube does not allow overlays, so overlays now
+  need a Scrim video, a file the site plays itself. YouTube stages are framed. See "Scrim
+  videos and framed mode" below.*
 - No new services: WordPress on the existing hosting, plus YouTube.
 
 ## Storage
@@ -20,7 +23,8 @@ for people only.
 | Post type      | Holds                                    | Lookup |
 |----------------|------------------------------------------|--------|
 | `scrim_pane`   | one reusable pane (often a compound)     | post id |
-| `scrim_stage`  | the cues for one source video            | meta `_scrim_video` = `youtube:<id>` |
+| `scrim_stage`  | the cues for one source video            | meta `_scrim_video` = `youtube:<id>` or `file:<uid>` |
+| `scrim_source` | one Scrim video: a file the site plays (1.18.0) | meta `_scrim_uid` |
 
 This needs no custom tables and nothing to migrate, and export/import comes free. Every
 save runs `Scrim_Model::sanitize_pane()` or `sanitize_stage()` against
@@ -269,6 +273,46 @@ wp-admin → Channel Network → Scrim Studio (`scrim/class-scrim-studio.php`,
   `entry.destroy()`, `Scrim.animate`, `Scrim.captions.zone(hero, true)`, the hero entry's
   `ensure()` and `setPaused()`, and the YouTube adapter's `seek(t)`.
 
+## Scrim videos and framed mode (1.18.0)
+
+Keith, 2026-12-12: "We need to be able to demonstrate the overlays functionality. We
+cannot risk violating YouTubes T and C's." YouTube's Required Minimum Functionality says:
+"You must not display overlays, frames, or other visual elements in front of any part of
+a YouTube embedded player, including player controls". It also says the player must not
+be cropped or changed, may autoplay only when more than half of it is visible, and must
+be at least 200x200. Vimeo (API Addendum §3.4, Player Integrity) and Rumble have the same
+kind of rule. So:
+
+- **Framed mode.** `Scrim_Model::overlays_ok($provider)` (the filter
+  `scrim_overlay_providers`, default `['file']`) and `Scrim.overlays` / `Scrim.framed(doc)`
+  in the runtime decide it. On a stage for a provider that isn't allowed overlays, every
+  cue goes to the flow band outside the player, and nothing is drawn over the player. A
+  YouTube hero (`.scrim-hero.is-framed`) shows the whole player, not cropped or scaled,
+  with the info card, band and controls below it. The hero autoplays only when more than
+  half of it is visible.
+- **Scrim videos** (`scrim_source`, type `source` in types.json). Each is either a
+  `media` attachment (a `video/*` file in the Media Library) or an https `src`, plus an
+  optional poster (`posterMedia` / `poster`), title, description, duration, `license`
+  (own, public-domain, cc0, cc-by, cc-by-sa, pexels, other), `credit`, `creditUrl` and
+  `sourceUrl`. Attachment ids are turned into URLs when the video is read
+  (`Scrim_Model::source()`; REST `GET /scrim/v1/source?id=<uid>`). A stage for one has
+  `video: { provider: "file", id: <uid> }`.
+- The runtime's `Scrim.providers.file` is an HTML5 `<video>` with the same controller as
+  the YouTube adapter. A muted, looping background video in the hero, with controls in
+  the player dialog. hls.js loads only for `.m3u8` sources.
+- Abilities `scrim/list-videos`, `get-video`, `save-video`, `delete-video`; WP-CLI
+  `wp scrim video list|get|save|delete|add`.
+- Sync: bundles carry `videos` (as file URLs, since attachment ids are per site). On
+  import, a Scrim video that is already on the site is kept as it is, and one without an
+  https URL is skipped.
+- Studio: Scrim videos show their poster. A Scrim video's stage plays the file on the
+  canvas. A YouTube stage's Video panel says it is framed.
+
+Channel Network's **Showcase** (option `cn_showcase`, `CN_Showcase`) is the hand-placed
+section above Recently watched, for Scrim videos (and YouTube videos). Settings: `hero_source`
+`highlight` | `showcase` (which video the hero plays), and `credit` (the footer's "Made
+with Scrim · A Four Ounces project", on by default).
+
 ## Not yet
 
-Themes (#84), and stages for providers other than YouTube.
+Themes (#84).

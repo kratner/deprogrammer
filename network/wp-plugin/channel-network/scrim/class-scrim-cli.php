@@ -7,7 +7,7 @@
  *   wp scrim demo --video=<id> [--next=<id>]   sample panes + a stage for a video
  *   wp scrim validate                          re-check every saved pane and stage
  *   wp scrim remove-demo                       delete what "demo" made
- *   wp scrim export [--video=<id>] [--file=<path>]   bundle of panes + stages (Scrim_Sync)
+ *   wp scrim export [--video=<id>] [--file=<path>]   bundle of Scrim videos, panes + stages (Scrim_Sync)
  *   wp scrim import <file> [--dry-run]               apply a bundle (run with --user=<admin>)
  *   wp scrim ability list [--category=<c>] [--format=json]   every Scrim / Channel Network ability
  *   wp scrim ability run <name> [--input=<json>|-]           run one (JSON out); MCP uses this
@@ -127,7 +127,7 @@ class Scrim_CLI {
 	 */
 	public function export( $args, $assoc ) {
 		$v      = (string) ( $assoc['video'] ?? '' );
-		$bundle = Scrim_Sync::export( '' !== $v ? 'youtube:' . $v : '' );
+		$bundle = Scrim_Sync::export( '' !== $v ? ( preg_match( '/^[0-9a-f]{8}-[0-9a-f-]{27}$/', $v ) ? 'file:' : 'youtube:' ) . $v : '' );
 		$json   = wp_json_encode( $bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		if ( ! empty( $assoc['file'] ) ) {
 			file_put_contents( $assoc['file'], $json . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -262,6 +262,57 @@ class Scrim_CLI {
 		$this->crud( 'stage', $args, $assoc );
 	}
 
+	/**
+	 * Scrim videos (1.18.0): files the site plays in its own player, so panes may sit on top.
+	 * list | get <id> | save [<file>|-] [--id=<id>] [--title=<t>] | delete <id> | add
+	 *
+	 * ## OPTIONS
+	 * <action>
+	 * : list, get, save, delete or add
+	 * [<arg>]
+	 * : Id (get, delete) or document file (save; "-" = stdin).
+	 * [--id=<id>]
+	 * : For save: update this video instead of creating one.
+	 * [--title=<title>]
+	 * : For save and add.
+	 * [--media=<id>]
+	 * : For add: a video in the Media Library (attachment id).
+	 * [--poster-media=<id>]
+	 * : For add: a poster image in the Media Library.
+	 * [--src=<url>]
+	 * : For add: or an https video file elsewhere (.mp4, .webm or .m3u8).
+	 * [--poster=<url>]
+	 * : For add.
+	 * [--license=<license>]
+	 * : For add: own, public-domain, cc0, cc-by, cc-by-sa, pexels or other.
+	 * [--credit=<text>]
+	 * : For add: the credit line shown with the video.
+	 * [--credit-url=<url>]
+	 * : For add.
+	 * [--source-url=<url>]
+	 * : For add: where the file came from.
+	 *
+	 * ## EXAMPLES
+	 *     wp scrim video add --src=https://example.org/clip.mp4 --title="Launch" --license=public-domain --credit="NASA" --user=admin
+	 */
+	public function video( $args, $assoc ) {
+		if ( 'add' === ( $args[0] ?? '' ) ) {
+			$doc = [];
+			foreach ( [ 'media' => 'media', 'poster-media' => 'posterMedia', 'src' => 'src', 'poster' => 'poster', 'title' => 'title', 'license' => 'license', 'credit' => 'credit', 'credit-url' => 'creditUrl', 'source-url' => 'sourceUrl' ] as $flag => $key ) {
+				if ( isset( $assoc[ $flag ] ) ) {
+					$doc[ $key ] = $assoc[ $flag ];
+				}
+			}
+			$r = wp_get_ability( 'scrim/save-video' )->execute( [ 'doc' => $doc ] + ( isset( $assoc['title'] ) ? [ 'title' => $assoc['title'] ] : [] ) );
+			if ( is_wp_error( $r ) ) {
+				\WP_CLI::error( $r->get_error_message() );
+			}
+			\WP_CLI::success( sprintf( 'Added Scrim video %d "%s" (uid %s).', $r['id'], $r['title'], $r['uid'] ) );
+			return;
+		}
+		$this->crud( 'video', $args, $assoc );
+	}
+
 	private function crud( $kind, $args, $assoc ) {
 		$action = $args[0] ?? 'list';
 		$run    = function ( $name, $input = null ) {
@@ -274,7 +325,7 @@ class Scrim_CLI {
 		switch ( $action ) {
 			case 'list':
 				$rows = $run( "scrim/list-{$kind}s" );
-				\WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $rows, 'pane' === $kind ? [ 'id', 'title', 'status', 'type', 'aspect', 'uid' ] : [ 'id', 'title', 'status', 'cues', 'uid' ] );
+				\WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $rows, [ 'pane' => [ 'id', 'title', 'status', 'type', 'aspect', 'uid' ], 'stage' => [ 'id', 'title', 'status', 'cues', 'uid' ], 'video' => [ 'id', 'title', 'status', 'license', 'uid' ] ][ $kind ] );
 				return;
 			case 'get':
 				\WP_CLI::line( wp_json_encode( $run( "scrim/get-$kind", [ 'id' => (int) ( $args[1] ?? 0 ) ] ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );

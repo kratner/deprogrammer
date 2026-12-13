@@ -71,6 +71,23 @@
       "fields": {}
     }
   },
+  "stageVideo": {
+    "provider": { "kind": "enum", "options": ["youtube", "file"], "default": "youtube", "label": "Source: youtube (panes go around the video) or file (a Scrim video: panes may sit on top)" },
+    "id":       { "kind": "video", "default": "" }
+  },
+  "source": {
+    "media":     { "kind": "number", "min": 0, "max": 999999999, "default": 0, "label": "Video file from the Media Library (attachment id; wins over src)" },
+    "src":       { "kind": "url", "default": "", "label": "Or a video file elsewhere (https: .mp4, .webm or an .m3u8 stream)" },
+    "posterMedia": { "kind": "number", "min": 0, "max": 999999999, "default": 0, "label": "Poster from the Media Library (attachment id; wins over poster)" },
+    "poster":    { "kind": "url", "default": "", "label": "Or a poster image elsewhere (https)" },
+    "title":     { "kind": "text", "default": "", "label": "Title" },
+    "description": { "kind": "longtext", "default": "", "label": "Description" },
+    "duration":  { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Length (s, 0 = read from the file)" },
+    "license":   { "kind": "enum", "options": ["own", "public-domain", "cc0", "cc-by", "cc-by-sa", "pexels", "other"], "default": "own", "label": "License: own = you hold the rights" },
+    "credit":    { "kind": "text", "default": "", "label": "Credit line (shown with the video; required for cc-by, cc-by-sa and public-domain sources such as NASA)" },
+    "creditUrl": { "kind": "url", "default": "", "label": "Credit link" },
+    "sourceUrl": { "kind": "url", "default": "", "label": "Where the file came from" }
+  },
   "stage": {
     "captions": { "kind": "enum", "options": ["inherit", "on", "viewer", "off"], "default": "inherit", "label": "Captions on this video (inherit = the site setting)" }
   },

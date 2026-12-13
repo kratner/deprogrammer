@@ -24,6 +24,8 @@ final class CN_Settings {
 			'max_age_days'    => 7,      // older videos drop out of the stream
 			'exclude_shorts'  => 1,
 			'hero'            => 1,      // Scrim hero: first highlight as a full-screen background video (#80)
+			'hero_source'     => 'highlight', // 1.18.0: highlight (first highlight; YouTube = framed) or showcase (first Showcase video)
+			'credit'          => 1,      // 1.18.0: "Made with Scrim · A Four Ounces project" in the footer (Keith, 2026-12-12: on by default, can be turned off)
 			'hero_captions'   => 'on',   // Scrim captions: on (shown, framed to stay visible) / viewer (YouTube's default) / off
 			'hero_cc_guard'   => 'move', // panels covering captions: move (clear them) / allow (creator accepts the overlap)
 			'field_guide'     => 0,      // "Know the hooks before you watch" section; on hold (Keith, 2026-10-13)
@@ -44,7 +46,7 @@ final class CN_Settings {
 	public static function get( $key ) {
 		$all = self::all();
 		$v   = $all[ $key ] ?? null;
-		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled', 'hero', 'notify_videos', 'notify_channels', 'notify_feedback' ], true ) ) {
+		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled', 'hero', 'credit', 'notify_videos', 'notify_channels', 'notify_feedback' ], true ) ) {
 			$v = (int) $v;
 		}
 		if ( 'refresh_minutes' === $key ) {
@@ -80,6 +82,8 @@ final class CN_Settings {
 		$out['exclude_shorts']  = empty( $input['exclude_shorts'] ) ? 0 : 1;
 		$out['field_guide']     = empty( $input['field_guide'] ) ? 0 : 1;
 		$out['hero']            = empty( $input['hero'] ) ? 0 : 1;
+		$out['hero_source']     = in_array( $input['hero_source'] ?? '', [ 'highlight', 'showcase' ], true ) ? $input['hero_source'] : $d['hero_source'];
+		$out['credit']          = empty( $input['credit'] ) ? 0 : 1;
 		$out['hero_captions']   = in_array( $input['hero_captions'] ?? '', [ 'on', 'viewer', 'off' ], true ) ? $input['hero_captions'] : $d['hero_captions'];
 		$out['hero_cc_guard']   = in_array( $input['hero_cc_guard'] ?? '', [ 'move', 'allow' ], true ) ? $input['hero_cc_guard'] : $d['hero_cc_guard'];
 		$out['members_enabled'] = empty( $input['members_enabled'] ) ? 0 : 1;

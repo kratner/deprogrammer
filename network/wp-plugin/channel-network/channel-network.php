@@ -5,7 +5,7 @@
  *
  * Plugin Name:       Channel Network
  * Description:       The "Deprogramming" page: a curated network of YouTube news & politics channels with their latest videos, hand-picked highlights, plus visitor channel and member highlight suggestions.
- * Version:           1.17.4
+ * Version:           1.18.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Keith Ratner
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CN_VERSION', '1.17.4' );
+define( 'CN_VERSION', '1.18.0' );
 define( 'CN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CN_URL', plugin_dir_url( __FILE__ ) );
 
@@ -32,6 +32,7 @@ require_once CN_DIR . 'includes/class-cn-suggestions.php';
 require_once CN_DIR . 'includes/class-cn-highlights.php';
 require_once CN_DIR . 'includes/class-cn-page.php';
 require_once CN_DIR . 'includes/class-cn-history.php';
+require_once CN_DIR . 'includes/class-cn-showcase.php'; // Showcase row: overlay demos (1.18.0)
 require_once CN_DIR . 'includes/class-cn-wall.php'; // the page as a wall: order + pins (Scrim Studio home)
 require_once CN_DIR . 'includes/class-cn-members.php';
 require_once CN_DIR . 'includes/class-cn-admin.php';
@@ -59,7 +60,7 @@ add_filter( 'scrim_studio_videos', static function () {
 	return $out;
 } );
 add_filter( 'scrim_studio_wall', [ 'CN_Wall', 'sections' ] );
-add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos' ] );
+add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos', 'remove' => 'channel-network/showcase-remove' ] );
 add_filter( 'scrim_studio_ability_prefixes', static fn( $p ) => array_merge( (array) $p, [ 'channel-network/' ] ) );
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once CN_DIR . 'scrim/class-scrim-cli.php';

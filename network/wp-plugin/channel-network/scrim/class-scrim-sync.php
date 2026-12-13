@@ -28,6 +28,7 @@ class Scrim_Sync {
 	public static function init() {
 		add_action( 'save_post_' . Scrim_Model::PANE, [ __CLASS__, 'ensure_uid' ] );
 		add_action( 'save_post_' . Scrim_Model::STAGE, [ __CLASS__, 'ensure_uid' ] );
+		add_action( 'save_post_' . Scrim_Model::SOURCE, [ __CLASS__, 'ensure_uid' ] ); // a file stage's video id is this uid
 		add_action( 'admin_menu', [ __CLASS__, 'menu' ], 20 );
 		add_action( 'admin_post_scrim_export', [ __CLASS__, 'download' ] );
 		add_action( 'admin_post_scrim_import', [ __CLASS__, 'upload' ] );
@@ -151,7 +152,24 @@ class Scrim_Sync {
 		$item = static function ( $p, $doc ) {
 			return [ 'uid' => self::ensure_uid( $p->ID ), 'title' => $p->post_title, 'status' => $p->post_status, 'doc' => $doc ];
 		};
-		$out = [ 'scrim_bundle' => 1, 'exported' => gmdate( 'c' ), 'site' => wp_parse_url( home_url(), PHP_URL_HOST ), 'panes' => [], 'stages' => [] ];
+		// Scrim videos (1.18.0): all of them, or the one a file stage plays. Media Library ids
+		// mean nothing on another site, so they go out as the file's URL.
+		$src_q = [ 'post_type' => Scrim_Model::SOURCE, 'post_status' => [ 'publish', 'draft', 'pending', 'private' ], 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC' ];
+		if ( '' !== $video ) {
+			$src_q['meta_key']   = self::META; // phpcs:ignore WordPress.DB.SlowDBQuery
+			$src_q['meta_value'] = 0 === strpos( $video, 'file:' ) ? substr( $video, 5 ) : '-'; // phpcs:ignore WordPress.DB.SlowDBQuery
+		}
+		$out = [ 'scrim_bundle' => 1, 'exported' => gmdate( 'c' ), 'site' => wp_parse_url( home_url(), PHP_URL_HOST ), 'videos' => [], 'panes' => [], 'stages' => [] ];
+		foreach ( get_posts( $src_q ) as $v ) {
+			$doc = Scrim_Model::source( self::ensure_uid( $v->ID ), true );
+			if ( $doc ) {
+				unset( $doc['id'], $doc['title'], $doc['media'], $doc['posterMedia'] );
+				$out['videos'][] = $item( $v, $doc );
+			}
+		}
+		if ( ! $out['videos'] ) {
+			unset( $out['videos'] );
+		}
 		foreach ( $panes as $p ) {
 			$out['panes'][] = $item( $p, self::map_refs( Scrim_Model::doc( $p ) ?: [], $to_uid ) );
 		}
@@ -175,6 +193,19 @@ class Scrim_Sync {
 		}
 		$panes = array_values( array_filter( (array) ( $bundle['panes'] ?? [] ), [ __CLASS__, 'valid_item' ] ) );
 		$stage = array_values( array_filter( (array) ( $bundle['stages'] ?? [] ), [ __CLASS__, 'valid_item' ] ) );
+		$vids  = array_values( array_filter( (array) ( $bundle['videos'] ?? [] ), [ __CLASS__, 'valid_item' ] ) );
+
+		// Scrim videos first: a file stage needs its video to exist. The uid is kept, so the
+		// stage's video id still matches.
+		// One already on this site is kept as it is: its file lives here.
+		foreach ( $vids as $it ) {
+			$have = self::by_uid( Scrim_Model::SOURCE, $it['uid'] );
+			if ( $have ) {
+				$r['unchanged'][] = 'video: ' . get_the_title( $have ) . ' (already on this site)';
+				continue;
+			}
+			self::apply( Scrim_Model::SOURCE, $it, Scrim_Model::sanitize_source( $it['doc'] ), 0, $dry, $r );
+		}
 
 		// uid -> local post id: existing posts, and (pass 1) new ones created as empty drafts.
 		$ids = [];
@@ -221,11 +252,11 @@ class Scrim_Sync {
 	}
 
 	private static function apply( $type, $it, $doc, $id, $dry, array &$r ) {
-		$kind  = Scrim_Model::PANE === $type ? 'pane' : 'stage';
+		$kind  = Scrim_Model::PANE === $type ? 'pane' : ( Scrim_Model::SOURCE === $type ? 'video' : 'stage' );
 		$title = sanitize_text_field( (string) ( $it['title'] ?? '' ) );
 		$label = $kind . ': ' . ( '' !== $title ? $title : $it['uid'] );
 		if ( ! $doc ) {
-			$r['skipped'][] = $label . ' (not valid against the schema)';
+			$r['skipped'][] = $label . ( 'video' === $kind ? ' (needs an https file URL)' : ' (not valid against the schema)' );
 			$p = $id > 0 ? get_post( $id ) : null;
 			if ( ! $dry && $p && '' === $p->post_content ) {
 				wp_delete_post( $id, true ); // the placeholder pass 1 made
