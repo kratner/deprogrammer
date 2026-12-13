@@ -25,6 +25,7 @@ final class CN_Settings {
 			'exclude_shorts'  => 1,
 			'hero'            => 1,      // Scrim hero: first highlight as a full-screen background video (#80)
 			'hero_source'     => 'highlight', // 1.18.0: highlight (first highlight; YouTube = framed) or showcase (first Showcase video)
+			'showcase_kicker' => 'Showcase · Scrim overlays', // 1.19.1: the label over a Showcase video's title (Keith, 2026-12-13: configurable; this is the default)
 			'credit'          => 1,      // 1.18.0: "Made with Scrim · A Four Ounces project" in the footer (Keith, 2026-12-12: on by default, can be turned off)
 			'hero_captions'   => 'on',   // Scrim captions: on (shown, framed to stay visible) / viewer (YouTube's default) / off
 			'hero_cc_guard'   => 'move', // panels covering captions: move (clear them) / allow (creator accepts the overlap)
@@ -82,6 +83,7 @@ final class CN_Settings {
 		$out['exclude_shorts']  = empty( $input['exclude_shorts'] ) ? 0 : 1;
 		$out['field_guide']     = empty( $input['field_guide'] ) ? 0 : 1;
 		$out['hero']            = empty( $input['hero'] ) ? 0 : 1;
+		$out['showcase_kicker'] = isset( $input['showcase_kicker'] ) ? mb_substr( sanitize_text_field( (string) $input['showcase_kicker'] ), 0, 60 ) : $d['showcase_kicker'];
 		$out['hero_source']     = in_array( $input['hero_source'] ?? '', [ 'highlight', 'showcase' ], true ) ? $input['hero_source'] : $d['hero_source'];
 		$out['credit']          = empty( $input['credit'] ) ? 0 : 1;
 		$out['hero_captions']   = in_array( $input['hero_captions'] ?? '', [ 'on', 'viewer', 'off' ], true ) ? $input['hero_captions'] : $d['hero_captions'];
