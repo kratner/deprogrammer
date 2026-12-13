@@ -12,6 +12,7 @@
  *   wp scrim ability list [--category=<c>] [--format=json]   every Scrim / Channel Network ability
  *   wp scrim ability run <name> [--input=<json>|-]           run one (JSON out); MCP uses this
  *   wp scrim pane|stage list|get <id>|save [<file>|-] [--id=<id>]|delete <id>
+ *   wp scrim tour status|reset [--user=<id|login>]   guided tour progress (#105)
  * Run anything that changes data with --user=<an administrator>.
  */
 
@@ -372,6 +373,31 @@ class Scrim_CLI {
 		}
 		return (int) $id;
 	}
+
+	/**
+	 * Guided tour progress (#105): status | reset.
+	 *
+	 * ## OPTIONS
+	 * <action>
+	 * : status or reset
+	 * [--user=<user>]
+	 * : Whose tour (id or login). Defaults to the --user WP-CLI runs as.
+	 */
+	public function tour( $args, $assoc ) {
+		$who = $assoc['user'] ?? '';
+		$u   = '' === $who ? get_current_user_id() : ( is_numeric( $who ) ? (int) $who : (int) ( get_user_by( 'login', $who ) ? get_user_by( 'login', $who )->ID : 0 ) );
+		if ( ! $u ) {
+			\WP_CLI::error( 'Which user? Pass --user=<id|login>.' );
+		}
+		if ( 'reset' === ( $args[0] ?? '' ) ) {
+			Scrim_Tour::reset( $u );
+			\WP_CLI::success( sprintf( 'Guided tour reset for user %d: the first-run offer shows again.', $u ) );
+			return;
+		}
+		$st = Scrim_Tour::state( $u );
+		\WP_CLI::line( wp_json_encode( $st + [ 'user' => $u, 'steps' => array_column( Scrim_Tour::steps(), 'id' ) ], JSON_PRETTY_PRINT ) );
+	}
+
 }
 
 \WP_CLI::add_command( 'scrim', 'Scrim_CLI' );
