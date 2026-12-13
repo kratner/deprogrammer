@@ -56,9 +56,8 @@ $cn_h_note  = $cn_h_txt( 'note', $cn_hero['note'] );
 			echo false === ( $cn_h_info['show'] ?? true ) ? ' hidden' : '';
 		?>>
 			<span class="scrim-pane-sheen" aria-hidden="true"></span>
-			<p class="scrim-pane-kicker"><?php
-				echo esc_html( $cn_h_txt( 'kicker', $cn_h_file ? __( 'Showcase', 'channel-network' ) : __( 'Highlighted', 'channel-network' ) . ( '' !== $cn_hero['cat'] ? ' · ' . $cn_hero['cat_label'] : '' ) ) );
-			?></p>
+			<?php $cn_h_kick = $cn_h_txt( 'kicker', $cn_h_file ? (string) CN_Settings::get( 'showcase_kicker' ) : __( 'Highlighted', 'channel-network' ) . ( '' !== $cn_hero['cat'] ? ' · ' . $cn_hero['cat_label'] : '' ) ); ?>
+			<p class="scrim-pane-kicker"<?php echo '' === $cn_h_kick ? ' hidden' : ''; ?>><?php echo esc_html( $cn_h_kick ); ?></p>
 			<h2 class="scrim-pane-title" id="cn-hero-h"><a href="<?php echo esc_url( $cn_h_watch ); ?>" <?php echo $cn_h_open; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?> data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $cn_h_title ); ?></a></h2>
 			<p class="scrim-pane-note"<?php echo '' === $cn_h_note ? ' hidden' : ''; ?>><?php echo esc_html( $cn_h_note ); ?></p>
 			<p class="scrim-pane-meta">

@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 class CN_Abilities {
 
 	/** Settings an ability may change. Keys only; credentials stay in wp-admin. */
-	const SETTABLE = [ 'hero', 'hero_source', 'credit', 'hero_captions', 'hero_cc_guard', 'per_channel', 'max_age_days', 'habit_strength', 'exclude_shorts', 'refresh_minutes', 'field_guide', 'source' ];
+	const SETTABLE = [ 'hero', 'hero_source', 'showcase_kicker', 'credit', 'hero_captions', 'hero_cc_guard', 'per_channel', 'max_age_days', 'habit_strength', 'exclude_shorts', 'refresh_minutes', 'field_guide', 'source' ];
 
 	public static function init() {
 		add_action( 'wp_abilities_api_categories_init', static function () {
@@ -190,6 +190,7 @@ class CN_Abilities {
 			},
 			[ 'type' => 'object', 'properties' => [
 				'hero'            => [ 'type' => 'integer', 'enum' => [ 0, 1 ] ],
+				'showcase_kicker' => [ 'type' => 'string', 'maxLength' => 60, 'description' => 'The small label over a Showcase video\'s title in the hero (default "Showcase · Scrim overlays"; empty = no label). A stage\'s own info kicker wins over it.' ],
 				'hero_source'     => [ 'type' => 'string', 'enum' => [ 'highlight', 'showcase' ], 'description' => 'highlight = the first highlight (YouTube: panes go below it); showcase = the first Showcase video (a Scrim video: panes on top).' ],
 				'credit'          => [ 'type' => 'integer', 'enum' => [ 0, 1 ], 'description' => 'Footer credit "Made with Scrim · A Four Ounces project".' ],
 				'hero_captions'   => [ 'type' => 'string', 'enum' => [ 'on', 'viewer', 'off' ] ],
