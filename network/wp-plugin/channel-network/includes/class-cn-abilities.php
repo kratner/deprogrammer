@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 class CN_Abilities {
 
 	/** Settings an ability may change. Keys only; credentials stay in wp-admin. */
-	const SETTABLE = [ 'hero', 'hero_captions', 'hero_cc_guard', 'per_channel', 'max_age_days', 'habit_strength', 'exclude_shorts', 'refresh_minutes', 'field_guide', 'source' ];
+	const SETTABLE = [ 'hero', 'hero_source', 'credit', 'hero_captions', 'hero_cc_guard', 'per_channel', 'max_age_days', 'habit_strength', 'exclude_shorts', 'refresh_minutes', 'field_guide', 'source' ];
 
 	public static function init() {
 		add_action( 'wp_abilities_api_categories_init', static function () {
@@ -91,16 +91,34 @@ class CN_Abilities {
 				return [ 'moved' => '' !== $id && CN_Highlights::move( $id, 'up' === $in['direction'] ? -1 : 1 ) ];
 			}, $req( [ 'video' => $vid, 'direction' => [ 'type' => 'string', 'enum' => [ 'up', 'down' ] ] ], [ 'video', 'direction' ] ), [], $cat );
 
-		$sec = [ 'type' => 'string', 'enum' => CN_Wall::EDITABLE, 'description' => 'highlights (its first video is the hero) or watched (Recently watched).' ];
+		$sec = [ 'type' => 'string', 'enum' => CN_Wall::EDITABLE, 'description' => 'highlights (its first video can be the hero), watched (Recently watched) or showcase (its first video can be the hero).' ];
 		$a( 'channel-network/page-videos', 'Videos on the page', 'Every video on the network page, section by section in page order (Highlighted, The Latest, Recently watched, Latest from the network, earlier highlights), with pins and which sections can be ordered.',
 			static fn() => [ 'sections' => CN_Wall::sections() ], null, $ro, $cat );
 
 		$a( 'channel-network/order-videos', 'Order a section', 'Sets the order of a section. highlights: the given videos take their places in that order. watched: the given videos become the pinned ones at the top, in that order (an empty list unpins all). Returns the page\'s sections.',
 			static function ( $in ) {
-				$ids = array_map( static fn( $v ) => CN_Highlights::video_id( (string) $v ), (array) $in['videos'] );
+				$ids = array_map( static fn( $v ) => preg_match( '/^[0-9a-f-]{36}$/', (string) $v ) ? (string) $v : CN_Highlights::video_id( (string) $v ), (array) $in['videos'] );
 				$n   = CN_Wall::order( $in['section'], $ids );
 				return [ 'placed' => $n, 'sections' => CN_Wall::sections() ];
 			}, $req( [ 'section' => $sec, 'videos' => [ 'type' => 'array', 'items' => [ 'type' => 'string' ], 'maxItems' => 500 ] ], [ 'section', 'videos' ] ), [ 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/showcase-add', 'Add to the Showcase', 'Adds a video to the Showcase, the row above Recently watched that demonstrates overlays (1.18.0). provider "file" + a Scrim video uid (scrim/list-videos): its panes play on top. provider "youtube" + a video id or link: its panes play around it (YouTube forbids overlays). first = put it at the front (the hero, when hero_source is showcase). Returns the page\'s sections.',
+			static function ( $in ) {
+				$p  = (string) ( $in['provider'] ?? 'file' );
+				$id = 'youtube' === $p ? CN_Highlights::video_id( (string) $in['id'] ) : (string) $in['id'];
+				$r  = CN_Showcase::add( $p, $id, ! empty( $in['first'] ) );
+				return is_wp_error( $r ) ? $r : [ 'added' => $r, 'sections' => CN_Wall::sections() ];
+			}, $req( [ 'provider' => [ 'type' => 'string', 'enum' => [ 'file', 'youtube' ], 'default' => 'file' ], 'id' => [ 'type' => 'string', 'description' => 'Scrim video uid, or YouTube video id or link.' ], 'first' => [ 'type' => 'boolean', 'default' => false ] ], [ 'id' ] ), [ 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/showcase-remove', 'Remove from the Showcase', 'Takes a video out of the Showcase (the Scrim video itself is kept). Returns the page\'s sections.',
+			static function ( $in ) {
+				$id = (string) $in['id'];
+				$id = preg_match( '/^[0-9a-f-]{36}$/', $id ) ? $id : CN_Highlights::video_id( $id );
+				if ( ! CN_Showcase::remove( $id ) ) {
+					return new WP_Error( 'cn_not_in_section', 'That video is not in the Showcase.' );
+				}
+				return [ 'removed' => $id, 'sections' => CN_Wall::sections() ];
+			}, $req( [ 'id' => [ 'type' => 'string' ] ], [ 'id' ] ), [ 'destructive' => true, 'idempotent' => true ], $cat );
 
 		$a( 'channel-network/pin-video', 'Pin a video', 'Pins (or unpins) a video in a section. A pinned Recently watched video stays at the top after the viewing history updates; a pinned highlight stays up front. Returns the page\'s sections.',
 			static function ( $in ) {
@@ -172,6 +190,8 @@ class CN_Abilities {
 			},
 			[ 'type' => 'object', 'properties' => [
 				'hero'            => [ 'type' => 'integer', 'enum' => [ 0, 1 ] ],
+				'hero_source'     => [ 'type' => 'string', 'enum' => [ 'highlight', 'showcase' ], 'description' => 'highlight = the first highlight (YouTube: panes go below it); showcase = the first Showcase video (a Scrim video: panes on top).' ],
+				'credit'          => [ 'type' => 'integer', 'enum' => [ 0, 1 ], 'description' => 'Footer credit "Made with Scrim · A Four Ounces project".' ],
 				'hero_captions'   => [ 'type' => 'string', 'enum' => [ 'on', 'viewer', 'off' ] ],
 				'hero_cc_guard'   => [ 'type' => 'string', 'enum' => [ 'move', 'allow' ] ],
 				'per_channel'     => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 15 ],

@@ -60,7 +60,7 @@ class Scrim_Abilities {
 		$id  = [ 'type' => 'integer', 'minimum' => 1, 'description' => 'Post id.' ];
 		$doc = [ 'type' => 'object', 'description' => 'The document (see scrim/MODEL.md and scrim-pane-types).', 'additionalProperties' => true ];
 		$st  = [ 'type' => 'string', 'enum' => [ 'publish', 'draft' ], 'description' => 'publish = used on the site; draft = saved but not used.' ];
-		$vid = [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,20}$', 'description' => 'YouTube video id.' ];
+		$vid = [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,40}$', 'description' => 'YouTube video id, or a Scrim video uid.' ];
 		$by_id   = self::req( [ 'id' => $id ], [ 'id' ] );
 		$save    = self::req( [ 'id' => $id, 'title' => [ 'type' => 'string' ], 'status' => $st, 'doc' => $doc ], [ 'doc' ] );
 
@@ -88,23 +88,38 @@ class Scrim_Abilities {
 				return [ 'id' => $p->ID, 'uid' => Scrim_Sync::ensure_uid( $p->ID ), 'title' => $p->post_title, 'status' => $p->post_status, 'video' => $d['video'] ?? null, 'cues' => count( $d['cues'] ?? [] ) ];
 			}, get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => [ 'publish', 'draft' ], 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC' ] ) ), null, $ro );
 
-		self::add( 'scrim/get-stage', 'Get a stage', 'One stage by id, or the published stage for a YouTube video id.',
+		self::add( 'scrim/get-stage', 'Get a stage', 'One stage by id, or the published stage for a video (a YouTube id, or a Scrim video uid).',
 			static function ( $in ) {
 				if ( ! empty( $in['id'] ) ) {
 					return self::get( Scrim_Model::STAGE, (int) $in['id'] );
 				}
-				$q = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => 'youtube:' . ( $in['video'] ?? '' ) ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				$q = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => ( preg_match( '/^[0-9a-f-]{36}$/', (string) ( $in['video'] ?? '' ) ) ? 'file:' : 'youtube:' ) . ( $in['video'] ?? '' ) ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
 				return $q ? self::get( Scrim_Model::STAGE, (int) $q[0] ) : new WP_Error( 'scrim_none', 'No published stage for that video.' );
 			}, self::req( [ 'id' => $id, 'video' => $vid ], [] ), $ro );
 
-		self::add( 'scrim/save-stage', 'Create or update a stage', 'Saves a stage: {"video": {"provider": "youtube", "id": ...}, "cues": [...]}. A cue\'s "pane" is a saved pane id or an inline pane. One published stage per video is used on the page (the most recently changed).',
+		self::add( 'scrim/save-stage', 'Create or update a stage', 'Saves a stage: {"video": {"provider": "youtube"|"file", "id": ...}, "cues": [...]}. provider "file" = a Scrim video (its uid): panes play on top. provider "youtube": panes always play around the video, never on it (YouTube forbids overlays). A cue\'s "pane" is a saved pane id or an inline pane. One published stage per video is used on the page (the most recently changed).',
 			static fn( $in ) => self::save( Scrim_Model::STAGE, $in ), $save );
 
 		self::add( 'scrim/delete-stage', 'Delete a stage', 'Moves a stage to the trash; its video shows no cues.',
 			static fn( $in ) => self::delete( Scrim_Model::STAGE, (int) $in['id'] ), $by_id, [ 'destructive' => true, 'idempotent' => true ] );
 
-		self::add( 'scrim/export', 'Export a bundle', 'Panes and stages as a bundle with permanent uids, for importing on another site. With "video", only that video\'s stage and the panes it uses.',
-			static fn( $in = null ) => Scrim_Sync::export( ! empty( $in['video'] ) ? 'youtube:' . $in['video'] : '' ), self::req( [ 'video' => $vid ], [] ), $ro );
+		self::add( 'scrim/list-videos', 'List Scrim videos', 'Every Scrim video: a video file the site plays in its own player, so panes may sit on top of it (YouTube, Vimeo and Rumble forbid anything on top of their players; their stages are framed). id, uid (a stage\'s video id for provider "file"), title, status, src, license, credit.',
+			static fn() => array_map( static function ( $p ) {
+				$d = Scrim_Model::doc( $p ) ?: [];
+				return [ 'id' => $p->ID, 'uid' => Scrim_Sync::ensure_uid( $p->ID ), 'title' => $p->post_title, 'status' => $p->post_status, 'src' => $d['src'] ?? '', 'license' => $d['license'] ?? '', 'credit' => $d['credit'] ?? '' ];
+			}, get_posts( [ 'post_type' => Scrim_Model::SOURCE, 'post_status' => [ 'publish', 'draft' ], 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC' ] ) ), null, $ro );
+
+		self::add( 'scrim/get-video', 'Get a Scrim video', 'One Scrim video with its document.',
+			static fn( $in ) => self::get( Scrim_Model::SOURCE, (int) $in['id'] ), $by_id, $ro );
+
+		self::add( 'scrim/save-video', 'Create or update a Scrim video', 'Saves a Scrim video: {"media": <Media Library video attachment id> or "src": "https://…mp4|webm|m3u8", "posterMedia" (attachment id) or "poster" (https), "title", "description", "license": own|public-domain|cc0|cc-by|cc-by-sa|pexels|other, "credit", "creditUrl", "sourceUrl"}. Only add video the site may show with overlays: its own, public domain (e.g. NASA, credit the source), Pexels, or Creative Commons with the credit filled in. To put panes on it, save a stage with {"video": {"provider": "file", "id": <its uid>}}.',
+			static fn( $in ) => self::save( Scrim_Model::SOURCE, $in ), $save );
+
+		self::add( 'scrim/delete-video', 'Delete a Scrim video', 'Moves a Scrim video to the trash. Its stage and Showcase card stop showing.',
+			static fn( $in ) => self::delete( Scrim_Model::SOURCE, (int) $in['id'] ), $by_id, [ 'destructive' => true, 'idempotent' => true ] );
+
+		self::add( 'scrim/export', 'Export a bundle', 'Scrim videos, panes and stages as a bundle with permanent uids, for importing on another site. With "video" (a YouTube id, or a Scrim video\'s uid), only that video\'s stage, the panes it uses and, for a Scrim video, the video itself (as its file URL; on import, a Scrim video already on the site is kept as it is).',
+			static fn( $in = null ) => Scrim_Sync::export( ! empty( $in['video'] ) ? ( preg_match( '/^[0-9a-f]{8}-[0-9a-f-]{27}$/', (string) $in['video'] ) ? 'file:' : 'youtube:' ) . $in['video'] : '' ), self::req( [ 'video' => $vid ], [] ), $ro );
 
 		self::add( 'scrim/import', 'Import a bundle', 'Applies a bundle from scrim/export: creates new documents, updates changed ones (matched by uid), deletes nothing. Use dry_run first to see what would change.',
 			static fn( $in ) => Scrim_Sync::import( $in['bundle'] ?? null, ! empty( $in['dry_run'] ) ), self::req( [ 'bundle' => [ 'type' => 'object', 'additionalProperties' => true, 'description' => 'A bundle from scrim/export.' ], 'dry_run' => [ 'type' => 'boolean', 'default' => false ] ], [ 'bundle' ] ), [ 'idempotent' => true ] );
@@ -136,9 +151,9 @@ class Scrim_Abilities {
 	}
 
 	private static function save( $type, $in ) {
-		$doc = Scrim_Model::PANE === $type ? Scrim_Model::sanitize_pane( $in['doc'] ?? null ) : Scrim_Model::sanitize_stage( $in['doc'] ?? null );
+		$doc = Scrim_Model::sanitize_any( $type, $in['doc'] ?? null );
 		if ( ! $doc ) {
-			return new WP_Error( 'scrim_invalid', 'Not a valid ' . ( Scrim_Model::PANE === $type ? 'pane (check "type" against scrim/pane-types)' : 'stage (needs "video" and "cues")' ) . '.' );
+			return new WP_Error( 'scrim_invalid', 'Not a valid ' . [ Scrim_Model::PANE => 'pane (check "type" against scrim/pane-types)', Scrim_Model::STAGE => 'stage (needs "video" and "cues")', Scrim_Model::SOURCE => 'Scrim video (needs a Media Library video "media" or an https "src")' ][ $type ] . '.' );
 		}
 		$id = (int) ( $in['id'] ?? 0 );
 		if ( $id ) {
@@ -161,7 +176,8 @@ class Scrim_Abilities {
 			$post['ID'] = $id;
 			$r          = wp_update_post( $post, true );
 		} else {
-			$post += [ 'post_status' => 'publish', 'post_title' => Scrim_Model::PANE === $type ? ( $doc['name'] ?? ucfirst( $doc['type'] ) . ' pane' ) : 'Stage: ' . ( $doc['video']['id'] ?? '' ) ];
+			$title = [ Scrim_Model::PANE => ( $doc['name'] ?? ucfirst( (string) ( $doc['type'] ?? '' ) ) . ' pane' ), Scrim_Model::STAGE => 'Stage: ' . ( $doc['video']['id'] ?? '' ), Scrim_Model::SOURCE => ( '' !== ( $doc['title'] ?? '' ) ? $doc['title'] : 'Scrim video' ) ][ $type ];
+			$post += [ 'post_status' => 'publish', 'post_title' => $title ];
 			$r     = wp_insert_post( $post, true );
 		}
 		if ( is_wp_error( $r ) ) {

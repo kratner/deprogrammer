@@ -254,6 +254,16 @@
 		return { x: c.x || 0, y: c.y || 0, w: c.w || 30 };
 	};
 
+	/* Framed stages (1.18.0): a stage whose video plays in a player that forbids anything on
+	   top of it (YouTube, Vimeo, Rumble: see Scrim.overlays in scrim.js) puts every cue in the
+	   band beside or below the video, on every screen. Its own x/y/w are kept for when the
+	   same stage is moved to a video that allows overlays. Keith, 2026-12-12: "Panes around
+	   the video for YouTube … We cannot risk violating YouTubes T and C's." */
+	Scrim.framed = function (doc) {
+		var p = doc && doc.video && doc.video.provider;
+		return !(Scrim.overlaysOk ? Scrim.overlaysOk(p) : p === 'file');
+	};
+
 	/* opts.edit (Studio): cues appear and go without transitions, captions guard off (Studio
 	   warns instead), and every cue whose window includes the time shows. opts.layout: a
 	   function giving the layout key (default Scrim.layoutOf of the hero's window). opts.flow,
@@ -269,6 +279,9 @@
 		if (!flow) { flow = el('div', 'scrim-cues-flow', stage); stage.insertBefore(flow, stage.firstChild); }
 		flow.hidden = true;
 		var still = reduce || hero.classList.contains('is-still');
+		var framed = Scrim.framed(doc);
+		/* hero.php marks a framed hero from the server already; Studio swaps stages, so set it here too. */
+		hero.classList.toggle('is-framed', framed);
 		var heroGuard = hero.getAttribute('data-cc-guard') || 'move';
 		var cues = doc.cues.map(function (c, i) {
 			var ctx = { still: still, nodes: [] };
@@ -293,6 +306,7 @@
 			hero.setAttribute('data-scrim-layout', L);
 			cues.forEach(function (q) {
 				var p = Scrim.placement(q.c, L);
+				if (framed && !p.hide) p = { flow: true };
 				q.off = !!p.hide;
 				q.flow = !!p.flow;
 				q.wrap.classList.toggle('is-flow', q.flow);
@@ -354,7 +368,7 @@
 		}
 
 		var alive = true;
-		var entry = { hero: hero, cues: cues, frame: frame, fit: fit, layer: layer, flow: flow, layout: null, relayout: function () { place(true); },
+		var entry = { hero: hero, cues: cues, frame: frame, fit: fit, layer: layer, flow: flow, layout: null, framed: framed, relayout: function () { place(true); },
 			destroy: function () {
 				alive = false;
 				if (ro) ro.disconnect();

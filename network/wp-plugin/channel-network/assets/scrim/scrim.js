@@ -3,11 +3,14 @@
    Scrim runtime, first cut (kratner/planning #80, #81). Lives in its own folder so it can
    move into a standalone Scrim plugin later (#85).
 
-   - Provider adapters (Scrim.providers): video is always an embed, never hosted. Every
-     adapter returns the same controller, so stages and cues work the same for any
-     service: play(), pause(), mute(), unmute(), isMuted(), time(), seek(t), duration(), state(), on(ev, fn)
-     with events 'ready', 'playing', 'paused', 'ended', 'error', plus captions(on) and
-     captionsShowing(). YouTube is the only adapter so far; Vimeo etc. plug in beside it.
+   - Provider adapters (Scrim.providers): every adapter returns the same controller, so
+     stages and cues work the same for any source: play(), pause(), mute(), unmute(),
+     isMuted(), time(), seek(t), duration(), state(), on(ev, fn) with events 'ready',
+     'playing', 'paused', 'ended', 'error', plus captions(on) and captionsShowing().
+     youtube: the IFrame API. file (1.18.0): a Scrim video, a file the site plays in its own
+     <video> element. Scrim.overlays[provider] says whether panes may sit on top of that
+     provider's player: YouTube's terms forbid it (Required Minimum Functionality,
+     "Overlays and frames"), so YouTube stages are framed, with panes around the video.
    - Captions (Scrim.captions): the hero keeps captions readable. While they show, the
      video is framed so the caption area is never cropped, and anything marked
      data-scrim-guard (panes, controls) moves clear of it unless the creator chose
@@ -144,6 +147,97 @@
 		}
 	};
 
+	/* ---------- File adapter (1.18.0): a Scrim video in our own <video> ----------
+	   id is the Scrim video's uid; opts.source (or the hero's data-src / data-poster) gives
+	   the file. .m3u8 streams play natively in Safari and through hls.js elsewhere, which
+	   loads only when such a stream is used. */
+	var hlsReady = null;
+	function loadHls() {
+		if (hlsReady) return hlsReady;
+		hlsReady = new Promise(function (resolve, reject) {
+			if (window.Hls) { resolve(window.Hls); return; }
+			var s = document.createElement('script');
+			s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+			s.async = true;
+			s.onload = function () { window.Hls ? resolve(window.Hls) : reject(new Error('hls.js missing')); };
+			s.onerror = function () { reject(new Error('hls.js failed to load')); };
+			document.head.appendChild(s);
+		});
+		return hlsReady;
+	}
+	Scrim.providers.file = {
+		create: function (mount, id, opts) {
+			opts = opts || {};
+			var full = !!opts.player, src = opts.src || '', em = emitter(), wantPlay = !!opts.autoplay, ready = false;
+			var v = document.createElement('video');
+			v.className = 'scrim-file';
+			v.playsInline = true;
+			v.setAttribute('playsinline', '');
+			v.preload = full ? 'auto' : 'metadata';
+			v.muted = !full;
+			v.loop = !full && opts.loop !== false;
+			v.controls = full;
+			if (opts.poster) v.poster = opts.poster;
+			if (full) { v.setAttribute('title', opts.title || 'Video'); }
+			else { v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.disablePictureInPicture = true; }
+			if (opts.crossOrigin) v.crossOrigin = opts.crossOrigin;
+			mount.appendChild(v);
+			var hls = null;
+			if (/\.m3u8(\?|$)/i.test(src) && !v.canPlayType('application/vnd.apple.mpegurl')) {
+				loadHls().then(function (Hls) {
+					if (!Hls.isSupported()) { em.emit('error', 'hls'); return; }
+					hls = new Hls();
+					hls.loadSource(src);
+					hls.attachMedia(v);
+				}, function (e) { em.emit('error', e); });
+			} else {
+				v.src = src;
+			}
+			v.addEventListener('loadedmetadata', function () {
+				if (ready) return;
+				ready = true;
+				em.emit('ready');
+				if (wantPlay) ctl.play();
+			});
+			v.addEventListener('playing', function () { em.emit('playing'); });
+			v.addEventListener('pause', function () { if (!v.ended) em.emit('paused'); });
+			v.addEventListener('ended', function () { em.emit('ended'); });
+			v.addEventListener('error', function () { em.emit('error', v.error && v.error.code); });
+			var ctl = {
+				on: em.on,
+				el: v,
+				play: function () {
+					wantPlay = true;
+					var p = v.play();
+					/* Autoplay with sound can be refused: fall back to muted, as a background video is. */
+					if (p && p.catch) p.catch(function () { if (!v.muted) { v.muted = true; v.play().catch(function () { /* still refused */ }); } });
+				},
+				pause: function () { wantPlay = false; v.pause(); },
+				mute: function () { v.muted = true; },
+				unmute: function () { v.muted = false; v.volume = 1; },
+				isMuted: function () { return v.muted; },
+				/* Text tracks ride along in the <video>; on/off only, like YouTube. */
+				captions: function (on) { Array.prototype.forEach.call(v.textTracks || [], function (t) { t.mode = on ? 'showing' : 'disabled'; }); },
+				captionsShowing: function () { return Array.prototype.some.call(v.textTracks || [], function (t) { return t.mode === 'showing'; }); },
+				destroy: function () { wantPlay = false; try { if (hls) hls.destroy(); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } catch (e) { /* gone */ } },
+				time: function () { return v.currentTime || 0; },
+				seek: function (t) { try { v.currentTime = Math.max(0, t); } catch (e) { /* not seekable yet */ } },
+				duration: function () { return isFinite(v.duration) ? v.duration : 0; },
+				state: function () {
+					if (!ready) return 'loading';
+					if (v.ended) return 'ended';
+					if (v.paused) return v.currentTime > 0 ? 'paused' : 'cued';
+					return v.readyState < 3 ? 'buffering' : 'playing';
+				}
+			};
+			return ctl;
+		}
+	};
+
+	/* Whether panes may sit on top of a provider's player (see the header). */
+	Scrim.overlays = Scrim.overlays || { file: true, youtube: false, vimeo: false, rumble: false, dailymotion: false };
+	Scrim.overlaysOk = function (provider) { return !!Scrim.overlays[provider || 'youtube']; };
+
 	/* ---------- Captions: where they are and what covers them ---------- */
 	/* Measured on YouTube's player (2026-12-10, 448 to 1680px wide): the caption window is
 	   centered, 21-87% across for a full line and 87-98% down for two lines, growing upwards
@@ -159,7 +253,7 @@
 		/* The caption area of a hero in viewport pixels, or null when captions are off. */
 		zone: function (hero, always) {
 			if (!always && !hero.classList.contains('is-cc')) return null; /* always: Studio shows it with captions off too */
-			var f = hero.querySelector('[data-scrim-player] iframe'), frame = hero.querySelector('.scrim-hero-frame') || hero;
+			var f = hero.querySelector('[data-scrim-player] iframe, [data-scrim-player] video'), frame = hero.querySelector('.scrim-hero-frame') || hero;
 			if (!f) return null;
 			var v = rectOf(f), w = v.right - v.left, h = v.bottom - v.top;
 			return clip({ left: v.left + w * CC_ZONE.left, right: v.left + w * CC_ZONE.right, top: v.top + h * CC_ZONE.top, bottom: v.top + h * CC_ZONE.bottom }, rectOf(frame));
@@ -237,7 +331,7 @@
 
 		function ensure() {
 			if (ctl) return ctl;
-			ctl = provider.create(mount, id, { autoplay: false, loop: true, title: hero.getAttribute('data-title'), captions: ccWant, lang: hero.getAttribute('data-lang') || 'en' });
+			ctl = provider.create(mount, id, { autoplay: false, loop: true, title: hero.getAttribute('data-title'), captions: ccWant, lang: hero.getAttribute('data-lang') || 'en', src: hero.getAttribute('data-src') || '', poster: hero.getAttribute('data-poster') || '' });
 			ctl.on('ready', watchCC);
 			ctl.on('playing', function () { hero.classList.add('is-playing'); hero.classList.remove('is-still'); sync(); setTimeout(ccCheck, 600); });
 			ctl.on('paused', function () { sync(); });
@@ -297,11 +391,14 @@
 		});
 		if ('ResizeObserver' in window) new ResizeObserver(function () { guard(hero); }).observe(hero);
 
+		/* Plays only while more than half of the hero is on screen: YouTube's terms require
+		   it for scripted playback ("Autoplay and scripted playbacks"), and it suits any video. */
 		if ('IntersectionObserver' in window) {
 			new IntersectionObserver(function (es) {
-				visible = es[es.length - 1].isIntersecting;
+				var e = es[es.length - 1];
+				visible = e.isIntersecting && e.intersectionRatio > 0.5;
 				apply();
-			}, { threshold: 0.15 }).observe(hero);
+			}, { threshold: [0, 0.5, 0.51, 1] }).observe(hero);
 		}
 		document.addEventListener('visibilitychange', apply);
 

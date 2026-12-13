@@ -771,3 +771,12 @@ body.admin-bar .cn-top { top: 32px; }
 	.cn-player-inner:has(> .cn-player-band:not([hidden])) > .cn-player-bar { grid-column: 1 / -1; }
 	.cn-player-inner > .cn-player-band { grid-column: 2; grid-row: 2; max-height: calc(var(--pv-w) * 9 / 16); overflow-y: auto; }
 }
+
+/* Scrim videos in the player (1.18.0): our own <video>, so panes may sit on top of it.
+   Its controls are native; the stage stops above them like YouTube's. */
+.cn-player-mount > video.scrim-file { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.cn-player-yt[hidden] { display: none; }
+.cn-card--scrim .cn-card-body { padding-left: 0; }
+.cn-card-credit { color: var(--cn-ink-2, inherit); }
+.cn-footer .cn-endorse a { display: inline-flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; }
+.cn-footer .cn-endorse a:hover { color: var(--cn-ink, inherit); text-decoration: underline; }

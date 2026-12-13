@@ -18,6 +18,7 @@ class Scrim_Model {
 
 	const PANE      = 'scrim_pane';
 	const STAGE     = 'scrim_stage';
+	const SOURCE    = 'scrim_source'; // a Scrim video: a file the site may put panes on top of (1.18.0)
 	const MAX_DEPTH = 6;
 	const MAX_NODES = 60;
 	const LAYOUTS   = [ 'phone', 'tablet', 'wide' ]; // desktop is the cue's own x/y/w
@@ -43,8 +44,8 @@ class Scrim_Model {
 			'methods'             => 'GET',
 			'permission_callback' => '__return_true',
 			'args'                => [
-				'id'       => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,20}$', 'required' => true ],
-				'provider' => [ 'type' => 'string', 'enum' => [ 'youtube' ], 'default' => 'youtube' ],
+				'id'       => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,40}$', 'required' => true ],
+				'provider' => [ 'type' => 'string', 'enum' => [ 'youtube', 'file' ], 'default' => 'youtube' ],
 			],
 			'callback'            => static function ( $r ) {
 				$doc = self::stage_for( (string) $r['provider'], (string) $r['id'] );
@@ -58,6 +59,76 @@ class Scrim_Model {
 				return $res;
 			},
 		] );
+		// One published Scrim video (1.18.0): the file, poster and credit the player needs.
+		register_rest_route( 'scrim/v1', '/source', [
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'args'                => [ 'id' => [ 'type' => 'string', 'pattern' => '^[0-9a-f-]{36}$', 'required' => true ] ],
+			'callback'            => static function ( $r ) {
+				$src = self::source( (string) $r['id'] );
+				if ( ! $src ) {
+					return new WP_Error( 'scrim_no_source', 'No such video.', [ 'status' => 404 ] );
+				}
+				$res = rest_ensure_response( $src );
+				$res->header( 'Cache-Control', 'public, max-age=300' );
+				return $res;
+			},
+		] );
+	}
+
+	/**
+	 * Providers whose videos may have panes on top (1.18.0). YouTube's Required Minimum
+	 * Functionality forbids "overlays, frames, or other visual elements in front of any part
+	 * of a YouTube embedded player", and Vimeo's API terms (§3.4 Player Integrity) and
+	 * Rumble's player license say the same of theirs, so those videos are framed: their
+	 * panes go around the video, never on it (Keith, 2026-12-12: "We cannot risk violating
+	 * YouTubes T and C's"). Only video the site plays in its own player qualifies.
+	 */
+	public static function overlays_ok( $provider ) {
+		return in_array( (string) $provider, (array) apply_filters( 'scrim_overlay_providers', [ 'file' ] ), true );
+	}
+
+	/** A published Scrim video by uid, as the player needs it, or null. */
+	public static function source( $uid, $any_status = false ) {
+		$q = get_posts( [
+			'post_type'      => self::SOURCE,
+			'post_status'    => $any_status ? [ 'publish', 'draft', 'private' ] : 'publish',
+			'posts_per_page' => 1,
+			'meta_key'       => '_scrim_uid', // phpcs:ignore WordPress.DB.SlowDBQuery -- one indexed lookup.
+			'meta_value'     => (string) $uid, // phpcs:ignore WordPress.DB.SlowDBQuery
+		] );
+		$d = $q ? self::doc( $q[0] ) : null;
+		if ( ! $d ) {
+			return null;
+		}
+		// Media Library files resolve here, so the URL follows the site (http locally, https live).
+		$media = (int) ( $d['media'] ?? 0 ) ? wp_get_attachment_url( (int) $d['media'] ) : '';
+		if ( $media ) {
+			$d['src'] = $media;
+		}
+		$poster = (int) ( $d['posterMedia'] ?? 0 ) ? wp_get_attachment_image_url( (int) $d['posterMedia'], 'large' ) : '';
+		if ( $poster ) {
+			$d['poster'] = $poster;
+		}
+		if ( '' === ( $d['src'] ?? '' ) ) {
+			return null;
+		}
+		$d['id']    = (string) $uid;
+		$d['title'] = '' !== ( $d['title'] ?? '' ) ? $d['title'] : $q[0]->post_title;
+		return $d;
+	}
+
+	/** Every published Scrim video. @return array[] */
+	public static function sources() {
+		$out = [];
+		foreach ( get_posts( [ 'post_type' => self::SOURCE, 'post_status' => 'publish', 'posts_per_page' => 200, 'orderby' => 'ID', 'order' => 'ASC' ] ) as $p ) {
+			$uid = (string) get_post_meta( $p->ID, '_scrim_uid', true );
+			$s   = '' !== $uid ? self::source( $uid ) : null;
+			if ( $s ) {
+				$out[] = $s;
+			}
+		}
+		return $out;
 	}
 
 	/** Video ids that have a published stage, for one provider. @return string[] */
@@ -82,6 +153,7 @@ class Scrim_Model {
 			'capabilities' => [ 'create_posts' => 'manage_options', 'edit_posts' => 'manage_options', 'edit_others_posts' => 'manage_options', 'publish_posts' => 'manage_options', 'delete_posts' => 'manage_options' ],
 		];
 		register_post_type( self::PANE, $common + [ 'labels' => [ 'name' => 'Scrim panes', 'singular_name' => 'Scrim pane', 'add_new_item' => 'Add pane', 'edit_item' => 'Edit pane', 'menu_name' => 'Scrim panes' ] ] );
+		register_post_type( self::SOURCE, $common + [ 'labels' => [ 'name' => 'Scrim videos', 'singular_name' => 'Scrim video', 'add_new_item' => 'Add video', 'edit_item' => 'Edit video', 'menu_name' => 'Scrim videos' ] ] );
 		register_post_type( self::STAGE, $common + [ 'labels' => [ 'name' => 'Scrim stages', 'singular_name' => 'Scrim stage', 'add_new_item' => 'Add stage', 'edit_item' => 'Edit stage', 'menu_name' => 'Scrim stages' ] ] );
 	}
 
@@ -115,7 +187,8 @@ class Scrim_Model {
 				$v = esc_url_raw( trim( (string) $v ), [ 'https' ] );
 				return 0 === strpos( $v, 'https://' ) ? $v : null;
 			case 'video':
-				return preg_match( '/^[A-Za-z0-9_-]{6,20}$/', (string) $v ) ? (string) $v : null;
+				// YouTube ids (11) and Scrim video uids (36).
+				return preg_match( '/^[A-Za-z0-9_-]{6,40}$/', (string) $v ) ? (string) $v : null;
 			case 'html':
 				// Runs sandboxed on the page, but only trusted users may save it.
 				return current_user_can( 'unfiltered_html' ) ? mb_substr( (string) $v, 0, 100000 ) : null;
@@ -201,7 +274,7 @@ class Scrim_Model {
 		if ( ! is_array( $in ) ) {
 			return null;
 		}
-		$vid = self::fields( $t['types']['video']['fields'], $in['video'] ?? [] );
+		$vid = self::fields( $t['stageVideo'] ?? $t['types']['video']['fields'], $in['video'] ?? [] );
 		$out = [ 'scrim' => 1, 'video' => [ 'provider' => $vid['provider'] ?? 'youtube', 'id' => $vid['id'] ?? '' ] ] + self::fields( $t['stage'] ?? [], $in );
 		if ( isset( $in['info'] ) && is_array( $in['info'] ) ) {
 			$info = self::fields( $t['info'] ?? [], $in['info'] );
@@ -234,6 +307,25 @@ class Scrim_Model {
 			$out['cues'][] = $cue;
 		}
 		return $out;
+	}
+
+	/** A Scrim video document (1.18.0): needs a Media Library video or an https file. */
+	public static function sanitize_source( $in ) {
+		if ( ! is_array( $in ) ) {
+			return null;
+		}
+		$out = [ 'scrim' => 1 ] + self::fields( self::types()['source'] ?? [], $in );
+		foreach ( [ 'media', 'posterMedia' ] as $k ) {
+			if ( isset( $out[ $k ] ) ) {
+				$out[ $k ] = (int) $out[ $k ];
+			}
+		}
+		$media = (int) ( $out['media'] ?? 0 );
+		if ( $media && 0 !== strpos( (string) get_post_mime_type( $media ), 'video/' ) ) {
+			unset( $out['media'] );
+			$media = 0;
+		}
+		return ( $media || '' !== ( $out['src'] ?? '' ) ) ? $out : null;
 	}
 
 	/**
@@ -269,7 +361,7 @@ class Scrim_Model {
 	/* ---------------- Saving (JSON editor) ---------------- */
 
 	private static function is_ours( $type ) {
-		return in_array( $type, [ self::PANE, self::STAGE ], true );
+		return in_array( $type, [ self::PANE, self::STAGE, self::SOURCE ], true );
 	}
 
 	/** Validate the JSON from the editor box and store the cleaned document as the content. */
@@ -281,13 +373,26 @@ class Scrim_Model {
 			return $data;
 		}
 		$raw = json_decode( wp_unslash( $_POST['scrim_json'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitized by type below.
-		$doc = self::PANE === $data['post_type'] ? self::sanitize_pane( $raw ) : self::sanitize_stage( $raw );
+		$doc = self::sanitize_any( $data['post_type'], $raw );
 		if ( ! $doc ) {
-			set_transient( 'scrim_err_' . get_current_user_id(), 'That JSON isn’t a valid Scrim ' . ( self::PANE === $data['post_type'] ? 'pane' : 'stage' ) . ', so nothing was changed.', 60 );
+			set_transient( 'scrim_err_' . get_current_user_id(), 'That JSON isn’t a valid Scrim ' . self::kind( $data['post_type'] ) . ', so nothing was changed.', 60 );
 			return $data;
 		}
 		$data['post_content'] = wp_slash( wp_json_encode( $doc, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 		return $data;
+	}
+
+	/** Validate a document of any Scrim post type. */
+	public static function sanitize_any( $type, $raw ) {
+		if ( self::PANE === $type ) {
+			return self::sanitize_pane( $raw );
+		}
+		return self::SOURCE === $type ? self::sanitize_source( $raw ) : self::sanitize_stage( $raw );
+	}
+
+	/** pane, stage or video. */
+	public static function kind( $type ) {
+		return [ self::PANE => 'pane', self::STAGE => 'stage', self::SOURCE => 'video' ][ $type ] ?? 'document';
 	}
 
 	public static function index_stage( $post_id, $post ) {
@@ -305,7 +410,7 @@ class Scrim_Model {
 			return;
 		}
 		$doc  = self::doc( $post );
-		$json = $doc ? wp_json_encode( $doc, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) : ( self::PANE === $post->post_type ? "{\n  \"type\": \"text\",\n  \"aspect\": 3,\n  \"glass\": true,\n  \"props\": { \"text\": \"Hello\" }\n}" : "{\n  \"video\": { \"provider\": \"youtube\", \"id\": \"\" },\n  \"cues\": []\n}" );
+		$json = $doc ? wp_json_encode( $doc, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) : ( self::PANE === $post->post_type ? "{\n  \"type\": \"text\",\n  \"aspect\": 3,\n  \"glass\": true,\n  \"props\": { \"text\": \"Hello\" }\n}" : ( self::SOURCE === $post->post_type ? "{\n  \"src\": \"https://\",\n  \"poster\": \"\",\n  \"license\": \"own\",\n  \"credit\": \"\"\n}" : "{\n  \"video\": { \"provider\": \"youtube\", \"id\": \"\" },\n  \"cues\": []\n}" ) );
 		wp_nonce_field( 'scrim_save', 'scrim_nonce' );
 		echo '<p style="margin:16px 0 6px"><strong>Document (JSON)</strong>: the format is in <code>scrim/MODEL.md</code>. Scrim Studio will replace this box (#82). Unknown fields are dropped when you save.' . ( self::PANE === $post->post_type ? ' Pane id: <code>' . (int) $post->ID . '</code> (use it as <code>"ref"</code> or a cue\'s <code>"pane"</code>).' : '' ) . '</p>';
 		echo '<textarea name="scrim_json" rows="26" style="width:100%;font:13px/1.45 ui-monospace,Menlo,monospace" spellcheck="false">' . esc_textarea( $json ) . '</textarea>';

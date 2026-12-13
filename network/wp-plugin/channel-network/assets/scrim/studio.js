@@ -45,11 +45,15 @@
 	const typing = (e) => e && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (e && e.target && e.target.isContentEditable);
 	function parseVideo(s) {
 		s = String(s || '').trim();
+		if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(s)) return s.toLowerCase(); /* a Scrim video's uid */
 		const m = /(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{6,20})/.exec(s);
 		if (m) return m[1];
 		return /^[A-Za-z0-9_-]{6,20}$/.test(s) ? s : '';
 	}
 	const thumb = (id, q) => 'https://i.ytimg.com/vi/' + id + '/' + (q || 'mqdefault') + '.jpg';
+	/* A Scrim video (our own file, 1.18.0) is named by its uuid; everything else is YouTube. */
+	const isFile = (id) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(String(id || ''));
+	const posterOf = (v, q) => (v && v.poster) || (isFile(v && v.id) ? '' : thumb(v.id, q));
 
 	let toastTimer;
 	function toast(msg, kind) {
@@ -347,8 +351,10 @@
 			if (!items.length) libList.append(h('p.sst-empty', { text: app.q ? 'No stage matches.' : 'No stages yet. A stage holds the overlays for one video.' }));
 			items.forEach((s) => {
 				const vid = s.doc && s.doc.video && s.doc.video.id;
+				const img = h('img.sst-item-thumb', { src: vid && !isFile(vid) ? thumb(vid, 'default') : '', alt: '', loading: 'lazy' });
+				if (vid && isFile(vid)) videoMeta(vid).then((m) => { if (m.poster) img.src = m.poster; });
 				libList.append(h('button.sst-item' + (cur && cur.kind === 'stage' && cur.id === s.id ? '.is-on' : ''), { type: 'button', onclick: () => open('stage', s.id) },
-					h('img.sst-item-thumb', { src: vid ? thumb(vid, 'default') : '', alt: '', loading: 'lazy' }),
+					img,
 					h('span.sst-item-text', {}, h('span.sst-item-title', { text: s.title || 'Untitled stage' }),
 						h('span.sst-item-sub', {}, h('span.sst-badge' + (s.status === 'publish' ? '.is-live' : ''), { text: s.status === 'publish' ? 'Live' : 'Draft' }), ' ', ((s.doc && s.doc.cues) || []).length + ' cues'))));
 			});
@@ -504,7 +510,7 @@
 			raw = String(raw || '').trim();
 			if (!raw) { reset(); say(''); return; }
 			const id = parseVideo(raw);
-			if (!id) { reset(); say('That is not a YouTube link or video id.', 'err'); return; }
+			if (!id) { reset(); say('That is not a YouTube link, video id or Scrim video id.', 'err'); return; }
 			if (input.value !== id) input.value = id; /* the paste, corrected to its video id */
 			if (cur && cur.id === id) return;
 			reset();
@@ -515,7 +521,8 @@
 			show(id, m);
 		}
 		function show(id, m) {
-			const player = h('div.sst-vp-player', {}, h('img', { src: thumb(id, 'hqdefault'), alt: '' }));
+			const file = m.provider === 'file';
+			const player = h('div.sst-vp-player', {}, h('img', { src: file ? (m.poster || '') : thumb(id, 'hqdefault'), alt: '' }));
 			const len = h('span', { text: m.duration ? fmt(m.duration).replace(/\.\d$/, '') : '' });
 			const meta = h('p.sst-vp-meta', {}, m.channel ? h('span', { text: m.channel }) : null, len);
 			pv.textContent = '';
@@ -527,6 +534,7 @@
 			pv.hidden = false;
 			go.disabled = false;
 			go.textContent = m.stage ? 'Open its stage' : 'Create stage';
+			if (file) { say(m.title ? 'A Scrim video: panes can sit over the picture.' : 'No Scrim video with that id.', m.title ? '' : 'err'); if (!m.title) go.disabled = true; return; }
 			say(m.title ? '' : 'YouTube did not return this video’s details. It may be private or removed; check the preview before you go on.', m.title ? '' : 'warn');
 			/* Play a muted preview; its player also gives the length when the server could not. */
 			if (Scrim.loadYouTube) {
@@ -546,14 +554,14 @@
 			if (!cur) return;
 			d.close();
 			if (cur.m.stage) { open('stage', cur.m.stage); return; }
-			open('stage', null, { video: cur.id, title: cur.m.title || cur.id });
+			open('stage', null, { video: cur.id, provider: cur.m.provider || 'youtube', title: cur.m.title || cur.id });
 		}
 		/* Every video on the page, top down, each marked with whether it has a scrim (1.14.0). */
 		const pick = (v) => { input.value = v.id; check(v.id); };
 		const vidRow = (v, pos) => {
 			const sc = scrimState(v.id);
 			return h('button.sst-vid' + (sc ? '.has-scrim' : ''), { type: 'button', onclick: () => pick(v) },
-				h('img', { src: thumb(v.id), alt: '', loading: 'lazy' }),
+				h('img', { src: posterOf(v), alt: '', loading: 'lazy' }),
 				h('span', {}, h('strong', { text: v.title || v.id }),
 					h('small', {}, pos ? h('b.sst-vid-pos', { text: '#' + pos }) : null, v.flag ? h('span.sst-wc-flag', { text: v.flag }) : null, v.pinned ? h('span.sst-wc-flag', { text: 'Pinned' }) : null, v.channel || v.note || ''),
 					h('span.sst-scrimtag' + (sc ? '.is-' + sc : ''), { text: sc === 'live' ? 'Scrim · live' : sc === 'draft' ? 'Scrim · draft' : 'No scrim yet' })));
@@ -591,7 +599,7 @@
 		return best;
 	}
 	function scrimState(vid) { const s = stageFor(vid); return !s ? '' : s.status === 'publish' ? 'live' : 'draft'; }
-	function openVideo(v) { const s = stageFor(v.id); if (s) open('stage', s.id); else open('stage', null, { video: v.id, title: v.title || v.id }); }
+	function openVideo(v) { const s = stageFor(v.id); if (s) open('stage', s.id); else open('stage', null, { video: v.id, provider: isFile(v.id) ? 'file' : 'youtube', title: v.title || v.id }); }
 	/* A stage document with its saved panes inlined, ready for Scrim.stage. */
 	function prepareStage(doc) {
 		return { scrim: 1, video: doc.video, cues: (doc.cues || []).map((c) => Object.assign({}, c, { pane: typeof c.pane === 'number' ? (store.panes.get(c.pane) ? Object.assign(resolve(store.panes.get(c.pane).doc, new Set([c.pane])), { ref: c.pane }) : placeholder('Missing pane')) : resolve(c.pane, new Set()) })) };
@@ -679,7 +687,11 @@
 		function card(sec, v, i) {
 			const sc = scrimState(v.id), s = stageFor(v.id);
 			const canDrag = !!sec.order && wall.filter === 'all';
-			const media = h('div.sst-wc-media', {}, h('img', { src: thumb(v.id), alt: '', loading: 'lazy' }));
+			const media = h('div.sst-wc-media', {}, h('img', { src: posterOf(v), alt: '', loading: 'lazy' }));
+			const rm = sec.remove && WA.remove ? h('button.sst-wc-pin.sst-wc-rm', {
+				type: 'button', title: 'Take it out of the ' + sec.label + ' (the video itself is kept)', 'aria-label': 'Remove ' + (v.title || v.id) + ' from the ' + sec.label,
+				onclick: (e) => { e.stopPropagation(); if (window.confirm('Take “' + (v.title || v.id) + '” out of the ' + sec.label + '? The video and its stage are kept.')) act(WA.remove, { id: v.id }, 'Removed.'); }
+			}, h('span', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>' })) : null;
 			const pin = sec.pin ? h('button.sst-wc-pin' + (v.pinned ? '.is-on' : ''), {
 				type: 'button', 'aria-pressed': v.pinned ? 'true' : 'false',
 				title: v.pinned ? 'Unpin' : sec.key === 'watched' ? 'Pin: keep it at the top when the viewing history updates' : 'Pin: keep it up front',
@@ -689,7 +701,7 @@
 			put(media,
 				h('span.sst-wc-badge' + (sc ? '.is-' + sc : ''), { text: sc === 'live' ? 'Scrim · live' : sc === 'draft' ? 'Scrim · draft' : 'No scrim' }),
 				sec.order || sec.key !== 'archive' ? h('span.sst-wc-pos', { text: String(i + 1) }) : null,
-				h('span.sst-wc-tools', {}, editBtn(s ? 'Open its stage' : 'Make a scrim for this video', (v.title || v.id), () => openVideo(v)), pin));
+				h('span.sst-wc-tools', {}, editBtn(s ? 'Open its stage' : 'Make a scrim for this video', (v.title || v.id), () => openVideo(v)), pin, rm));
 			if (s) media._stage = s;
 			const li = h('li.sst-wc' + (sc ? '.has-scrim.is-' + sc : '') + (v.pinned ? '.is-pinned' : '') + (matches(v) ? '' : '.is-filtered'), {
 				tabindex: '0', role: 'button', draggable: canDrag ? 'true' : null, 'data-id': v.id,
@@ -1210,14 +1222,18 @@
 	function StageEditor(id, seed) {
 		const rec = id ? store.stages.get(id) : null;
 		if (id && !rec) { toast('That stage no longer exists.', 'err'); return Home(); }
-		const doc = clone(rec ? rec.doc : { scrim: 1, video: { provider: 'youtube', id: seed.video }, captions: 'inherit', cues: [] });
+		const doc = clone(rec ? rec.doc : { scrim: 1, video: { provider: seed.provider || (isFile(seed.video) ? 'file' : 'youtube'), id: seed.video }, captions: 'inherit', cues: [] });
 		doc.cues = doc.cues || [];
 		doc.captions = doc.captions || 'inherit';
 		doc.info = Object.assign({}, doc.info || {});
 		const st = { id: rec ? rec.id : null, title: rec ? rec.title : 'Stage: ' + (seed.title || seed.video), status: rec ? rec.status : 'draft', doc, sel: -1, preview: false, zone: localStorage.getItem('sst-zone') !== '0', preset: localStorage.getItem('sst-preset') || '1440x900', scrub: null, scrubUntil: 0, paused: false, dur: 0 };
 		dirtyState(st);
-		const vid = doc.video.id;
-		videoMeta(vid).then((m) => { st.vtitle = m.title || vid; if (st.sel < 0) renderInspector(); });
+		const vid = doc.video.id, fileVid = doc.video.provider === 'file';
+		/* YouTube forbids anything over its player, so a YouTube stage is framed: every pane
+		   shows in the band beside the video, never on it (1.18.0). Overlays need a Scrim video. */
+		const framed = !fileVid;
+		videoMeta(vid).then((m) => { st.vtitle = m.title || vid; if (m.poster && vThumb) vThumb.src = m.poster; if (m.src && srcLink) srcLink.href = m.src; if (st.sel < 0) renderInspector(); });
+		let vThumb = null, srcLink = null;
 		const effCaptions = () => (st.doc.captions && st.doc.captions !== 'inherit' ? st.doc.captions : B.site.captions || 'on');
 		const effGuard = (c) => (c.ccGuard && c.ccGuard !== 'inherit' ? c.ccGuard : B.site.ccGuard || 'move');
 
@@ -1377,7 +1393,8 @@
 		tSelect.setAttribute('aria-pressed', 'true');
 		tPreview.setAttribute('aria-pressed', 'false');
 
-		const actions = [h('a.sst-btn.is-ghost', { href: 'https://www.youtube.com/watch?v=' + vid, target: '_blank', rel: 'noopener', text: 'YouTube ↗' })];
+		srcLink = h('a.sst-btn.is-ghost', { href: fileVid ? '#' : 'https://www.youtube.com/watch?v=' + vid, target: '_blank', rel: 'noopener', text: fileVid ? 'Video file ↗' : 'YouTube ↗' });
+		const actions = [srcLink];
 		if (st.id) actions.push(h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Delete', onclick: () => del() }));
 		headFor(st, 'stage', () => save(), actions);
 		/* A new stage shows Save lit, but leaving it before any change asks nothing. */
@@ -1906,7 +1923,10 @@
 		}
 		/* The panels' contents. Video and Captions are built once; the rest follow the stage. */
 		const vTitle = h('span', { text: vid }), vDraft = h('p.sst-note.is-hint', { text: 'This stage is a draft. Set it to “Live on the site” and save to show it on this video.' });
-		put(pVideo, h('div.sst-video', {}, h('img', { src: thumb(vid), alt: '' }), vTitle), vDraft);
+		vThumb = h('img', { src: fileVid ? '' : thumb(vid), alt: '' });
+		put(pVideo, h('div.sst-video', {}, vThumb, vTitle), vDraft,
+			framed ? h('p.sst-note.is-hint.sst-framed-note', { text: 'Framed: YouTube does not allow anything over its player, so on the site every pane here shows in the band beside the video, one at a time. Positions you set only matter for a Scrim video (a file this site plays itself).' })
+				: h('p.sst-note.sst-framed-note', { text: 'Scrim video: played by this site, so panes can sit over the picture.' }));
 		const capSpec = Object.assign({}, T.stage.captions, { optionLabels: { inherit: 'Site setting (' + human(B.site.captions || 'on') + ')', on: 'Always on', viewer: 'Viewer’s YouTube setting', off: 'Off' } });
 		put(pCaptions, control(capSpec, st.doc.captions, (v) => { st.doc.captions = v; st.markDirty(); loadCanvas(); }, 'captions'),
 			h('p.sst-note', { text: 'Panes over the captions area are flagged. The site setting for panes over captions is “' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + '”; each cue can override it.' }));

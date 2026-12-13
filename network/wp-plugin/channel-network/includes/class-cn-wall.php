@@ -26,7 +26,7 @@ final class CN_Wall {
 
 	const PINS     = 'cn_watched_pins';
 	const MAX_PINS = 30;
-	const EDITABLE = [ 'highlights', 'watched' ];
+	const EDITABLE = [ 'highlights', 'watched', 'showcase' ];
 
 	/** @return array<int, array{id:string,title:string,channelId:string,uploaderId?:string,uploaderName?:string,day?:string}> */
 	public static function watched_pins() {
@@ -59,6 +59,10 @@ final class CN_Wall {
 	 * the pins. Returns false when the video isn't in that section.
 	 */
 	public static function pin( $section, $id, $on ) {
+		if ( 'showcase' === $section ) {
+			// Everything in the Showcase is hand-placed: "unpin" takes a video out.
+			return $on ? in_array( $id, array_column( CN_Showcase::items(), 'id' ), true ) : CN_Showcase::remove( $id );
+		}
 		if ( 'highlights' === $section ) {
 			if ( ! CN_Highlights::is_highlighted( $id ) ) {
 				return false;
@@ -98,6 +102,9 @@ final class CN_Wall {
 	 * @param string[] $ids
 	 */
 	public static function order( $section, array $ids ) {
+		if ( 'showcase' === $section ) {
+			return CN_Showcase::order( $ids );
+		}
 		$ids = array_values( array_unique( array_filter( array_map( 'strval', $ids ), [ 'CN_Highlights', 'is_video_id' ] ) ) );
 		if ( 'highlights' === $section ) {
 			return CN_Highlights::reorder( $ids );
@@ -131,7 +138,8 @@ final class CN_Wall {
 	/** What Scrim Studio shows (the scrim_studio_wall filter): sections in page order. */
 	public static function sections() {
 		CN_Lineup::reset();
-		$hero    = (bool) CN_Settings::get( 'hero' );
+		$hero    = (bool) CN_Settings::get( 'hero' ) && 'showcase' !== CN_Page::hero_source();
+		$sc_hero = (bool) CN_Settings::get( 'hero' ) && 'showcase' === CN_Page::hero_source();
 		$current = CN_Highlights::current();
 		$hl      = [];
 		foreach ( $current as $i => $h ) {
@@ -171,6 +179,23 @@ final class CN_Wall {
 				'label' => 'The Latest',
 				'sub'   => 'Newest uploads across the network. Automatic.',
 				'items' => array_map( $feed, array_slice( CN_Feeds::latest(), 0, 40 ) ),
+			],
+			[
+				'key'      => 'showcase',
+				'label'    => 'Showcase',
+				'sub'      => ( $sc_hero ? 'The first one is the hero. ' : '' ) . 'Hand-picked videos that show off overlays: Scrim videos play with panes on top, YouTube videos with panes beside them. Drag to reorder.',
+				'order'    => true,
+				'pin'      => false,
+				'remove'   => true, // Studio: a card's × takes it out of the Showcase
+				'items'    => array_map( static fn( $c ) => [
+					'id'       => $c['id'],
+					'provider' => $c['provider'],
+					'title'    => $c['title'],
+					'channel'  => $c['channel'],
+					'poster'   => $c['poster'],
+					'overlays' => $c['overlays'],
+					'flag'     => 0 === array_search( $c['id'], array_column( CN_Showcase::cards(), 'id' ), true ) && $sc_hero ? 'Hero' : '',
+				], CN_Showcase::cards() ),
 			],
 			[
 				'key'   => 'watched',

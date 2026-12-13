@@ -565,3 +565,73 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 	.scrim-ctl { width: 34px; height: 34px; }
 }
 
+
+/* ---------- Framed hero (1.18.0): a video that may not be covered ----------
+   YouTube's Required Minimum Functionality: "You must not display overlays, frames, or other
+   visual elements in front of any part of a YouTube embedded player, including player
+   controls", and the player must not be cropped or changed. So a YouTube hero shows the
+   whole 16:9 player, uncropped and unshaded, with the info card, the cue band and the
+   controls below it on every screen (the phone layout, everywhere). Keith, 2026-12-12:
+   "Panes around the video for YouTube." Scrim videos (data-provider="file") keep the
+   full-bleed look with panes on top. */
+.scrim-hero.is-framed {
+	height: auto;
+	min-height: 0;
+	max-height: none;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	container: scrim / inline-size;
+	background: #05070a;
+}
+body.admin-bar .scrim-hero.is-framed { height: auto; }
+.scrim-hero.is-framed .scrim-hero-media {
+	position: relative;
+	inset: auto;
+	flex: none;
+	/* Leave room under the video for the card, on the first screen. */
+	width: min(100%, calc((100svh - var(--cn-top-h, 106px) - 150px) * 16 / 9));
+	min-width: min(100%, 480px);
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+}
+.scrim-hero.is-framed .scrim-hero-ambient,
+.scrim-hero.is-framed .scrim-hero-shade,
+.scrim-hero.is-framed .scrim-hero-next { display: none; }
+.scrim-hero.is-framed .scrim-hero-frame { position: absolute; inset: 0; left: 0; width: 100%; transform: none; -webkit-mask-image: none; mask-image: none; }
+.scrim-hero.is-framed .scrim-hero-player iframe,
+.scrim-hero.is-framed.is-cc .scrim-hero-player iframe {
+	left: 0; top: 0; width: 100%; height: 100%;
+	transform: none;
+	-webkit-mask-image: none; mask-image: none;
+}
+.scrim-hero.is-framed .scrim-stage {
+	position: static;
+	width: min(100%, 1280px);
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 16px;
+	padding: 16px var(--scrim-inset, 24px) 76px;
+	perspective: none;
+}
+.scrim-hero.is-framed .scrim-stage > .scrim-cues { display: none; } /* nothing is placed over the video */
+.scrim-hero.is-framed .scrim-cues-flow { order: 1; flex: 1 1 300px; width: auto; }
+.scrim-hero.is-framed .scrim-pane { transform: none; animation: scrim-enter-flat .7s ease-out both; }
+.scrim-hero.is-framed .scrim-stage > .scrim-pane--info,
+.scrim-hero.is-framed .scrim-stage > .scrim-pane--info.is-placed {
+	position: relative; left: auto; top: auto; translate: none; margin-bottom: 0;
+	flex: 1 1 360px; width: auto; max-width: 640px;
+}
+.scrim-hero.is-framed .scrim-hero-controls { right: var(--scrim-inset, 16px); bottom: 14px; }
+@media (min-width: 1440px) and (min-aspect-ratio: 3 / 2) {
+	/* Two columns: the hero column scrolls with its content instead of pinning a full-height frame. */
+	.cn-layout--hero .scrim-hero.is-framed { position: relative; top: auto; height: auto; }
+	body.admin-bar .cn-layout--hero .scrim-hero.is-framed { top: auto; height: auto; }
+	.cn-layout--hero .scrim-hero.is-framed .scrim-hero-media { width: 100%; }
+}
+
+/* A Scrim video in the hero (1.18.0): our own <video>, cover-fitted like the poster. */
+.scrim-hero-player video.scrim-file { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scrim-ctl[hidden] { display: none; }

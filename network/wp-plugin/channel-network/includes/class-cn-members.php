@@ -370,7 +370,7 @@ final class CN_Members {
 		if ( ! is_array( $raw ) ) {
 			return null;
 		}
-		$known = [ 'highlights', 'latest', 'watched', 'uploads', 'saved', 'lineup', 'suggest' ];
+		$known = [ 'highlights', 'latest', 'showcase', 'watched', 'uploads', 'saved', 'lineup', 'suggest' ];
 		$keep  = static fn( $list ) => array_values( array_unique( array_intersect( array_map( 'strval', (array) $list ), $known ) ) );
 		$cat   = (string) ( $raw['cat'] ?? 'all' );
 		if ( ! in_array( $cat, [ 'all', 'mine' ], true ) && ! isset( CN_Lineup::category_labels()[ $cat ] ) ) {

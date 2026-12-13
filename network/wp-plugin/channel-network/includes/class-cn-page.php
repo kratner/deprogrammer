@@ -80,19 +80,22 @@ final class CN_Page {
 		// runtime loads whenever any video has a live stage (1.14.0).
 		$scrimmed = Scrim_Model::live_videos( 'youtube' );
 		$canvas   = '' !== self::$canvas_video;
+		// Showcase (1.18.0): Scrim videos play in our own player, so the runtime loads for them.
+		$files    = array_values( array_filter( CN_Showcase::cards(), static fn( $c ) => 'file' === $c['provider'] ) );
+		$has_hero = (bool) self::hero_ref();
 		if ( $canvas ) {
 			// Studio's canvas: the whole Scrim runtime plus its editing layer.
 			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
 			wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'channel-network' ], CN_VERSION );
 			wp_enqueue_style( 'scrim-canvas', CN_URL . 'assets/scrim/canvas.css', [ 'scrim' ], CN_VERSION );
 		}
-		if ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) {
+		if ( $has_hero ) {
 			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
 		}
-		if ( ( CN_Settings::get( 'hero' ) && CN_Highlights::current() ) || $scrimmed || $canvas ) {
+		if ( $has_hero || $scrimmed || $canvas || $files ) {
 			wp_enqueue_script( 'scrim', CN_URL . 'assets/scrim/scrim.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
-		if ( self::hero_stage() || $scrimmed || $canvas ) {
+		if ( self::hero_stage() || $scrimmed || $canvas || $files ) {
 			wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'channel-network' ], CN_VERSION );
 			wp_enqueue_script( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.js', [ 'scrim' ], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
@@ -107,7 +110,12 @@ final class CN_Page {
 				'clientId'   => CN_Members::google_client_id(),
 				'me'         => CN_Members::enabled() ? CN_Members::me() : [ 'loggedIn' => false ],
 				'nonce'      => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-				'scrim'      => $scrimmed ? [ 'videos' => $scrimmed, 'stage' => esc_url_raw( rest_url( 'scrim/v1/stage' ) ) ] : null,
+				'scrim'      => ( $scrimmed || $files ) ? [
+					'videos' => $scrimmed,
+					'files'  => array_values( Scrim_Model::live_videos( 'file' ) ), // Scrim videos with a live stage
+					'stage'  => esc_url_raw( rest_url( 'scrim/v1/stage' ) ),
+					'source' => esc_url_raw( rest_url( 'scrim/v1/source' ) ),
+				] : null,
 			]
 		);
 	}
@@ -159,9 +167,58 @@ final class CN_Page {
 		if ( self::$canvas ) {
 			return [];
 		}
-		$cur = CN_Highlights::current();
-		$doc = $cur ? Scrim_Model::stage_for( 'youtube', $cur[0]['id'] ) : null;
+		$ref = self::hero_ref();
+		$doc = $ref ? Scrim_Model::stage_for( $ref['provider'], $ref['id'] ) : null;
 		return is_array( $doc['info'] ?? null ) ? $doc['info'] : [];
+	}
+
+	/** Where the hero comes from: 'showcase' (when chosen and the Showcase has a video) or 'highlight'. */
+	public static function hero_source() {
+		return ( 'showcase' === CN_Settings::get( 'hero_source' ) && CN_Showcase::first() ) ? 'showcase' : 'highlight';
+	}
+
+	/**
+	 * The hero's video as { provider, id }, or null when the hero is off (1.18.0). In Studio's
+	 * canvas, the video being edited.
+	 */
+	public static function hero_ref() {
+		if ( '' !== self::$canvas_video ) {
+			return [ 'provider' => self::$canvas_provider, 'id' => self::$canvas_video ];
+		}
+		if ( ! CN_Settings::get( 'hero' ) ) {
+			return null;
+		}
+		if ( 'showcase' === self::hero_source() ) {
+			$c = CN_Showcase::first();
+			return [ 'provider' => $c['provider'], 'id' => $c['id'] ];
+		}
+		$cur = CN_Highlights::current();
+		return $cur ? [ 'provider' => 'youtube', 'id' => $cur[0]['id'] ] : null;
+	}
+
+	/**
+	 * The hero card for templates/hero.php, or null. A YouTube video gets its highlight card
+	 * (or one built from its meta); a Scrim video gets its file, poster and credit.
+	 */
+	public static function hero() {
+		$ref = self::hero_ref();
+		if ( ! $ref ) {
+			return null;
+		}
+		if ( 'file' === $ref['provider'] ) {
+			$c = CN_Showcase::card( 'file', $ref['id'] );
+			if ( ! $c ) {
+				return null;
+			}
+			$c += [ 'note' => '', 'cat' => '', 'cat_label' => '' ];
+		} else {
+			$c             = self::hero_card( $ref['id'] );
+			$c['provider'] = 'youtube';
+		}
+		if ( '' !== self::$canvas_video ) {
+			$c['captions'] = self::$canvas_cc;
+		}
+		return $c;
 	}
 
 	public static function hero_stage() {
@@ -170,8 +227,8 @@ final class CN_Page {
 			return null;
 		}
 		if ( false === $memo ) {
-			$cur  = CN_Highlights::current();
-			$doc  = $cur ? Scrim_Model::stage_for( 'youtube', $cur[0]['id'] ) : null;
+			$ref  = self::hero_ref();
+			$doc  = $ref ? Scrim_Model::stage_for( $ref['provider'], $ref['id'] ) : null;
 			$memo = $doc ? Scrim_Model::prepare_stage( $doc ) : null;
 			if ( $memo && ! $memo['cues'] ) {
 				$memo = null;
@@ -181,8 +238,9 @@ final class CN_Page {
 	}
 
 	/** Canvas mode's video and captions (1.16.0), set by canvas_request(). */
-	private static $canvas_video = '';
-	private static $canvas_cc    = 'on';
+	private static $canvas_video    = '';
+	private static $canvas_provider = 'youtube';
+	private static $canvas_cc       = 'on';
 
 	/**
 	 * Scrim Studio's canvas on the real page (1.16.0, Keith 2026-12-11: "page preview should
@@ -199,8 +257,9 @@ final class CN_Page {
 			return;
 		}
 		$cc                 = isset( $_GET['scrim_cc'] ) ? sanitize_key( wp_unslash( $_GET['scrim_cc'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		self::$canvas       = true;
-		self::$canvas_video = $video;
+		self::$canvas          = true;
+		self::$canvas_video    = $video;
+		self::$canvas_provider = preg_match( '/^[0-9a-f-]{36}$/', $video ) ? 'file' : 'youtube'; // a Scrim video's uid
 		self::$canvas_cc    = in_array( $cc, [ 'on', 'viewer', 'off' ], true ) ? $cc : 'on';
 		add_filter( 'show_admin_bar', '__return_false' );
 		add_filter( 'body_class', static fn( $c ) => array_merge( $c, [ 'scrim-canvas' ] ) );
@@ -215,12 +274,7 @@ final class CN_Page {
 
 	/** In canvas mode, the hero card for the video being edited; else null. */
 	public static function canvas_hero() {
-		if ( '' === self::$canvas_video ) {
-			return null;
-		}
-		$h = self::hero_card( self::$canvas_video );
-		$h['captions'] = self::$canvas_cc;
-		return $h;
+		return '' === self::$canvas_video ? null : self::hero();
 	}
 
 	/** A hero card for any video: its highlight card when it is one, else built from its meta. */
@@ -245,9 +299,11 @@ final class CN_Page {
 			wp_safe_redirect( add_query_arg( [ 'scrim_canvas' => rawurlencode( $video ), 'scrim_cc' => rawurlencode( $captions ) ], get_permalink( $page[0] ) ) );
 			exit;
 		}
-		self::$canvas        = true;
-		$cn_hero             = self::hero_card( $video );
-		$cn_hero['captions'] = $captions;
+		self::$canvas          = true;
+		self::$canvas_video    = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $video );
+		self::$canvas_provider = preg_match( '/^[0-9a-f-]{36}$/', self::$canvas_video ) ? 'file' : 'youtube';
+		self::$canvas_cc       = (string) $captions;
+		$cn_hero               = self::hero();
 		$v                   = CN_VERSION;
 		$scrim               = CN_URL . 'assets/scrim/';
 		?><!doctype html>
@@ -280,8 +336,8 @@ final class CN_Page {
 
 	/** The hero video's captions mode: its stage's own choice, else the site setting. */
 	public static function hero_captions() {
-		$cur = CN_Highlights::current();
-		$doc = $cur ? Scrim_Model::stage_for( 'youtube', $cur[0]['id'] ) : null;
+		$ref = self::hero_ref();
+		$doc = $ref ? Scrim_Model::stage_for( $ref['provider'], $ref['id'] ) : null;
 		$c   = $doc['captions'] ?? 'inherit';
 		return in_array( $c, [ 'on', 'viewer', 'off' ], true ) ? $c : CN_Settings::get( 'hero_captions' );
 	}

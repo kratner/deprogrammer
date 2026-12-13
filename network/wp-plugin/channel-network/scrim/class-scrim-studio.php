@@ -183,12 +183,18 @@ class Scrim_Studio {
 		register_rest_route( 'scrim/v1', '/studio/video', [
 			'methods'             => 'GET',
 			'permission_callback' => static fn() => current_user_can( 'manage_options' ),
-			'args'                => [ 'id' => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,20}$', 'required' => true ] ],
+			'args'                => [ 'id' => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,40}$', 'required' => true ] ],
 			'callback'            => static function ( $r ) {
-				$id = (string) $r['id'];
-				$st = Scrim_Model::stage_for( 'youtube', $id );
-				$q  = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => [ 'publish', 'draft' ], 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => 'youtube:' . $id ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
-				return [ 'id' => $id, 'stage' => $q ? (int) $q[0] : null, 'live' => (bool) $st ] + Scrim_Model::video_meta( $id );
+				$id   = (string) $r['id'];
+				$prov = preg_match( '/^[0-9a-f]{8}-[0-9a-f-]{27}$/', $id ) ? 'file' : 'youtube';
+				$st   = Scrim_Model::stage_for( $prov, $id );
+				$q    = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => [ 'publish', 'draft' ], 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => $prov . ':' . $id ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				$base = [ 'id' => $id, 'provider' => $prov, 'stage' => $q ? (int) $q[0] : null, 'live' => (bool) $st, 'overlays' => Scrim_Model::overlays_ok( $prov ) ];
+				if ( 'file' === $prov ) {
+					$src = Scrim_Model::source( $id, true );
+					return $base + [ 'title' => $src['title'] ?? '', 'description' => $src['description'] ?? '', 'poster' => $src['poster'] ?? '', 'src' => $src['src'] ?? '', 'credit' => $src['credit'] ?? '' ];
+				}
+				return $base + Scrim_Model::video_meta( $id );
 			},
 		] );
 	}

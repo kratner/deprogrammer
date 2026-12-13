@@ -544,3 +544,6 @@ body.sst-pdragging iframe, body.sst-presizing iframe { pointer-events: none; }
 .sst-brand { cursor: pointer; }
 .sst-homebtn { flex: none; margin-right: 4px; }
 .sst-homebtn[hidden] { display: none; }
+.sst-wc-rm svg { fill: none; }
+.sst-wc-rm:hover { color: #ff8a8a; }
+.sst-framed-note { margin-top: 8px; }

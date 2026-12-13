@@ -211,7 +211,23 @@
 		var yt = dlg.querySelector('.cn-player-yt');
 		var opener = null;
 
-		var openedAt = 0, openInfo = null;
+		var openedAt = 0, openInfo = null, ytLabel = yt.textContent;
+		/* Scrim videos (1.18.0): Showcase cards and a Showcase hero open in our own player. */
+		document.addEventListener('click', function (e) {
+			var a = e.target.closest && e.target.closest('a[data-source]');
+			if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+			var uid = a.getAttribute('data-source');
+			if (!/^[0-9a-f-]{36}$/.test(uid) || !scrimCfg || !scrimCfg.source || !window.Scrim || !window.Scrim.providers || !window.Scrim.providers.file || !window.fetch) return; /* the link plays the file */
+			e.preventDefault();
+			opener = a;
+			title.textContent = a.getAttribute('data-title') || '';
+			yt.hidden = true;
+			playFile(uid, a.getAttribute('data-title') || 'Video');
+			dlg.showModal();
+			openInfo = { video_id: uid, video_title: (a.getAttribute('data-title') || '').slice(0, 100), section: a.closest('#cn-hero') ? 'hero' : 'showcase', provider: 'file', scrim: !!scrimFiles[uid] };
+			openedAt = Date.now();
+			track('video_play', openInfo);
+		});
 		document.addEventListener('click', function (e) {
 			var a = e.target.closest && e.target.closest('a[data-video]');
 			if (a && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
@@ -233,6 +249,8 @@
 				frame.replaceChildren(iframe);
 			}
 			title.textContent = a.getAttribute('data-title') || '';
+			yt.hidden = false;
+			yt.textContent = ytLabel;
 			yt.href = 'https://www.youtube.com/watch?v=' + id;
 			dlg.showModal();
 			openInfo = cardInfo(a); openedAt = Date.now();
@@ -244,8 +262,12 @@
 		   with a live stage plays in a YouTube API player (controls and sound, as usual) with
 		   its panes over it, on the player's own clock. Anything missing: the plain player. */
 		/* window.CN: the 'var CN' further down is hoisted and still undefined here. */
-		var scrimCfg = (window.CN && window.CN.scrim) || null, scrimSet = {}, playing = null;
+		var scrimCfg = (window.CN && window.CN.scrim) || null, scrimSet = {}, scrimFiles = {}, playing = null;
 		((scrimCfg && scrimCfg.videos) || []).forEach(function (v) { scrimSet[v] = true; });
+		((scrimCfg && scrimCfg.files) || []).forEach(function (v) { scrimFiles[v] = true; });
+		function qs(url, params) {
+			return url + (url.indexOf('?') === -1 ? '?' : '&') + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+		}
 		function hasScrim(id) {
 			var S = window.Scrim;
 			return !!(scrimSet[id] && S && S.providers && S.providers.youtube && typeof S.stage === 'function' && window.fetch);
@@ -275,10 +297,47 @@
 				})
 				.catch(function () { /* the video still plays */ });
 		}
+		/* A Scrim video: our own <video> with its panes on top (overlays are allowed here). The
+		   credit goes where "Open on YouTube" is for YouTube videos. */
+		function playFile(uid, label) {
+			var box = document.createElement('div'), mount = document.createElement('div'), stage = document.createElement('div');
+			box.className = 'cn-player-scrim is-file';
+			mount.className = 'cn-player-mount';
+			mount.setAttribute('data-scrim-player', '');
+			stage.className = 'cn-player-stage';
+			stage.setAttribute('data-scrim-stage', '');
+			box.appendChild(mount);
+			box.appendChild(stage);
+			frame.replaceChildren(box);
+			var band = document.createElement('div');
+			band.className = 'cn-player-band scrim-cues-flow';
+			band.hidden = true;
+			frame.parentNode.insertBefore(band, frame.nextSibling);
+			var p = playing = { ctl: null, entry: null, band: band };
+			fetch(qs(scrimCfg.source, { id: uid }), { credentials: 'omit' })
+				.then(function (r) { return r.ok ? r.json() : null; })
+				.then(function (src) {
+					if (!src || playing !== p) return;
+					p.ctl = window.Scrim.providers.file.create(mount, uid, { player: true, autoplay: true, title: label, src: src.src, poster: src.poster || '' });
+					if (src.credit) {
+						yt.hidden = false;
+						yt.textContent = src.credit;
+						yt.href = src.creditUrl || src.sourceUrl || src.src;
+					}
+					if (!scrimFiles[uid] || typeof window.Scrim.stage !== 'function') return null;
+					return fetch(qs(scrimCfg.stage, { provider: 'file', id: uid }), { credentials: 'omit' })
+						.then(function (r) { return r.ok ? r.json() : null; })
+						.then(function (doc) {
+							if (!doc || playing !== p) return;
+							p.entry = window.Scrim.stage(box, doc, { flow: band, clock: function () { return p.ctl ? p.ctl.time() : 0; } });
+						});
+				})
+				.catch(function () { /* the poster stays */ });
+		}
 		function stopScrim() {
 			if (!playing) return;
 			if (playing.entry) playing.entry.destroy();
-			if (playing.ctl.destroy) playing.ctl.destroy();
+			if (playing.ctl && playing.ctl.destroy) playing.ctl.destroy();
 			if (playing.band) playing.band.remove();
 			playing = null;
 		}

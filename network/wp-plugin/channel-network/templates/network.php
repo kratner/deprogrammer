@@ -20,16 +20,18 @@ $cn_cache    = CN_Feeds::cache();
 $cn_latest   = CN_Feeds::latest();
 $cn_hl       = array_slice( CN_Highlights::current(), 0, CN_Highlights::SHOW );
 $cn_hl_more  = $cn_hl ? CN_Highlights::archive( $cn_hl ) : []; // "See all highlights", newest first
-// Scrim hero (#80): the first highlight fills the screen under the top bar; the
-// Highlighted section then starts at the second one (its feature card is skipped).
-$cn_hero     = ( $cn_hl && CN_Settings::get( 'hero' ) ) ? CN_Highlights::card( $cn_hl[0], 0 ) : null;
-// Scrim Studio's canvas (1.16.0): the video being edited takes the hero.
-$cn_hero     = CN_Page::canvas_hero() ?? $cn_hero;
-$cn_hl_shown = $cn_hl && ( ! $cn_hero || count( $cn_hl ) > 1 || $cn_hl_more || CN_Members::enabled() );
+// Scrim hero (#80): the first highlight, or since 1.18.0 the first Showcase video, fills the
+// screen under the top bar. When it's the first highlight, the Highlighted section starts at
+// the second one (its feature card is skipped). In Studio's canvas (1.16.0), the video being edited.
+$cn_hero     = CN_Page::hero();
+$cn_hero_hl  = $cn_hero && 'youtube' === $cn_hero['provider'] && $cn_hl && $cn_hl[0]['id'] === $cn_hero['id'];
+$cn_hl_shown = $cn_hl && ( ! $cn_hero_hl || count( $cn_hl ) > 1 || $cn_hl_more || CN_Members::enabled() );
+$cn_show     = CN_Showcase::cards();
 // Sections "Edit this page" can reorder and hide (keys match CN_Members::sanitize_layout()).
 $cn_sections = [
 	'highlights' => __( 'Highlighted', 'channel-network' ),
 	'latest'  => __( 'The Latest', 'channel-network' ),
+	'showcase' => __( 'Showcase', 'channel-network' ),
 	'watched' => __( 'Recently watched', 'channel-network' ),
 	'uploads' => __( 'Latest from the network', 'channel-network' ),
 	'saved'   => __( 'Saved for later', 'channel-network' ),
@@ -41,6 +43,9 @@ if ( ! CN_Members::enabled() ) {
 }
 if ( ! $cn_hl_shown ) {
 	unset( $cn_sections['highlights'] );
+}
+if ( ! $cn_show ) {
+	unset( $cn_sections['showcase'] );
 }
 $cn_updated  = (int) $cn_cache['refreshed_at'];
 $cn_guide    = CN_Settings::get( 'field_guide' ) ? CN_Page::field_guide() : [];
@@ -252,7 +257,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 				<p class="cn-form-status" role="status" aria-live="polite"></p>
 			</form>
 		<?php endif; ?>
-		<?php if ( ! $cn_hero ) : ?>
+		<?php if ( ! $cn_hero_hl ) : ?>
 		<article class="cn-card cn-hl-feature" data-cat="<?php echo esc_attr( $cn_f['cat'] ); ?>" data-ch="<?php echo esc_attr( $cn_f['channel_id'] ); ?>" data-ts="0">
 			<a class="cn-thumb" href="<?php echo esc_url( CN_Highlights::watch_url( $cn_f['id'] ) ); ?>" data-video="<?php echo esc_attr( $cn_f['id'] ); ?>" data-title="<?php echo esc_attr( $cn_f['title'] ); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
 				<img src="<?php echo esc_url( $cn_fimg . '/hqdefault.jpg' ); ?>" srcset="<?php echo esc_attr( $cn_fimg . '/mqdefault.jpg 320w, ' . $cn_fimg . '/hqdefault.jpg 480w, ' . $cn_fimg . '/sddefault.jpg 640w' ); ?>" sizes="(max-width: 759px) 100vw, 60vw" alt="" width="480" height="270" loading="eager" fetchpriority="high" decoding="async" data-hi>
@@ -286,7 +291,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 			/* translators: %d: number of earlier highlights */
 			$cn_hl_label = sprintf( _n( 'See all highlights (%d more)', 'See all highlights (%d more)', count( $cn_hl_more ), 'channel-network' ), count( $cn_hl_more ) );
 			// When the hero took the only current highlight, the section would be empty: open the archive.
-			$cn_hl_open  = $cn_hero && count( $cn_hl ) < 2;
+			$cn_hl_open  = $cn_hero_hl && count( $cn_hl ) < 2;
 			?>
 			<div class="cn-hl-all">
 				<p class="cn-hl-all-row"><button type="button" class="cn-btn cn-hl-all-btn" aria-expanded="<?php echo $cn_hl_open ? 'true' : 'false'; ?>" aria-controls="cn-hl-archive" data-label="<?php echo esc_attr( $cn_hl_label ); ?>" data-label-open="<?php esc_attr_e( 'Hide earlier highlights', 'channel-network' ); ?>"><?php echo esc_html( $cn_hl_open ? __( 'Hide earlier highlights', 'channel-network' ) : $cn_hl_label ); ?></button></p>
@@ -334,6 +339,10 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 		</ol>
 	</section>
 	<?php endif; ?>
+
+	<?php if ( $cn_show ) {
+		include CN_DIR . 'templates/showcase.php';
+	} ?>
 
 	<?php if ( $cn_watched['items'] ) : ?>
 	<section class="cn-wrap cn-section cn-feed" id="cn-stream" data-section="watched" data-hide-empty aria-labelledby="cn-watched-h">
