@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-suggestions.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-suggestions.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-suggestions.php
  *
  * Visitor channel suggestions: the {prefix}cn_suggestions table, the public REST endpoint
  * POST /wp-json/channel-network/v1/suggest, and WordPress privacy export/erase hooks.

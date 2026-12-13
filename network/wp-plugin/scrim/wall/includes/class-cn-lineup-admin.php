@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-lineup-admin.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-lineup-admin.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-lineup-admin.php
  *
  * Channels added to the lineup from wp-admin (1.6.7). The shipped lineup lives in
  * data/channels.json (built from the private repo list); channels Keith adds in wp-admin are

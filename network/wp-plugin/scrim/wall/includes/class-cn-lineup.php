@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-lineup.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-lineup.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-lineup.php
  *
  * Reads the lineup (categories + channels) from data/channels.json.
  */
@@ -14,8 +14,9 @@ final class CN_Lineup {
 
 	private static function load() {
 		if ( null === self::$data ) {
-			$file = CN_DIR . 'data/channels.json';
-			$json = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
+			$dir  = CN_Plugin::data_dir(); // the host's lineup (scrim_wall_data_dir)
+			$file = '' !== $dir ? $dir . 'channels.json' : '';
+			$json = '' !== $file && is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 			self::$data = is_array( $json ) ? $json : [ 'categories' => [], 'channels' => [] ];
 			self::$data = apply_filters( 'cn_lineup', self::$data );
 		}
@@ -57,8 +58,9 @@ final class CN_Lineup {
 	 */
 	public static function watched() {
 		if ( null === self::$watched ) {
-			$file = CN_DIR . 'data/watched.json';
-			$json = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
+			$dir  = CN_Plugin::data_dir();
+			$file = '' !== $dir ? $dir . 'watched.json' : '';
+			$json = '' !== $file && is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 			$byid = self::by_id();
 			$ok   = static fn( $it ) => is_array( $it ) && isset( $byid[ $it['channelId'] ?? '' ] ) && preg_match( '/^[\w-]{11}$/', $it['id'] ?? '' );
 			$rows = array_values( array_filter( is_array( $json ) ? ( $json['items'] ?? [] ) : [], $ok ) );

@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-abilities.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-abilities.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-abilities.php
  *
  * Channel Network operations as WordPress abilities, beside Scrim's
  * (scrim/class-scrim-abilities.php). Keith, 2026-12-10: "Let's mcp and cli enable the
@@ -23,7 +23,7 @@ class CN_Abilities {
 		add_action( 'wp_abilities_api_categories_init', static function () {
 			wp_register_ability_category( 'channel-network', [
 				'label'       => 'Channel Network',
-				'description' => 'The Deprogramming network page: channel lineup, feeds, highlights, suggestions and settings.',
+				'description' => 'The video wall page: channel lineup, feeds, highlights, suggestions and settings.',
 			] );
 		} );
 		add_action( 'wp_abilities_api_init', [ __CLASS__, 'register' ] );

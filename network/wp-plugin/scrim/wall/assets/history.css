@@ -1,5 +1,5 @@
 /* FILE: history.css
-   PATH: network/wp-plugin/channel-network/assets/history.css
+   PATH: network/wp-plugin/scrim/wall/assets/history.css
    The watch-history view (templates/history.php), on top of network.css. Cards reuse the
    network page's card styles; history.js sets each row's height (--card-h), column count
    (--cols) and gap (--gx), so what's drawn always matches its layout maths. */

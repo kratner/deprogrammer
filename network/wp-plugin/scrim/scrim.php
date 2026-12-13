@@ -5,24 +5,25 @@
  *
  * Plugin Name:       Scrim
  * Description:       Timeline-driven overlays for videos: panes, stages, Scrim videos and Scrim Studio, with abilities for REST, WP-CLI and MCP. The engine behind the Scrim theme.
- * Version:           1.22.0
+ * Version:           1.23.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Keith Ratner
  * License:           GPL-2.0-or-later
  * Text Domain:       scrim
  *
- * The engine (kratner/planning #98, step 1: split out of channel-network in 1.22.0). Its data
+ * The engine (kratner/planning #98). Step 1 (1.22.0) split the overlays out of channel-network;
+ * step 2 (1.23.0) moved the video wall in too (wall/wall.php). Its data
  * (post types scrim_pane / scrim_stage / scrim_source, REST scrim/v1, abilities scrim/*,
- * `wp scrim`) kept the names it had inside channel-network, so a site that ran Scrim
- * through channel-network keeps its panes and stages. A host plugin (channel-network on
- * Deprogrammer) supplies the page around the hero, the wall and the YouTube key through the
- * scrim_* filters documented in includes/class-scrim-studio.php and MODEL.md.
+ * `wp scrim`, and the wall's cn_* options, cn_suggestions table, channel-network/* abilities)
+ * kept the names it had inside channel-network, so existing sites keep everything. A host
+ * plugin (channel-network on Deprogrammer) supplies the lineup, watch history and brand
+ * through the scrim_wall_* filters (wall/wall.php).
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SCRIM_VERSION', '1.22.0' );
+define( 'SCRIM_VERSION', '1.23.0' );
 define( 'SCRIM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SCRIM_URL', plugin_dir_url( __FILE__ ) );
 
@@ -42,4 +43,19 @@ Scrim_Tour::init();
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once SCRIM_DIR . 'includes/class-scrim-cli.php';
+}
+
+// The video wall (#98 step 2, 1.23.0): the page, feeds, queues, members, admin. See wall/wall.php.
+require_once SCRIM_DIR . 'wall/wall.php';
+
+register_activation_hook( __FILE__, 'scrim_activate' );
+register_deactivation_hook( __FILE__, [ 'CN_Plugin', 'deactivate' ] );
+
+/** Per site only: network activation would give every site the suggestions table and feed job. */
+function scrim_activate( $network_wide = false ) {
+	if ( $network_wide ) {
+		deactivate_plugins( plugin_basename( __FILE__ ), true, true );
+		wp_die( esc_html__( 'Activate Scrim on each site that has a video wall, not network-wide.', 'scrim' ) );
+	}
+	CN_Plugin::activate();
 }

@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-members.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-members.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-members.php
  *
  * Member accounts for the network page: sign in with Google or with an emailed link,
  * then follow channels and save videos.
@@ -260,11 +260,12 @@ final class CN_Members {
 		}
 		$token = bin2hex( random_bytes( 32 ) );
 		set_transient( 'cn_ml_' . hash( 'sha256', $token ), [ 'email' => $email, 'newsletter' => ! empty( $req['newsletter'] ) ? 1 : 0 ], self::LINK_TTL );
-		$link = add_query_arg( 'cn_login', $token, home_url( '/network/' ) );
+		$link = add_query_arg( 'cn_login', $token, CN_Page::url() ?: home_url( '/' ) );
 		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$body = sprintf(
-			/* translators: 1: site name, 2: link */
-			__( "Here's your link to sign in to Deprogramming on %1\$s:\n\n%2\$s\n\nIt works once and expires in 20 minutes. If you didn't ask for it, ignore this email; nothing happens without the link.", 'channel-network' ),
+			/* translators: 1: the wall's name, 2: site name, 3: link */
+			__( "Here's your link to sign in to %1\$s on %2\$s:\n\n%3\$s\n\nIt works once and expires in 20 minutes. If you didn't ask for it, ignore this email; nothing happens without the link.", 'channel-network' ),
+			CN_Plugin::name(),
 			$site,
 			$link
 		);
@@ -285,7 +286,7 @@ final class CN_Members {
 			$phpmailer->Sender = $from; // phpcs:ignore WordPress.NamingConventions.ValidVariableName
 		};
 		add_action( 'phpmailer_init', $set );
-		$sent = wp_mail( $to, $subject, $body, [ 'From: Deprogramming <' . $from . '>' ] );
+		$sent = wp_mail( $to, $subject, $body, [ 'From: ' . str_replace( [ '<', '>', '"', "\r", "\n" ], '', CN_Plugin::name() ) . ' <' . $from . '>' ] );
 		remove_action( 'phpmailer_init', $set );
 		return $sent;
 	}
@@ -427,7 +428,7 @@ final class CN_Members {
 		}
 		$subs = Jetpack_Subscriptions::init();
 		if ( $subs && method_exists( $subs, 'subscribe' ) ) {
-			$subs->subscribe( $email, 0, true, [ 'source' => 'deprogramming-network' ] ); // WordPress.com emails a confirmation
+			$subs->subscribe( $email, 0, true, [ 'source' => sanitize_title( CN_Plugin::name() ) . '-network' ] ); // WordPress.com emails a confirmation
 		}
 	}
 
@@ -441,12 +442,12 @@ final class CN_Members {
 	// ------------------------------------------------------------------ privacy tools
 
 	public static function register_exporter( $exporters ) {
-		$exporters['channel-network-members'] = [ 'exporter_friendly_name' => __( 'Deprogramming: follows and saved videos', 'channel-network' ), 'callback' => [ __CLASS__, 'export' ] ];
+		$exporters['channel-network-members'] = [ 'exporter_friendly_name' => sprintf( /* translators: %s: the wall's name */ __( '%s: follows and saved videos', 'channel-network' ), CN_Plugin::name() ), 'callback' => [ __CLASS__, 'export' ] ];
 		return $exporters;
 	}
 
 	public static function register_eraser( $erasers ) {
-		$erasers['channel-network-members'] = [ 'eraser_friendly_name' => __( 'Deprogramming: follows and saved videos', 'channel-network' ), 'callback' => [ __CLASS__, 'erase' ] ];
+		$erasers['channel-network-members'] = [ 'eraser_friendly_name' => sprintf( /* translators: %s: the wall's name */ __( '%s: follows and saved videos', 'channel-network' ), CN_Plugin::name() ), 'callback' => [ __CLASS__, 'erase' ] ];
 		return $erasers;
 	}
 
@@ -460,7 +461,7 @@ final class CN_Members {
 			'data' => [
 				[
 					'group_id'    => 'channel-network-members',
-					'group_label' => __( 'Deprogramming network', 'channel-network' ),
+					'group_label' => sprintf( /* translators: %s: the wall's name */ __( '%s network', 'channel-network' ), CN_Plugin::name() ),
 					'item_id'     => 'cn-member-' . $u->ID,
 					'data'        => [
 						[ 'name' => __( 'Followed channels', 'channel-network' ), 'value' => implode( ', ', (array) ( get_user_meta( $u->ID, self::META_FOLLOWS, true ) ?: [] ) ) ],

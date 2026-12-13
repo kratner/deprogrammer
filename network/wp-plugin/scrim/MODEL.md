@@ -391,3 +391,25 @@ Themes (#84).
 - The Scrim theme shows an "Activate Scrim" notice while the plugin is inactive.
 - Never activate Scrim next to a channel-network older than 1.22.0: both would declare the
   `Scrim_*` classes (fatal). Deploy order: send both, then activate Scrim.
+
+## The video wall moves into the engine (1.23.0, #98 step 2)
+
+- The whole wall is now in `wp-plugin/scrim/wall/` (`wall.php` boots it): the page template,
+  cards, hero, Showcase, Highlighted, feeds, settings, suggestion queues, member accounts,
+  the history view, wp-admin screens, `channel-network/*` abilities and `wp channel-network`.
+- channel-network 1.23.0 is a thin host (`Requires Plugins: scrim`). It supplies
+  Deprogrammer's data and brand through filters:
+  `scrim_wall_data_dir` / `scrim_wall_data_url` (a folder with `channels.json`,
+  `watched.json`, `history/`), `scrim_wall_name` ("Deprogramming"), and `scrim_wall_logo`
+  (light, dark and mark images). Without a host the wall still runs: an empty lineup, the
+  site name as the page's name, and that name as text in place of a logo.
+- Keith, 2026-12-13: the engine keeps drawing the page with its own template (blocks placed
+  by the theme come later), and stored names stay (`cn_*` options, `cn_suggestions`, REST
+  `channel-network/v1`, `channel-network/*` abilities, `wp channel-network`). The moved code
+  also kept its `CN_*` class and constant names (`CN_DIR`/`CN_URL` now point at `wall/`,
+  `CN_VERSION` = `SCRIM_VERSION`); they get Scrim names, with a migration, before the theme
+  ships publicly. Still Deprogrammer-specific in the engine: the accent color in
+  `wall/assets/network.css` (becomes a theme/brand setting) and the `channel-network` text
+  domain.
+- Deploy: classes moved between the plugins, so `deploy.sh` stages both plugins and the
+  theme on the server and swaps all folders in one command.

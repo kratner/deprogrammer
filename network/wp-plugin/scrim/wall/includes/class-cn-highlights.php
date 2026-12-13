@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-highlights.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-highlights.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-highlights.php
  *
  * Highlighted videos: the hand-picked section at the top of the network page.
  *

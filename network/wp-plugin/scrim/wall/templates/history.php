@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: history.php
- * PATH: network/wp-plugin/channel-network/templates/history.php
+ * PATH: network/wp-plugin/scrim/wall/templates/history.php
  *
  * The full watch history (see CN_History). The page ships only the index (days and counts);
  * assets/history.js lays out every day up front from those counts, renders just the rows
@@ -50,9 +50,7 @@ $cn_fmt = static function ( $ymd, $fmt = 'M j, Y' ) {
 	<div class="cn-wrap cn-top-row">
 		<div class="cn-brand">
 			<a class="cn-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-				<img class="cn-logo-light" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-light.svg' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="137" height="34">
-				<img class="cn-logo-dark" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-dark.svg' ); ?>" alt="" aria-hidden="true" width="137" height="34">
-				<img class="cn-logo-mark" src="<?php echo esc_url( CN_URL . 'assets/logo/mark.svg' ); ?>" alt="" aria-hidden="true" width="34" height="34">
+				<?php echo CN_Page::logo_html( get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
 			</a>
 			<span class="cn-brand-sep" aria-hidden="true">/</span>
 			<a class="cn-crumb" href="<?php echo esc_url( $cn_home ); ?>"><?php echo esc_html( get_the_title( $cn_page ) ); ?></a>

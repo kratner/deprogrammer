@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-feeds.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-feeds.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-feeds.php
  *
  * Fetches each channel's latest uploads in the background (WP-Cron) and caches them in the
  * cn_videos option. Page views only read the cache, so visitors never wait on YouTube.
@@ -31,7 +31,7 @@ final class CN_Feeds {
 	const OPTION_VIDEOS = 'cn_videos';
 	const OPTION_SHORTS = 'cn_shorts';
 	const LOCK          = 'cn_refresh_lock';
-	const UA            = 'Mozilla/5.0 (compatible; ChannelNetwork/1.0; +https://deprogrammer.org/network/)';
+	const UA            = 'Mozilla/5.0 (compatible; ScrimWall/1.0)';
 
 	/** @return array{refreshed_at:int, channels:array} */
 	public static function cache() {
