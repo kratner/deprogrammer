@@ -213,7 +213,7 @@ body.scrim-studio-page { background: #05070a; }
 @media (prefers-reduced-motion: reduce) { .sst-pe-frame.is-editing::before { animation: none; filter: drop-shadow(0 0 8px rgb(77 183 72 / 70%)); } }
 /* Paused: a part invisible at the playhead shows as a ghost; an empty part says what it needs. */
 .sst-pe-frame .scrim-node.sst-ghost { opacity: .4 !important; outline: 1px dashed rgb(255 255 255 / 55%); outline-offset: -1px; }
-.sst-ph { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; border: 1px dashed rgb(77 183 72 / 70%); border-radius: inherit; background: repeating-linear-gradient(135deg, rgb(77 183 72 / 10%) 0 8px, transparent 8px 16px); color: #cfe9cc; font: 600 11px/1.3 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
+.sst-pe-need { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; border: 1px dashed rgb(77 183 72 / 70%); border-radius: inherit; background: repeating-linear-gradient(135deg, rgb(77 183 72 / 10%) 0 8px, transparent 8px 16px); color: #cfe9cc; font: 600 11px/1.3 Inter, system-ui, sans-serif; text-align: center; pointer-events: none; }
 .sst-pe-canvas.is-over { box-shadow: inset 0 0 0 2px var(--a), inset 0 0 40px rgb(77 183 72 / 25%); }
 .sst-pe-ov { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .sst-box { position: absolute; pointer-events: auto; cursor: pointer; border: 1px dashed rgb(255 255 255 / 30%); border-radius: 3px; }
@@ -477,7 +477,7 @@ details.sst-ws[open] > summary h2::before { content: '▾'; }
 .sst-wc-media.is-pane { display: grid; place-items: center; background: radial-gradient(ellipse at center, #1a2230, #05070a 80%); container-type: inline-size; }
 .sst-wc-media.is-pane > .sst-mini { width: 100%; height: 100%; background: none; border-radius: 0; }
 .sst-wc-media.is-pane > .sst-mini > .scrim-node { width: 84%; max-height: 84%; }
-.sst-ws-panes .sst-ws-head .sst-row { margin-top: 8px; }
+.sst-ws-panes .sst-ws-head .sst-row { margin: 0 0 16px; } /* room between "+ New pane" and the grid (Keith, 2026-12-13) */
 
 /* Stage editor panels (1.17.0): docks at both sides of the work area, panels in them or
    floating over it. Like Team Hub's Preflight. */
