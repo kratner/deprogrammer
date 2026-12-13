@@ -1,0 +1,540 @@
+# Copyright (C) 2026 Four Ounces
+# This file is distributed under the GNU General Public License v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Scrim 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/theme/scrim\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-13T08:14:53+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: scrim\n"
+
+#. Theme Name of the theme
+#: style.css
+#: patterns/footer-columns.php:66
+#: patterns/footer-newsletter.php:42
+msgid "Scrim"
+msgstr ""
+
+#. Theme URI of the theme
+#. Author URI of the theme
+#: style.css
+msgid "https://fourounces.live/"
+msgstr ""
+
+#. Description of the theme
+#: style.css
+msgid "A video network theme: a wall of channels and highlighted videos with a full-width hero, and timed overlay panes (\"scrims\") that sit over the picture. Works with the Scrim engine plugin (Channel Network), which adds the video wall, the suggestions queue, Scrim Studio, WP-CLI and MCP. Brand it from the Site Editor: logo, colors and fonts, or pick a style preset such as Deprogrammer. Built on Twenty Twenty-Five by the WordPress team."
+msgstr ""
+
+#. Author of the theme
+#: style.css
+msgid "Four Ounces"
+msgstr ""
+
+#: functions.php:80
+msgid "Checkmark"
+msgstr ""
+
+#: functions.php:108
+msgid "Pages"
+msgstr ""
+
+#: functions.php:109
+msgid "A collection of full page layouts."
+msgstr ""
+
+#: functions.php:116
+msgid "Post formats"
+msgstr ""
+
+#: functions.php:117
+msgid "A collection of post format patterns."
+msgstr ""
+
+#: functions.php:136
+msgctxt "Label for the block binding placeholder in the editor"
+msgid "Post format name"
+msgstr ""
+
+#: functions.php:214
+msgid "The Scrim theme works with the Scrim engine plugin (Channel Network), which adds the video wall, the suggestions queue, Scrim Studio and the overlays."
+msgstr ""
+
+#: functions.php:216
+msgid "Go to Plugins"
+msgstr ""
+
+#: patterns/comments.php
+msgctxt "Pattern title"
+msgid "Comments"
+msgstr ""
+
+#: patterns/comments.php
+msgctxt "Pattern description"
+msgid "Comments area with comments list, pagination, and comment form."
+msgstr ""
+
+#: patterns/comments.php:18
+msgid "Comments"
+msgstr ""
+
+#: patterns/footer-columns.php
+msgctxt "Pattern title"
+msgid "Footer with columns"
+msgstr ""
+
+#: patterns/footer-columns.php
+msgctxt "Pattern description"
+msgid "Footer columns with title, tagline and links."
+msgstr ""
+
+#: patterns/footer-columns.php:33
+#: patterns/footer-columns.php:35
+#: patterns/footer-newsletter.php:20
+msgid "Stories"
+msgstr ""
+
+#: patterns/footer-columns.php:36
+#: patterns/hidden-blog-heading.php:15
+msgid "Blog"
+msgstr ""
+
+#: patterns/footer-columns.php:37
+msgid "About"
+msgstr ""
+
+#: patterns/footer-columns.php:38
+msgid "FAQs"
+msgstr ""
+
+#: patterns/footer-columns.php:39
+msgid "Authors"
+msgstr ""
+
+#: patterns/footer-columns.php:46
+msgctxt "Example brand name."
+msgid "Fleurs"
+msgstr ""
+
+#: patterns/footer-columns.php:48
+msgid "Featured"
+msgstr ""
+
+#: patterns/footer-columns.php:49
+msgid "Events"
+msgstr ""
+
+#: patterns/footer-columns.php:50
+msgid "Shop"
+msgstr ""
+
+#: patterns/footer-columns.php:51
+msgid "Patterns"
+msgstr ""
+
+#: patterns/footer-columns.php:52
+msgid "Themes"
+msgstr ""
+
+#. translators: Designed with WordPress. %s: WordPress link.
+#: patterns/footer-columns.php:73
+#: patterns/footer-newsletter.php:49
+#, php-format
+msgid "Designed with %s"
+msgstr ""
+
+#: patterns/footer-columns.php:74
+#: patterns/footer-newsletter.php:50
+msgid "https://wordpress.org"
+msgstr ""
+
+#: patterns/footer-newsletter.php
+msgctxt "Pattern title"
+msgid "Footer with newsletter signup"
+msgstr ""
+
+#: patterns/footer-newsletter.php
+msgctxt "Pattern description"
+msgid "Footer with large site title and newsletter signup."
+msgstr ""
+
+#: patterns/footer-newsletter.php:24
+msgid "Receive our articles in your inbox."
+msgstr ""
+
+#: patterns/footer-newsletter.php:30
+msgid "Subscribe"
+msgstr ""
+
+#: patterns/footer.php
+msgctxt "Pattern title"
+msgid "Footer"
+msgstr ""
+
+#: patterns/footer.php
+msgctxt "Pattern description"
+msgid "Footer with the logo and the \"Made with Scrim\" credit (Settings can turn the credit off)."
+msgstr ""
+
+#. translators: 1: "Scrim" linked, 2: "Four Ounces" linked.
+#: patterns/footer.php:25
+#, php-format
+msgid "Made with %1$s · A %2$s project"
+msgstr ""
+
+#: patterns/header-large-title.php
+msgctxt "Pattern title"
+msgid "Header with large title"
+msgstr ""
+
+#: patterns/header-large-title.php
+msgctxt "Pattern description"
+msgid "Site header with large site title and right-aligned navigation."
+msgstr ""
+
+#: patterns/header.php
+msgctxt "Pattern title"
+msgid "Header"
+msgstr ""
+
+#: patterns/header.php
+msgctxt "Pattern description"
+msgid "Site header with the logo (or the site title when there is no logo) and navigation."
+msgstr ""
+
+#: patterns/hidden-404.php
+msgctxt "Pattern title"
+msgid "404"
+msgstr ""
+
+#: patterns/hidden-404.php:21
+msgctxt "image description"
+msgid "Small totara tree on ridge above Long Point"
+msgstr ""
+
+#: patterns/hidden-404.php:32
+msgctxt "404 error message"
+msgid "Page not found"
+msgstr ""
+
+#: patterns/hidden-404.php:36
+msgctxt "404 error message"
+msgid "The page you are looking for doesn't exist, or it has been moved. Please try searching using the form below."
+msgstr ""
+
+#: patterns/hidden-blog-heading.php
+msgctxt "Pattern title"
+msgid "Hidden blog heading"
+msgstr ""
+
+#: patterns/hidden-blog-heading.php
+msgctxt "Pattern description"
+msgid "Hidden heading for the home page and index template."
+msgstr ""
+
+#: patterns/hidden-search.php
+msgctxt "Pattern title"
+msgid "Search"
+msgstr ""
+
+#: patterns/hidden-search.php:14
+msgctxt "Search form label."
+msgid "Search"
+msgstr ""
+
+#: patterns/hidden-search.php:14
+msgctxt "Search input field placeholder text."
+msgid "Type here..."
+msgstr ""
+
+#: patterns/hidden-search.php:14
+msgctxt "Button text. Verb."
+msgid "Search"
+msgstr ""
+
+#: patterns/hidden-sidebar.php
+msgctxt "Pattern title"
+msgid "Sidebar"
+msgstr ""
+
+#: patterns/hidden-sidebar.php:14
+msgid "Other Posts"
+msgstr ""
+
+#: patterns/hidden-sidebar.php:37
+msgid "Add text or blocks that will display when a query returns no results."
+msgstr ""
+
+#: patterns/hidden-sidebar.php:38
+#: patterns/template-query-loop.php:31
+msgctxt "Message explaining that there are no results returned from a search."
+msgid "Sorry, but nothing was found. Please try a search with different keywords."
+msgstr ""
+
+#: patterns/hidden-written-by.php
+msgctxt "Pattern title"
+msgid "Written by"
+msgstr ""
+
+#: patterns/hidden-written-by.php:16
+msgid "Written by "
+msgstr ""
+
+#: patterns/hidden-written-by.php:20
+msgid "in"
+msgstr ""
+
+#: patterns/more-posts.php
+msgctxt "Pattern title"
+msgid "More posts"
+msgstr ""
+
+#: patterns/more-posts.php
+msgctxt "Pattern description"
+msgid "Displays a list of posts with title and date."
+msgstr ""
+
+#: patterns/more-posts.php:18
+msgid "More posts"
+msgstr ""
+
+#: patterns/post-navigation.php
+msgctxt "Pattern title"
+msgid "Post navigation"
+msgstr ""
+
+#: patterns/post-navigation.php
+msgctxt "Pattern description"
+msgid "Next and previous post links."
+msgstr ""
+
+#: patterns/post-navigation.php:17
+#: patterns/post-navigation.php:18
+msgid "Post navigation"
+msgstr ""
+
+#: patterns/template-query-loop.php
+msgctxt "Pattern title"
+msgid "List of posts, 1 column"
+msgstr ""
+
+#: patterns/template-query-loop.php
+msgctxt "Pattern description"
+msgid "A list of posts, 1 column, with featured image and post date."
+msgstr ""
+
+#: patterns/vertical-header.php
+msgctxt "Pattern title"
+msgid "Vertical site header"
+msgstr ""
+
+#: patterns/vertical-header.php
+msgctxt "Pattern description"
+msgid "Vertical site header with site title and navigation."
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Base"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Contrast"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent 1"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent 2"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent 3"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent 4"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent 5"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent 6"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "Tiny"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "X-Small"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "Small"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "Regular"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "X-Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "XX-Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Small"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Medium"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Extra Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Extra Extra Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Font family name"
+msgid "Manrope"
+msgstr ""
+
+#: theme.json
+msgctxt "Font family name"
+msgid "Fira Code"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Header"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Vertical site header"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Header with large title"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Footer"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Footer Columns"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Footer Newsletter"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Sidebar"
+msgstr ""
+
+#: theme.json
+msgctxt "Custom template name"
+msgid "Page No Title"
+msgstr ""
+
+#: styles/blocks/01-display.json
+msgctxt "Style variation name"
+msgid "Display"
+msgstr ""
+
+#: styles/blocks/02-subtitle.json
+msgctxt "Style variation name"
+msgid "Subtitle"
+msgstr ""
+
+#: styles/blocks/03-annotation.json
+msgctxt "Style variation name"
+msgid "Annotation"
+msgstr ""
+
+#: styles/blocks/post-terms-1.json
+msgctxt "Style variation name"
+msgid "Pill shaped"
+msgstr ""
+
+#: styles/deprogrammer.json
+msgctxt "Style variation name"
+msgid "Deprogrammer"
+msgstr ""
+
+#: styles/sections/section-1.json
+msgctxt "Style variation name"
+msgid "Style 1"
+msgstr ""
+
+#: styles/sections/section-2.json
+msgctxt "Style variation name"
+msgid "Style 2"
+msgstr ""
+
+#: styles/sections/section-3.json
+msgctxt "Style variation name"
+msgid "Style 3"
+msgstr ""
+
+#: styles/sections/section-4.json
+msgctxt "Style variation name"
+msgid "Style 4"
+msgstr ""
+
+#: styles/sections/section-5.json
+msgctxt "Style variation name"
+msgid "Style 5"
+msgstr ""
