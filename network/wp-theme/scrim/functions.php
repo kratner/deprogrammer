@@ -201,23 +201,6 @@ add_filter(
 	2
 );
 
-/* The video wall, the suggestions queue, Scrim Studio, WP-CLI and MCP live in the Scrim
-   engine plugin, so they survive a theme switch. Say so when it isn't active. */
-add_action(
-	'admin_notices',
-	function () {
-		if ( class_exists( 'Scrim_Model' ) || ! current_user_can( 'activate_plugins' ) ) {
-			return;
-		}
-		printf(
-			'<div class="notice notice-warning"><p>%s <a href="%s">%s</a></p></div>',
-			esc_html__( 'The Scrim theme works with the Scrim engine plugin (Channel Network), which adds the video wall, the suggestions queue, Scrim Studio and the overlays.', 'scrim' ),
-			esc_url( admin_url( 'plugins.php' ) ),
-			esc_html__( 'Go to Plugins', 'scrim' )
-		);
-	}
-);
-
 /* A logo with no stored size (an SVG uploaded without an SVG plugin) would fill the
    header. Give it a sensible width; a logo with a size keeps the block's own width. */
 add_action(
@@ -227,3 +210,27 @@ add_action(
 	},
 	20
 );
+
+/**
+ * The Scrim engine plugin (#98, 0.2.0): overlays, Scrim Studio, the abilities, CLI and MCP live
+ * in the plugin, so they survive a theme switch. Until it's active, admins get a notice with a
+ * one-click Activate link (or where to get it, if it isn't installed).
+ */
+function scrim_theme_engine_notice() {
+	if ( class_exists( 'Scrim_Model' ) || ! current_user_can( 'activate_plugins' ) ) {
+		return;
+	}
+	$file = 'scrim/scrim.php';
+	if ( file_exists( WP_PLUGIN_DIR . '/' . $file ) ) {
+		$url  = wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $file ) ), 'activate-plugin_' . $file );
+		$link = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Activate Scrim', 'scrim' ) . '</a>';
+	} else {
+		$link = esc_html__( 'Install it from the Scrim download (it comes with the theme).', 'scrim' );
+	}
+	printf(
+		'<div class="notice notice-info"><p>%s %s</p></div>',
+		esc_html__( 'The Scrim theme works with the Scrim plugin, which runs the video overlays, Scrim Studio, WP-CLI and MCP.', 'scrim' ),
+		$link // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above.
+	);
+}
+add_action( 'admin_notices', 'scrim_theme_engine_notice' );

@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-scrim-studio.php
- * PATH: network/wp-plugin/channel-network/scrim/class-scrim-studio.php
+ * PATH: network/wp-plugin/scrim/includes/class-scrim-studio.php
  *
  * Scrim Studio (kratner/planning #82): the overlay editor in wp-admin.
  * - Library of panes and stages (open, duplicate, delete; drag a pane onto a stage).
@@ -60,8 +60,8 @@ class Scrim_Studio {
 		if ( ! self::is_page( $hook ) ) {
 			return;
 		}
-		$url = plugins_url( 'assets/scrim/', dirname( __DIR__ ) . '/channel-network.php' );
-		$ver = defined( 'CN_VERSION' ) ? CN_VERSION : '1';
+		$url = SCRIM_URL . 'assets/';
+		$ver = SCRIM_VERSION;
 		wp_enqueue_style( 'scrim-studio-inter', 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap', [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style( 'scrim-panes', $url . 'scrim-panes.css', [], $ver );
 		wp_enqueue_style( 'scrim-studio', $url . 'studio.css', [ 'scrim-panes', 'scrim-studio-inter' ], $ver );
@@ -112,7 +112,7 @@ class Scrim_Studio {
 			'canvas'    => admin_url( 'admin-post.php?action=scrim_canvas' ),
 			'canHtml'   => current_user_can( 'unfiltered_html' ),
 			'starterMissing' => class_exists( 'Scrim_Starter' ) ? count( Scrim_Starter::missing() ) : 0,
-			'version'   => defined( 'CN_VERSION' ) ? CN_VERSION : '',
+			'version'   => SCRIM_VERSION,
 			'workspaces' => (object) self::workspaces(),
 		];
 	}

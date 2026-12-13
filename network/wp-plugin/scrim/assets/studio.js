@@ -1,5 +1,5 @@
 /* FILE: studio.js
-   PATH: network/wp-plugin/channel-network/assets/scrim/studio.js
+   PATH: network/wp-plugin/scrim/assets/studio.js
    Scrim Studio (kratner/planning #82), the overlay editor in wp-admin.
    - Library: stages and panes; open, duplicate, delete; drag a pane onto a stage.
    - Pane Designer: fields from scrim/types.json, compound panes (inline or saved panes),

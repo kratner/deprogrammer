@@ -66,6 +66,9 @@ final class CN_Showcase {
 
 	/** Add a video (to the end, or the front with $first). Returns the item or a WP_Error. */
 	public static function add( $provider, $id, $first = false ) {
+		if ( ! CN_Plugin::has_scrim() ) {
+			return new WP_Error( 'cn_showcase_no_scrim', 'The Showcase needs the Scrim plugin.' );
+		}
 		$it = self::clean( $provider, $id );
 		if ( ! $it ) {
 			return new WP_Error( 'cn_showcase_bad', 'Give a YouTube video id (provider youtube) or a Scrim video uid (provider file).' );
@@ -110,6 +113,9 @@ final class CN_Showcase {
 	 */
 	public static function cards() {
 		$out = [];
+		if ( ! CN_Plugin::has_scrim() ) {
+			return $out; // Showcase cards are Scrim stages and videos (1.22.0)
+		}
 		foreach ( self::items() as $it ) {
 			$c = self::card( $it['provider'], $it['id'] );
 			if ( $c ) {

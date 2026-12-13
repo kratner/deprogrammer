@@ -1,5 +1,5 @@
 /* FILE: tour.css
-   PATH: network/wp-plugin/channel-network/assets/scrim/tour.css
+   PATH: network/wp-plugin/scrim/assets/tour.css
    Guided tour (#105, plugin 1.19.0): spotlight, step card, resume pill, toolbar launcher.
    One look on light wp-admin screens and in the dark Studio. Brand color: --scrim-tour-a. */
 :root { --scrim-tour-a: #3fb950; --scrim-tour-a-ink: #04130a; }

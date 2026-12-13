@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-scrim-starter.php
- * PATH: network/wp-plugin/channel-network/scrim/class-scrim-starter.php
+ * PATH: network/wp-plugin/scrim/includes/class-scrim-starter.php
  *
  * The starter pane set (kratner/planning #83): ready-made panes (scrim/starter.json, a Scrim
  * bundle with fixed uids) so Studio has something to drop on a stage out of the box.
@@ -24,7 +24,7 @@ final class Scrim_Starter {
 	}
 
 	public static function bundle() {
-		$file = __DIR__ . '/starter.json';
+		$file = SCRIM_DIR . 'starter.json';
 		$b    = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 		return is_array( $b ) ? $b : [ 'scrim_bundle' => 1, 'panes' => [], 'stages' => [] ];
 	}

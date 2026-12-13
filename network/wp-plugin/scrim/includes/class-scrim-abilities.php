@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-scrim-abilities.php
- * PATH: network/wp-plugin/channel-network/scrim/class-scrim-abilities.php
+ * PATH: network/wp-plugin/scrim/includes/class-scrim-abilities.php
  *
  * Scrim operations as WordPress abilities (core Abilities API, WP 6.9+). Keith,
  * 2026-12-10: "Let's mcp and cli enable the platform wherever possible."

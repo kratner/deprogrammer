@@ -84,26 +84,29 @@ final class CN_Page {
 		wp_enqueue_script( 'channel-network', CN_URL . 'assets/network.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		// Scrims play on the hero and in the video player (Keith, 2026-12-11), so the pane
 		// runtime loads whenever any video has a live stage (1.14.0).
-		$scrimmed = Scrim_Model::live_videos( 'youtube' );
+		$scrim_on = CN_Plugin::has_scrim(); // the Scrim plugin (1.22.0): without it, no hero or overlays
+		$scrimmed = $scrim_on ? Scrim_Model::live_videos( 'youtube' ) : [];
+		$sa       = $scrim_on ? SCRIM_URL . 'assets/' : '';
+		$sv       = $scrim_on ? SCRIM_VERSION : '';
 		$canvas   = '' !== self::$canvas_video;
 		// Showcase (1.18.0): Scrim videos play in our own player, so the runtime loads for them.
 		$files    = array_values( array_filter( CN_Showcase::cards(), static fn( $c ) => 'file' === $c['provider'] ) );
 		$has_hero = (bool) self::hero_ref();
-		if ( $canvas ) {
+		if ( $canvas && $scrim_on ) {
 			// Studio's canvas: the whole Scrim runtime plus its editing layer.
-			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
-			wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'channel-network' ], CN_VERSION );
-			wp_enqueue_style( 'scrim-canvas', CN_URL . 'assets/scrim/canvas.css', [ 'scrim' ], CN_VERSION );
+			wp_enqueue_style( 'scrim', $sa . 'scrim.css', [ 'channel-network' ], $sv );
+			wp_enqueue_style( 'scrim-panes', $sa . 'scrim-panes.css', [ 'channel-network' ], $sv );
+			wp_enqueue_style( 'scrim-canvas', $sa . 'canvas.css', [ 'scrim' ], $sv );
 		}
 		if ( $has_hero ) {
-			wp_enqueue_style( 'scrim', CN_URL . 'assets/scrim/scrim.css', [ 'channel-network' ], CN_VERSION );
+			wp_enqueue_style( 'scrim', $sa . 'scrim.css', [ 'channel-network' ], $sv );
 		}
-		if ( $has_hero || $scrimmed || $canvas || $files ) {
-			wp_enqueue_script( 'scrim', CN_URL . 'assets/scrim/scrim.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+		if ( $scrim_on && ( $has_hero || $scrimmed || $canvas || $files ) ) {
+			wp_enqueue_script( 'scrim', $sa . 'scrim.js', [], $sv, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
-		if ( self::hero_stage() || $scrimmed || $canvas || $files ) {
-			wp_enqueue_style( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.css', [ 'channel-network' ], CN_VERSION );
-			wp_enqueue_script( 'scrim-panes', CN_URL . 'assets/scrim/scrim-panes.js', [ 'scrim' ], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+		if ( $scrim_on && ( self::hero_stage() || $scrimmed || $canvas || $files ) ) {
+			wp_enqueue_style( 'scrim-panes', $sa . 'scrim-panes.css', [ 'channel-network' ], $sv );
+			wp_enqueue_script( 'scrim-panes', $sa . 'scrim-panes.js', [ 'scrim' ], $sv, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
 		wp_localize_script(
 			'channel-network',
@@ -191,7 +194,7 @@ final class CN_Page {
 		if ( '' !== self::$canvas_video ) {
 			return [ 'provider' => self::$canvas_provider, 'id' => self::$canvas_video ];
 		}
-		if ( ! CN_Settings::get( 'hero' ) ) {
+		if ( ! CN_Settings::get( 'hero' ) || ! CN_Plugin::has_scrim() ) { // the hero is Scrim's (1.22.0)
 			return null;
 		}
 		if ( 'showcase' === self::hero_source() ) {
@@ -255,7 +258,7 @@ final class CN_Page {
 	 * an admin only. Studio mounts the stage being edited on that hero.
 	 */
 	public static function canvas_request() {
-		if ( ! isset( $_GET['scrim_canvas'] ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! isset( $_GET['scrim_canvas'] ) || ! current_user_can( 'manage_options' ) || ! CN_Plugin::has_scrim() ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
 		$video = preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_GET['scrim_canvas'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
@@ -310,12 +313,12 @@ final class CN_Page {
 		self::$canvas_provider = preg_match( '/^[0-9a-f-]{36}$/', self::$canvas_video ) ? 'file' : 'youtube';
 		self::$canvas_cc       = (string) $captions;
 		$cn_hero               = self::hero();
-		$v                   = CN_VERSION;
-		$scrim               = CN_URL . 'assets/scrim/';
+		$v                   = SCRIM_VERSION; // Studio only calls this when Scrim is active
+		$scrim               = SCRIM_URL . 'assets/';
 		?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scrim canvas</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&amp;display=swap">
-<link rel="stylesheet" href="<?php echo esc_url( CN_URL . 'assets/network.css?ver=' . $v ); ?>">
+<link rel="stylesheet" href="<?php echo esc_url( CN_URL . 'assets/network.css?ver=' . CN_VERSION ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim.css?ver=' . $v ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim-panes.css?ver=' . $v ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( $scrim . 'canvas.css?ver=' . $v ); ?>">

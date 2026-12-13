@@ -1,5 +1,5 @@
 /* FILE: scrim-panes.js
-   PATH: network/wp-plugin/channel-network/assets/scrim/scrim-panes.js
+   PATH: network/wp-plugin/scrim/assets/scrim-panes.js
    Scrim panes and cues (kratner/planning #81). Renders pane documents (scrim/MODEL.md)
    and plays a stage's cues on a hero, driven by the hero player's clock, so seeking,
    pausing and looping keep overlays in sync. Loads after scrim.js, only on pages whose

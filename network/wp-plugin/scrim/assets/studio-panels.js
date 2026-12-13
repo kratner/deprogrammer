@@ -1,5 +1,5 @@
 /* FILE: studio-panels.js
-   PATH: network/wp-plugin/channel-network/assets/scrim/studio-panels.js
+   PATH: network/wp-plugin/scrim/assets/studio-panels.js
    Scrim Studio panels (1.17.0). Keith, 2026-12-11: "stage editor: remove the left column,
    make it a draggable resizable panel. Do the same for the right column items: video,
    captions, info card, cues."
