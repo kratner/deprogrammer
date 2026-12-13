@@ -335,6 +335,26 @@ rows carry `data-scrim-tour="…"` to be pointed at.
   done.
 - Text is all `__()` in PHP and goes to the script in the boot data (#104).
 
+## Readable text (1.20.0)
+
+Keith, 2026-12-13, on the demo: overlay text was "trimmed" at the top, bottom and right,
+and Scrim should "help users avoid design errors such as these ... make it easy for users
+to design attractive and readable displays".
+
+- **Text fits its box.** A text pane's `size` is now its largest size. When the words don't
+  fit at that size they wrap at spaces, then shrink until every line fits
+  (`Scrim.fitText`, rerun on resize, show and web-font load). Text is never cut off: below
+  10px it stops shrinking and shows in full past its box. `data-fit` on `.scrim-text` is how
+  far it shrank.
+- **Studio warns.** The selected cue shows "Text shrank to fit this pane" (shrunk below 75%)
+  or "Some text is too small to read here" (about 12px on a real screen), with a
+  "Make the pane bigger" button (25% wider, on the screen layout being edited).
+- **Glass panes carry a dark tint** so light text reads over bright video (clouds, snow,
+  sky). The backdrop blur alone did nothing inside a cue: the cue's animated wrapper is a
+  backdrop root.
+- **No drift in the band below the video.** x/y keyframes move a pane over the picture; in
+  the phone/framed band they would push it off the screen, so they're off there.
+
 ## Not yet
 
 Themes (#84).

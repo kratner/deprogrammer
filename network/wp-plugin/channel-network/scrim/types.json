@@ -13,7 +13,7 @@
       "fields": {
         "text":   { "kind": "longtext", "default": "Text" },
         "font":   { "kind": "enum", "options": ["sans", "serif", "mono", "display"], "default": "sans" },
-        "size":   { "kind": "number", "min": 1, "max": 100, "default": 22, "label": "Size (% of pane height)" },
+        "size":   { "kind": "number", "min": 1, "max": 100, "default": 22, "label": "Size (% of pane height; shrinks to fit)" },
         "weight": { "kind": "enum", "options": ["400", "600", "800"], "default": "600" },
         "color":  { "kind": "color", "default": "#f2f5f3" },
         "align":  { "kind": "enum", "options": ["left", "center", "right"], "default": "left" },
