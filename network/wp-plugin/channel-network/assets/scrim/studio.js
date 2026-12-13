@@ -1876,7 +1876,8 @@
 			const ccOn = effCaptions() !== 'off';
 			const z = ccOn ? W.Scrim.captions.zone(hero, true) : null;
 			warnings = entry.cues.map((q) => !q.wrap.hidden && clip(z, q.wrap.getBoundingClientRect()));
-			const sig = warnings.join();
+			fitWarn = fitCheck(entry.cues[st.sel]);
+			const sig = warnings.join() + '|' + (fitWarn ? fitWarn.sig : '');
 			if (sig !== lastWarn) { lastWarn = sig; tl.render(); renderWarn(); }
 			const ia = st.sel === 'info' && !st.preview && infoEl();
 			if (ia) {
@@ -1907,11 +1908,44 @@
 		}
 		raf = requestAnimationFrame(frame);
 
+		/* Text that had to shrink to fit its box, or reads too small (1.20.0). Keith,
+		   2026-12-13: "design the overlays themselves to help users avoid design errors ...
+		   make it easy for users to design attractive and readable displays". Text never gets
+		   cut off now (it shrinks to fit), so Studio says when it shrank a lot or ends up
+		   small for the screen, and offers to make the pane bigger. */
+		let fitWarn = null;
+		function fitCheck(q) {
+			if (!q || q.wrap.hidden || !hero) return null;
+			const hr = hero.getBoundingClientRect(), phone = lay() === 'phone';
+			const ref = phone ? hr.width * 0.032 : hr.height * 0.016; /* about 12-13px on a real screen */
+			const shrunk = [], small = [];
+			q.wrap.querySelectorAll('.scrim-text').forEach((tx) => {
+				const words = (tx.textContent || '').trim();
+				if (!words) return;
+				const k = parseFloat(tx.getAttribute('data-fit') || '1');
+				const px = parseFloat(getComputedStyle(tx).fontSize) || 0;
+				if (px < ref) small.push(words);
+				else if (k < 0.75) shrunk.push({ words, pct: Math.round(k * 100) });
+			});
+			if (!shrunk.length && !small.length) return null;
+			return { shrunk, small, sig: shrunk.map((x) => x.words + x.pct).join() + '/' + small.join() };
+		}
+		function cut(t) { return t.length > 40 ? t.slice(0, 38) + '…' : t; }
+
 		/* ---- inspector ---- */
 		const warnBox = h('div.sst-warnbox');
 		function renderWarn() {
 			warnBox.textContent = '';
 			const c = st.doc.cues[st.sel];
+			if (c && fitWarn) {
+				const f = fitWarn, L = lay(), pl = Scrim.placement(c, L);
+				const bigger = () => { const t = posTarget(c); t.w = r1(Math.min(100, (t.w || 30) * 1.25)); st.markDirty(); mount(); renderInspector(); renderLayoutBar(); };
+				warnBox.append(h('div.sst-warn.sst-warn--fit', { role: 'status' },
+					h('strong', { text: f.small.length ? 'Some text is too small to read here.' : 'Text shrank to fit this pane.' }),
+					f.small.length ? h('p', { text: '“' + f.small.map(cut).join('”, “') + '” shows very small on ' + LAYOUT_NAMES[L].toLowerCase() + ' screens. Make the pane bigger, or use fewer words.' }) : null,
+					f.shrunk.length ? h('p', { text: f.shrunk.map((x) => '“' + cut(x.words) + '” shows at ' + x.pct + '% of its size').join('; ') + ', because the words are longer than their box. Nothing is cut off, but bigger boxes or fewer words read better.' }) : null,
+					!pl.flow ? h('div.sst-row', {}, h('button.sst-btn', { type: 'button', text: 'Make the pane bigger', onclick: bigger })) : null));
+			}
 			if (!c || !warnings[st.sel]) return;
 			const g = effGuard(c);
 			warnBox.append(h('div.sst-warn', { role: 'status' },

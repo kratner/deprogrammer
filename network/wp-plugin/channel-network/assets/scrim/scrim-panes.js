@@ -42,16 +42,59 @@
 
 	Scrim.types.text = {
 		render: function (node, box) {
-			var p = P(node), t = el('div', 'scrim-text', box);
-			t.textContent = p.text || '';
+			var p = P(node), t = el('div', 'scrim-text', box), inner = el('div', 'scrim-text-in', t);
+			inner.textContent = p.text || '';
 			t.style.fontFamily = FONTS[p.font] || FONTS.sans;
-			t.style.fontSize = (p.size || 22) + 'cqh';
 			t.style.fontWeight = p.weight || '600';
 			t.style.color = p.color || '';
 			t.style.textAlign = p.align || 'left';
 			t.style.justifyContent = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[p.valign || 'middle'];
+			t._size = p.size || 22;
+			t.style.fontSize = t._size + 'cqh';
+			node._fit = function () { fitText(t); };
+			watchFit(t);
 		}
 	};
+
+	/* Text fits its box (1.20.0). Keith, 2026-12-13: overlay text was "trimmed" at the top,
+	   bottom and right, and users need help to "design attractive and readable displays".
+	   The size set on a text pane is now its largest size: when the words don't fit the box
+	   at that size, they shrink (wrapping at spaces first) until every line fits, so text is
+	   never cut off. Below MIN_PX it stops shrinking and shows in full past the box rather
+	   than being cut. data-fit on the text says how far it shrank (Studio warns from it). */
+	var MIN_PX = 10;
+	function fits(t, inner) {
+		/* Exact heights (offsetHeight rounds); a scale animation scales both alike. */
+		return inner.getBoundingClientRect().height <= t.getBoundingClientRect().height + 0.5 && inner.scrollWidth <= inner.clientWidth;
+	}
+	function fitText(t) {
+		var inner = t.firstChild;
+		if (!inner || !t.isConnected || !t.clientHeight || !t.clientWidth) return;
+		var size = t._size, lo = 0, hi = 1, i;
+		t.style.fontSize = size + 'cqh';
+		if (fits(t, inner)) { t.removeAttribute('data-fit'); t.classList.remove('is-spill'); return; }
+		for (i = 0; i < 8; i++) {
+			var mid = (lo + hi) / 2;
+			t.style.fontSize = (size * mid) + 'cqh';
+			if (fits(t, inner)) lo = mid; else hi = mid;
+		}
+		t.style.fontSize = (size * lo) + 'cqh';
+		var px = parseFloat(getComputedStyle(t).fontSize) || 0;
+		var spill = px < MIN_PX;
+		if (spill) t.style.fontSize = MIN_PX + 'px';
+		t.classList.toggle('is-spill', spill);
+		t.setAttribute('data-fit', lo.toFixed(2));
+	}
+	/* Refit whenever a text box changes size (shown, resized, a new screen layout) and when
+	   web fonts arrive (they change how wide the words are). */
+	var fitRO = 'ResizeObserver' in window ? new ResizeObserver(function (es) {
+		es.forEach(function (e) { fitText(e.target); });
+	}) : null;
+	function watchFit(t) { if (fitRO) fitRO.observe(t); }
+	function refitAll() { Array.prototype.forEach.call(document.querySelectorAll('.scrim-text'), fitText); }
+	if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refitAll);
+	Scrim.fitText = fitText;
+	Scrim.refitText = refitAll;
 
 	Scrim.types.image = {
 		render: function (node, box) {
