@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: network.php
- * PATH: network/wp-plugin/channel-network/templates/network.php
+ * PATH: network/wp-plugin/scrim/wall/templates/network.php
  *
  * Full-page template for the Deprogramming network page (see CN_Page). Works without
  * JavaScript: every card is in the HTML, and network.js only adds filtering, "show more",
@@ -71,9 +71,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 	<div class="cn-wrap cn-top-row">
 		<div class="cn-brand">
 			<a class="cn-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-				<img class="cn-logo-light" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-light.svg' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="137" height="34">
-				<img class="cn-logo-dark" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-dark.svg' ); ?>" alt="" aria-hidden="true" width="137" height="34">
-				<img class="cn-logo-mark" src="<?php echo esc_url( CN_URL . 'assets/logo/mark.svg' ); ?>" alt="" aria-hidden="true" width="34" height="34">
+				<?php echo CN_Page::logo_html( get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
 			</a>
 			<span class="cn-brand-sep" aria-hidden="true">/</span>
 			<h1 class="cn-title"><?php echo esc_html( get_the_title( $cn_page ) ); ?></h1>
@@ -88,7 +86,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 					<button type="button" class="cn-signin" aria-expanded="false" aria-controls="cn-auth" hidden><?php esc_html_e( 'Sign in', 'channel-network' ); ?></button>
 					<div class="cn-auth" id="cn-auth" role="dialog" aria-labelledby="cn-auth-h" hidden>
 						<button type="button" class="cn-auth-close" aria-label="<?php esc_attr_e( 'Close', 'channel-network' ); ?>">×</button>
-						<p class="cn-auth-h" id="cn-auth-h"><?php esc_html_e( 'Sign in to Deprogramming', 'channel-network' ); ?></p>
+						<p class="cn-auth-h" id="cn-auth-h"><?php /* translators: %s: the wall's name */ echo esc_html( sprintf( __( 'Sign in to %s', 'channel-network' ), CN_Plugin::name() ) ); ?></p>
 						<p class="cn-auth-sub"><?php esc_html_e( 'Follow channels and save videos for later. Free, no password.', 'channel-network' ); ?></p>
 						<div class="cn-gsi" id="cn-gsi"></div>
 						<p class="cn-auth-or"><span><?php esc_html_e( 'or', 'channel-network' ); ?></span></p>
@@ -571,7 +569,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 <?php if ( CN_Page::support_url() ) : ?>
 <aside class="cn-wrap" aria-label="<?php esc_attr_e( 'Support the project', 'channel-network' ); ?>">
 	<div class="cn-support-band">
-	<p><?php esc_html_e( 'Deprogramming is free and ad-free. If it saves you time, you can chip in to keep it going.', 'channel-network' ); ?></p>
+	<p><?php /* translators: %s: the wall's name */ echo esc_html( sprintf( __( '%s is free and ad-free. If it saves you time, you can chip in to keep it going.', 'channel-network' ), CN_Plugin::name() ) ); ?></p>
 	<a class="cn-btn cn-btn-primary" href="<?php echo esc_url( CN_Page::support_url() ); ?>" target="_blank" rel="noopener" data-support="band"><?php esc_html_e( 'Support on Ko-fi', 'channel-network' ); ?></a>
 	</div>
 </aside>

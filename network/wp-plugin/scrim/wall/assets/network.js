@@ -1,6 +1,6 @@
 /* FILE: network.js
-   PATH: network/wp-plugin/channel-network/assets/network.js
-   Progressive enhancement for the Deprogramming page. Without it, every video card shows
+   PATH: network/wp-plugin/scrim/wall/assets/network.js
+   Progressive enhancement for the video wall page. Without it, every video card shows
    and links straight to YouTube. With it: category filters (remembered in ?cat=), paging,
    live relative times, an in-page player, and an inline suggestion form.
    Analytics: track() sends GA4 events through the site's existing Google tag (Site Kit
@@ -651,7 +651,7 @@
 				} else if (act === 'logout') {
 					api('auth/logout').then(function () { track('logout'); window.location.reload(); });
 				} else if (act === 'delete') {
-					if (!window.confirm('Delete your Deprogramming account? Your follows and saved videos are removed for good.')) return;
+					if (!window.confirm('Delete your ' + (CN.name || 'member') + ' account? Your follows and saved videos are removed for good.')) return;
 					api('account/delete').then(function (j) {
 						if (j.ok) { track('account_delete'); window.location.reload(); } else toast(j.message || 'Could not delete the account.');
 					});

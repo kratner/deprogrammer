@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-cli.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-cli.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-cli.php
  *
  * WP-CLI commands. On the server, always pass --url=https://deprogrammer.org/ so they run
  * against the right multisite site.
@@ -219,7 +219,7 @@ class CN_CLI {
 			return;
 		}
 		$slug  = sanitize_title( $assoc['slug'] ?? 'network' );
-		$title = $assoc['title'] ?? 'Deprogramming';
+		$title = $assoc['title'] ?? CN_Plugin::name();
 		if ( get_page_by_path( $slug ) ) {
 			WP_CLI::error( "A page with the slug '$slug' already exists. Pick another --slug or set meta " . CN_Page::META . '=1 on that page.' );
 		}

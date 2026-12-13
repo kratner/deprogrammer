@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-page.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-page.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-page.php
  *
  * Renders the network page with its own look: any page with post meta _cn_network_page = 1
  * uses templates/network.php instead of the theme's template, and the theme's styles are
@@ -119,6 +119,7 @@ final class CN_Page {
 				'clientId'   => CN_Members::google_client_id(),
 				'me'         => CN_Members::enabled() ? CN_Members::me() : [ 'loggedIn' => false ],
 				'nonce'      => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+				'name'       => CN_Plugin::name(),
 				'scrim'      => ( $scrimmed || $files ) ? [
 					'videos' => $scrimmed,
 					'files'  => array_values( Scrim_Model::live_videos( 'file' ) ), // Scrim videos with a live stage
@@ -326,7 +327,7 @@ final class CN_Page {
 <header class="cn-top">
 	<div class="cn-wrap cn-top-row">
 		<div class="cn-brand">
-			<span class="cn-logo"><img class="cn-logo-light" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-light.svg' ); ?>" alt="" width="137" height="34"><img class="cn-logo-dark" src="<?php echo esc_url( CN_URL . 'assets/logo/logo-dark.svg' ); ?>" alt="" width="137" height="34"><img class="cn-logo-mark" src="<?php echo esc_url( CN_URL . 'assets/logo/mark.svg' ); ?>" alt="" width="34" height="34"></span>
+			<span class="cn-logo"><?php echo self::logo_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?></span>
 			<span class="cn-brand-sep" aria-hidden="true">/</span>
 			<span class="cn-title"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></span>
 		</div>
@@ -341,6 +342,21 @@ final class CN_Page {
 <script src="<?php echo esc_url( $scrim . 'scrim-panes.js?ver=' . $v ); ?>"></script>
 </body></html>
 		<?php
+	}
+
+	/**
+	 * The top bar's logo (inside a .cn-logo element): the host's images (scrim_wall_logo,
+	 * light and dark wordmarks plus a round mark for phones), or the page's name as text.
+	 */
+	public static function logo_html( $alt = '' ) {
+		$l = CN_Plugin::logo();
+		if ( ! $l ) {
+			return '<span class="cn-logo-text">' . esc_html( CN_Plugin::name() ) . '</span>';
+		}
+		$mark = '' !== (string) $l['mark'] ? $l['mark'] : $l['light'];
+		return '<img class="cn-logo-light" src="' . esc_url( $l['light'] ) . '" alt="' . esc_attr( $alt ) . '" width="137" height="34">'
+			. '<img class="cn-logo-dark" src="' . esc_url( $l['dark'] ) . '" alt="" aria-hidden="true" width="137" height="34">'
+			. '<img class="cn-logo-mark" src="' . esc_url( $mark ) . '" alt="" aria-hidden="true" width="34" height="34">';
 	}
 
 	/** The hero video's captions mode: its stage's own choice, else the site setting. */

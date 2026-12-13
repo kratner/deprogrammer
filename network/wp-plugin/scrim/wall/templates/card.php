@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: card.php
- * PATH: network/wp-plugin/channel-network/templates/card.php
+ * PATH: network/wp-plugin/scrim/wall/templates/card.php
  *
  * One video card, shared by both feeds. Expects $cn_card:
  *   id, title, cat (category key), cat_label, ts (unix, for the Newest sort; 0 if n/a),

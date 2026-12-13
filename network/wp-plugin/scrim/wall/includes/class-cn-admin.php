@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-admin.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-admin.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-admin.php
  *
  * wp-admin → Network: Highlights (the hand-picked videos at the top of the page, plus the
  * members' highlight suggestions queue), Suggestions (channel review queue), Feeds

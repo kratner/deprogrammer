@@ -1,5 +1,5 @@
 /* FILE: network.css
-   PATH: network/wp-plugin/channel-network/assets/network.css
+   PATH: network/wp-plugin/scrim/wall/assets/network.css
    The Deprogramming page's own look. The theme's styles are dequeued on this page (CN_Page),
    so everything here starts from browser defaults. Sizes are px or clamp(px, vw, px).
    Layout: compact sticky top bar (brand + actions, then category chips) → one-line intro →
@@ -118,9 +118,10 @@ body.admin-bar .cn-top { top: 32px; }
 @media (max-width: 782px) { body.admin-bar .cn-top { top: 0; } }
 .cn-top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; }
 .cn-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-/* Deprogrammer Project logo (assets/logo/): wordmark per theme; just the round mark on phones */
+/* The host's logo (scrim_wall_logo): wordmark per theme; just the round mark on phones. No logo: the name as text. */
 .cn-logo { display: inline-flex; align-items: center; flex: none; align-self: center; text-decoration: none; }
 .cn-logo img { height: 34px; width: auto; display: block; }
+.cn-logo-text { font-weight: 800; font-size: 18px; line-height: 34px; color: var(--cn-ink, inherit); white-space: nowrap; }
 .cn-logo .cn-logo-dark, .cn-logo .cn-logo-mark { display: none; }
 :root[data-theme="dark"] .cn-logo .cn-logo-light { display: none; }
 :root[data-theme="dark"] .cn-logo .cn-logo-dark { display: block; }

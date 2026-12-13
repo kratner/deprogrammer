@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: showcase.php
- * PATH: network/wp-plugin/channel-network/templates/showcase.php
+ * PATH: network/wp-plugin/scrim/wall/templates/showcase.php
  *
  * The Showcase section (1.18.0), just above Recently watched: hand-picked videos that show
  * off Scrim's overlays (Keith, 2026-12-12). Expects $cn_show (CN_Showcase::cards()) and

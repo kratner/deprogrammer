@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-settings.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-settings.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-settings.php
  *
  * Settings, stored in one option (cn_settings). The YouTube Data API key can instead be
  * defined in wp-config.php as CN_YT_API_KEY, which keeps it out of the database; the

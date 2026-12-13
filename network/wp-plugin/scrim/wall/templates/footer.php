@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: footer.php
- * PATH: network/wp-plugin/channel-network/templates/footer.php
+ * PATH: network/wp-plugin/scrim/wall/templates/footer.php
  *
  * Footer and the in-page video player dialog, shared by network.php and history.php.
  */

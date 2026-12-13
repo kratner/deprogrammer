@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-showcase.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-showcase.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-showcase.php
  *
  * Showcase (1.18.0): a hand-picked, ordered row of videos just above Recently watched, made
  * to demonstrate Scrim's overlays. Keith, 2026-12-12: "We can add a few more videos in

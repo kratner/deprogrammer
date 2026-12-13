@@ -1,5 +1,5 @@
 /* FILE: history.js
-   PATH: network/wp-plugin/channel-network/assets/history.js
+   PATH: network/wp-plugin/scrim/wall/assets/history.js
 
    The full watch history (templates/history.php). Built to stay fast at tens of thousands
    of videos:

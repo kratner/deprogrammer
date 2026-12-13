@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-history.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-history.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-history.php
  *
  * The full watch history at <network page>/history/: every network video the curator has
  * watched, grouped by day, with a draggable date scrubber on the right.
@@ -100,8 +100,9 @@ final class CN_History {
 	/** The history index, or null when no history has been built. */
 	public static function index() {
 		if ( false === self::$index ) {
-			$file        = CN_DIR . 'data/history/index.json';
-			$json        = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
+			$dir         = CN_Plugin::data_dir(); // the host's history (scrim_wall_data_dir)
+			$file        = '' !== $dir ? $dir . 'history/index.json' : '';
+			$json        = '' !== $file && is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 			self::$index = ( is_array( $json ) && ! empty( $json['days'] ) ) ? $json : null;
 		}
 		return self::$index;
@@ -142,7 +143,7 @@ final class CN_History {
 		}
 		$months = [];
 		foreach ( $i['months'] as $m => $hash ) {
-			$months[ $m ] = CN_URL . 'data/history/' . $m . '.json?v=' . rawurlencode( $hash );
+			$months[ $m ] = CN_Plugin::data_url() . 'history/' . $m . '.json?v=' . rawurlencode( $hash );
 		}
 		return [
 			'updated' => $i['updated'],
@@ -167,14 +168,14 @@ final class CN_History {
 		return $d['months'][ $want ] ?? reset( $d['months'] );
 	}
 
-	/** Title and canonical for the history view (Yoast runs on deprogrammer.org). */
+	/** Title and canonical for the history view (Yoast, where it runs). */
 	public static function seo() {
 		if ( ! self::is_view() ) {
 			return;
 		}
 		$title = static function () {
-			/* translators: %s: site name */
-			return sprintf( __( 'Watch history · Deprogramming · %s', 'channel-network' ), get_bloginfo( 'name' ) );
+			/* translators: 1: the wall's name, 2: site name */
+			return sprintf( __( 'Watch history · %1$s · %2$s', 'channel-network' ), CN_Plugin::name(), get_bloginfo( 'name' ) );
 		};
 		$url = static function () {
 			return self::url();
@@ -187,9 +188,10 @@ final class CN_History {
 		add_filter( 'get_canonical_url', $url, 99 );
 		$desc = static function () {
 			return sprintf(
-				/* translators: %d: number of videos */
-				__( 'All %d news videos the curator has watched from the Deprogramming network, day by day.', 'channel-network' ),
-				self::total()
+				/* translators: 1: number of videos, 2: the wall's name */
+				__( 'All %1$d videos the curator has watched from the %2$s network, day by day.', 'channel-network' ),
+				self::total(),
+				CN_Plugin::name()
 			);
 		};
 		add_filter( 'wpseo_metadesc', $desc, 99 );

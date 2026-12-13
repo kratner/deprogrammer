@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: class-cn-wall.php
- * PATH: network/wp-plugin/channel-network/includes/class-cn-wall.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-wall.php
  *
  * The page as a wall of videos, for Scrim Studio's home screen (1.14.0, kratner/planning #82).
  * Keith, 2026-12-11: "the main Scrim Studio admin screen should be the preview of the page

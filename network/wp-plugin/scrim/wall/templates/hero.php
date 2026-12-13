@@ -1,7 +1,7 @@
 <?php
 /**
  * FILE: hero.php
- * PATH: network/wp-plugin/channel-network/templates/hero.php
+ * PATH: network/wp-plugin/scrim/wall/templates/hero.php
  *
  * Scrim hero (kratner/planning #80): the first highlight as a full-screen, muted, looping
  * background video under the top bar, with a glass info pane on the stage. Works without
