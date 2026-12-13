@@ -135,6 +135,7 @@ final class CN_Showcase {
 				'credit'    => (string) ( $s['credit'] ?? '' ),
 				'creditUrl' => (string) ( $s['creditUrl'] ?? '' ),
 				'license'   => (string) ( $s['license'] ?? '' ),
+				'silent'    => ! empty( $s['silent'] ),
 				'channel'   => (string) ( $s['credit'] ?? '' ),
 				'overlays'  => Scrim_Model::overlays_ok( 'file' ),
 				'stage'     => $stage,
