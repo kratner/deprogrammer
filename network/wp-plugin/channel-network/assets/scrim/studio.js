@@ -938,7 +938,7 @@
 			ctx.nodes.forEach((n) => {
 				const pr = n.props || {};
 				const need = n.type === 'video' && !pr.id ? 'Video: paste a YouTube link on the right' : n.type === 'image' && !pr.src ? 'Image: choose one on the right' : (n.type === 'text' || n.type === 'neon') && !String(pr.text || '').trim() ? 'Text: type it on the right' : n.type === 'html' && !String(pr.html || '').trim() ? 'HTML: add it on the right' : '';
-				if (need && n._el) n._el.append(h('div.sst-ph', { text: need }));
+				if (need && n._el) n._el.append(h('div.sst-pe-need', { text: need }));
 			});
 			requestAnimationFrame(() => { ctx.nodes.forEach((n) => n._fit && n._fit()); drawOverlay(); });
 			applyTime();
