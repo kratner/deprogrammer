@@ -1,0 +1,54 @@
+{
+  "updated": "2026-12-13",
+  "source": {
+    "figure": "Figure 2.1.1.A, \"Anthropic Epoch Capabilities Index (AECI) scores of Claude models over time\"",
+    "document": "Anthropic report (49-page PDF), page 8",
+    "video_title": "Anthropic Is WAY Further Ahead Than We Thought",
+    "video_channel": "Matthew Berman",
+    "video_url": "https://www.youtube.com/watch?v=ykamGE8Eghg&t=612s",
+    "video_time": "10:12",
+    "read_note": "Scores and dates read by eye off the published chart: about ±1 point and ±2 weeks."
+  },
+  "metric": {
+    "name": "Anthropic Epoch Capabilities Index (AECI)",
+    "about": "Epoch AI's Capabilities Index (ECI) combines many benchmarks into one number per model. Anthropic's version adds its own internal benchmarks, so its scores can't be compared directly with Epoch's public ECI leaderboard. Models are placed at their internal release dates, using the most capable internally deployed version."
+  },
+  "trend": {
+    "break": "2025-10-01",
+    "value_at_break": 148.0,
+    "slope_before": 15.0,
+    "slope_after": 32.6,
+    "ratio": 2.17,
+    "ratio_low": 1.74,
+    "ratio_high": 2.67
+  },
+  "scenarios": {
+    "fade": { "label": "Fades", "about": "The speed-up was a one-off burst. The pace eases back from 32.6 to 15 points a year over 2027 and stays there." },
+    "hold": { "label": "Holds", "about": "The pace since October 2025, 32.6 points a year, continues. This is the report's own fitted trend, extended." },
+    "accelerate": { "label": "Accelerates", "about": "The 2.17× jump happens again every two years: about 71 points a year from October 2027 and 153 a year from October 2029." }
+  },
+  "horizon": "2030-12",
+  "models": [
+    { "name": "Claude 3 Opus", "date": "2024-02-28", "score": 124.2 },
+    { "name": "Claude 3.5 Sonnet", "date": "2024-06-17", "score": 129.9 },
+    { "name": "Claude 3.5 Sonnet (new)", "date": "2024-10-12", "score": 132.7 },
+    { "name": "Claude 3.7 Sonnet", "date": "2025-02-21", "score": 140.1 },
+    { "name": "Claude Opus 4", "date": "2025-05-19", "score": 143.4 },
+    { "name": "Claude Sonnet 4.5", "date": "2025-09-20", "score": 147.2 },
+    { "name": "Claude Opus 4.5", "date": "2025-11-17", "score": 151.3 },
+    { "name": "Claude Opus 4.6", "date": "2026-01-26", "score": 157.0 },
+    { "name": "Mythos Preview early snapshot", "date": "2026-02-24", "score": 163.6 },
+    { "name": "Claude Mythos Preview", "date": "2026-04-01", "score": 167.0 },
+    { "name": "Claude Mythos 5", "date": "2026-06-02", "score": 169.3 },
+    { "name": "Model 2 early", "date": "2026-07-09", "score": 171.3 },
+    { "name": "Claude Opus 5", "date": "2026-07-16", "score": 170.4, "below_frontier": true },
+    { "name": "Model 2", "date": "2026-08-03", "score": 175.1 },
+    { "name": "Claude Mythos 5.1", "date": "2026-08-14", "score": 173.7, "below_frontier": true },
+    { "name": "Claude Opus 5.5", "date": "2026-09-09", "score": 176.9 },
+    { "name": "Claude Mythos 5.2", "date": "2026-09-20", "score": 179.0 },
+    { "name": "Model 4", "date": "2026-09-24", "score": 181.0 },
+    { "name": "Model 5", "date": "2026-10-19", "score": 179.3, "below_frontier": true },
+    { "name": "Model 6", "date": "2026-11-07", "score": 183.0 },
+    { "name": "Model 7", "date": "2026-11-10", "score": 187.0 }
+  ]
+}

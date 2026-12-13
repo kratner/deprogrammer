@@ -1,0 +1,667 @@
+{
+ "built": "2026-12-13T23:28:15Z",
+ "updated": "2026-12-13",
+ "source": {
+  "figure": "Figure 2.1.1.A, \"Anthropic Epoch Capabilities Index (AECI) scores of Claude models over time\"",
+  "document": "Anthropic report (49-page PDF), page 8",
+  "video_title": "Anthropic Is WAY Further Ahead Than We Thought",
+  "video_channel": "Matthew Berman",
+  "video_url": "https://www.youtube.com/watch?v=ykamGE8Eghg&t=612s",
+  "video_time": "10:12",
+  "read_note": "Scores and dates read by eye off the published chart: about ±1 point and ±2 weeks."
+ },
+ "metric": {
+  "name": "Anthropic Epoch Capabilities Index (AECI)",
+  "about": "Epoch AI's Capabilities Index (ECI) combines many benchmarks into one number per model. Anthropic's version adds its own internal benchmarks, so its scores can't be compared directly with Epoch's public ECI leaderboard. Models are placed at their internal release dates, using the most capable internally deployed version."
+ },
+ "trend": {
+  "break": "2025-10-01",
+  "value_at_break": 148.0,
+  "slope_before": 15.0,
+  "slope_after": 32.6,
+  "ratio": 2.17,
+  "ratio_low": 1.74,
+  "ratio_high": 2.67,
+  "break_t": 2025.7479,
+  "slope_low": 26.1,
+  "slope_high": 40.0,
+  "now": 184.2,
+  "now_date": "2026-11-10"
+ },
+ "scenarios": {
+  "fade": {
+   "label": "Fades",
+   "about": "The speed-up was a one-off burst. The pace eases back from 32.6 to 15 points a year over 2027 and stays there.",
+   "end": 257.0,
+   "slopes": null
+  },
+  "hold": {
+   "label": "Holds",
+   "about": "The pace since October 2025, 32.6 points a year, continues. This is the report's own fitted trend, extended.",
+   "end": 317.9,
+   "slopes": null,
+   "end_low": 284.0,
+   "end_high": 356.7
+  },
+  "accelerate": {
+   "label": "Accelerates",
+   "about": "The 2.17× jump happens again every two years: about 71 points a year from October 2027 and 153 a year from October 2029.",
+   "end": 540.5,
+   "slopes": [
+    32.6,
+    70.7,
+    153.5
+   ]
+  }
+ },
+ "accelerate_breaks": [
+  "2027-10",
+  "2029-10"
+ ],
+ "models": [
+  {
+   "name": "Claude 3 Opus",
+   "date": "2024-02-28",
+   "score": 124.2,
+   "t": 2024.1585
+  },
+  {
+   "name": "Claude 3.5 Sonnet",
+   "date": "2024-06-17",
+   "score": 129.9,
+   "t": 2024.459
+  },
+  {
+   "name": "Claude 3.5 Sonnet (new)",
+   "date": "2024-10-12",
+   "score": 132.7,
+   "t": 2024.7787
+  },
+  {
+   "name": "Claude 3.7 Sonnet",
+   "date": "2025-02-21",
+   "score": 140.1,
+   "t": 2025.1397
+  },
+  {
+   "name": "Claude Opus 4",
+   "date": "2025-05-19",
+   "score": 143.4,
+   "t": 2025.3781
+  },
+  {
+   "name": "Claude Sonnet 4.5",
+   "date": "2025-09-20",
+   "score": 147.2,
+   "t": 2025.7178
+  },
+  {
+   "name": "Claude Opus 4.5",
+   "date": "2025-11-17",
+   "score": 151.3,
+   "t": 2025.8767
+  },
+  {
+   "name": "Claude Opus 4.6",
+   "date": "2026-01-26",
+   "score": 157.0,
+   "t": 2026.0685
+  },
+  {
+   "name": "Mythos Preview early snapshot",
+   "date": "2026-02-24",
+   "score": 163.6,
+   "t": 2026.1479
+  },
+  {
+   "name": "Claude Mythos Preview",
+   "date": "2026-04-01",
+   "score": 167.0,
+   "t": 2026.2466
+  },
+  {
+   "name": "Claude Mythos 5",
+   "date": "2026-06-02",
+   "score": 169.3,
+   "t": 2026.4164
+  },
+  {
+   "name": "Model 2 early",
+   "date": "2026-07-09",
+   "score": 171.3,
+   "t": 2026.5178
+  },
+  {
+   "name": "Claude Opus 5",
+   "date": "2026-07-16",
+   "score": 170.4,
+   "below_frontier": true,
+   "t": 2026.537
+  },
+  {
+   "name": "Model 2",
+   "date": "2026-08-03",
+   "score": 175.1,
+   "t": 2026.5863
+  },
+  {
+   "name": "Claude Mythos 5.1",
+   "date": "2026-08-14",
+   "score": 173.7,
+   "below_frontier": true,
+   "t": 2026.6164
+  },
+  {
+   "name": "Claude Opus 5.5",
+   "date": "2026-09-09",
+   "score": 176.9,
+   "t": 2026.6877
+  },
+  {
+   "name": "Claude Mythos 5.2",
+   "date": "2026-09-20",
+   "score": 179.0,
+   "t": 2026.7178
+  },
+  {
+   "name": "Model 4",
+   "date": "2026-09-24",
+   "score": 181.0,
+   "t": 2026.7288
+  },
+  {
+   "name": "Model 5",
+   "date": "2026-10-19",
+   "score": 179.3,
+   "below_frontier": true,
+   "t": 2026.7973
+  },
+  {
+   "name": "Model 6",
+   "date": "2026-11-07",
+   "score": 183.0,
+   "t": 2026.8493
+  },
+  {
+   "name": "Model 7",
+   "date": "2026-11-10",
+   "score": 187.0,
+   "t": 2026.8575
+  }
+ ],
+ "months": [
+  {
+   "month": "2026-12",
+   "t": 2026.9583,
+   "fade": 187.5,
+   "hold": 187.5,
+   "hold_low": 179.6,
+   "hold_high": 196.5,
+   "accelerate": 187.5
+  },
+  {
+   "month": "2027-01",
+   "t": 2027.0417,
+   "fade": 190.2,
+   "hold": 190.2,
+   "hold_low": 181.8,
+   "hold_high": 199.8,
+   "accelerate": 190.2
+  },
+  {
+   "month": "2027-02",
+   "t": 2027.125,
+   "fade": 192.8,
+   "hold": 192.9,
+   "hold_low": 183.9,
+   "hold_high": 203.2,
+   "accelerate": 192.9
+  },
+  {
+   "month": "2027-03",
+   "t": 2027.2083,
+   "fade": 195.2,
+   "hold": 195.6,
+   "hold_low": 186.1,
+   "hold_high": 206.5,
+   "accelerate": 195.6
+  },
+  {
+   "month": "2027-04",
+   "t": 2027.2917,
+   "fade": 197.6,
+   "hold": 198.3,
+   "hold_low": 188.3,
+   "hold_high": 209.8,
+   "accelerate": 198.3
+  },
+  {
+   "month": "2027-05",
+   "t": 2027.375,
+   "fade": 199.8,
+   "hold": 201.0,
+   "hold_low": 190.5,
+   "hold_high": 213.2,
+   "accelerate": 201.0
+  },
+  {
+   "month": "2027-06",
+   "t": 2027.4583,
+   "fade": 201.9,
+   "hold": 203.8,
+   "hold_low": 192.6,
+   "hold_high": 216.5,
+   "accelerate": 203.8
+  },
+  {
+   "month": "2027-07",
+   "t": 2027.5417,
+   "fade": 203.9,
+   "hold": 206.5,
+   "hold_low": 194.8,
+   "hold_high": 219.8,
+   "accelerate": 206.5
+  },
+  {
+   "month": "2027-08",
+   "t": 2027.625,
+   "fade": 205.8,
+   "hold": 209.2,
+   "hold_low": 197.0,
+   "hold_high": 223.2,
+   "accelerate": 209.2
+  },
+  {
+   "month": "2027-09",
+   "t": 2027.7083,
+   "fade": 207.5,
+   "hold": 211.9,
+   "hold_low": 199.2,
+   "hold_high": 226.5,
+   "accelerate": 211.9
+  },
+  {
+   "month": "2027-10",
+   "t": 2027.7917,
+   "fade": 209.1,
+   "hold": 214.6,
+   "hold_low": 201.3,
+   "hold_high": 229.9,
+   "accelerate": 216.3
+  },
+  {
+   "month": "2027-11",
+   "t": 2027.875,
+   "fade": 210.6,
+   "hold": 217.3,
+   "hold_low": 203.5,
+   "hold_high": 233.2,
+   "accelerate": 222.2
+  },
+  {
+   "month": "2027-12",
+   "t": 2027.9583,
+   "fade": 212.0,
+   "hold": 220.1,
+   "hold_low": 205.7,
+   "hold_high": 236.5,
+   "accelerate": 228.1
+  },
+  {
+   "month": "2028-01",
+   "t": 2028.0417,
+   "fade": 213.2,
+   "hold": 222.8,
+   "hold_low": 207.9,
+   "hold_high": 239.9,
+   "accelerate": 234.0
+  },
+  {
+   "month": "2028-02",
+   "t": 2028.125,
+   "fade": 214.5,
+   "hold": 225.5,
+   "hold_low": 210.0,
+   "hold_high": 243.2,
+   "accelerate": 239.9
+  },
+  {
+   "month": "2028-03",
+   "t": 2028.2083,
+   "fade": 215.7,
+   "hold": 228.2,
+   "hold_low": 212.2,
+   "hold_high": 246.5,
+   "accelerate": 245.8
+  },
+  {
+   "month": "2028-04",
+   "t": 2028.2917,
+   "fade": 217.0,
+   "hold": 230.9,
+   "hold_low": 214.4,
+   "hold_high": 249.9,
+   "accelerate": 251.7
+  },
+  {
+   "month": "2028-05",
+   "t": 2028.375,
+   "fade": 218.2,
+   "hold": 233.6,
+   "hold_low": 216.6,
+   "hold_high": 253.2,
+   "accelerate": 257.6
+  },
+  {
+   "month": "2028-06",
+   "t": 2028.4583,
+   "fade": 219.5,
+   "hold": 236.4,
+   "hold_low": 218.7,
+   "hold_high": 256.6,
+   "accelerate": 263.5
+  },
+  {
+   "month": "2028-07",
+   "t": 2028.5417,
+   "fade": 220.7,
+   "hold": 239.1,
+   "hold_low": 220.9,
+   "hold_high": 259.9,
+   "accelerate": 269.3
+  },
+  {
+   "month": "2028-08",
+   "t": 2028.625,
+   "fade": 222.0,
+   "hold": 241.8,
+   "hold_low": 223.1,
+   "hold_high": 263.2,
+   "accelerate": 275.2
+  },
+  {
+   "month": "2028-09",
+   "t": 2028.7083,
+   "fade": 223.2,
+   "hold": 244.5,
+   "hold_low": 225.3,
+   "hold_high": 266.6,
+   "accelerate": 281.1
+  },
+  {
+   "month": "2028-10",
+   "t": 2028.7917,
+   "fade": 224.5,
+   "hold": 247.2,
+   "hold_low": 227.4,
+   "hold_high": 269.9,
+   "accelerate": 287.0
+  },
+  {
+   "month": "2028-11",
+   "t": 2028.875,
+   "fade": 225.7,
+   "hold": 249.9,
+   "hold_low": 229.6,
+   "hold_high": 273.2,
+   "accelerate": 292.9
+  },
+  {
+   "month": "2028-12",
+   "t": 2028.9583,
+   "fade": 227.0,
+   "hold": 252.7,
+   "hold_low": 231.8,
+   "hold_high": 276.6,
+   "accelerate": 298.8
+  },
+  {
+   "month": "2029-01",
+   "t": 2029.0417,
+   "fade": 228.2,
+   "hold": 255.4,
+   "hold_low": 234.0,
+   "hold_high": 279.9,
+   "accelerate": 304.7
+  },
+  {
+   "month": "2029-02",
+   "t": 2029.125,
+   "fade": 229.5,
+   "hold": 258.1,
+   "hold_low": 236.1,
+   "hold_high": 283.3,
+   "accelerate": 310.6
+  },
+  {
+   "month": "2029-03",
+   "t": 2029.2083,
+   "fade": 230.7,
+   "hold": 260.8,
+   "hold_low": 238.3,
+   "hold_high": 286.6,
+   "accelerate": 316.5
+  },
+  {
+   "month": "2029-04",
+   "t": 2029.2917,
+   "fade": 232.0,
+   "hold": 263.5,
+   "hold_low": 240.5,
+   "hold_high": 289.9,
+   "accelerate": 322.4
+  },
+  {
+   "month": "2029-05",
+   "t": 2029.375,
+   "fade": 233.2,
+   "hold": 266.2,
+   "hold_low": 242.7,
+   "hold_high": 293.3,
+   "accelerate": 328.3
+  },
+  {
+   "month": "2029-06",
+   "t": 2029.4583,
+   "fade": 234.5,
+   "hold": 269.0,
+   "hold_low": 244.8,
+   "hold_high": 296.6,
+   "accelerate": 334.2
+  },
+  {
+   "month": "2029-07",
+   "t": 2029.5417,
+   "fade": 235.7,
+   "hold": 271.7,
+   "hold_low": 247.0,
+   "hold_high": 299.9,
+   "accelerate": 340.1
+  },
+  {
+   "month": "2029-08",
+   "t": 2029.625,
+   "fade": 237.0,
+   "hold": 274.4,
+   "hold_low": 249.2,
+   "hold_high": 303.3,
+   "accelerate": 346.0
+  },
+  {
+   "month": "2029-09",
+   "t": 2029.7083,
+   "fade": 238.2,
+   "hold": 277.1,
+   "hold_low": 251.4,
+   "hold_high": 306.6,
+   "accelerate": 351.9
+  },
+  {
+   "month": "2029-10",
+   "t": 2029.7917,
+   "fade": 239.5,
+   "hold": 279.8,
+   "hold_low": 253.5,
+   "hold_high": 310.0,
+   "accelerate": 361.4
+  },
+  {
+   "month": "2029-11",
+   "t": 2029.875,
+   "fade": 240.7,
+   "hold": 282.5,
+   "hold_low": 255.7,
+   "hold_high": 313.3,
+   "accelerate": 374.2
+  },
+  {
+   "month": "2029-12",
+   "t": 2029.9583,
+   "fade": 242.0,
+   "hold": 285.3,
+   "hold_low": 257.9,
+   "hold_high": 316.6,
+   "accelerate": 387.0
+  },
+  {
+   "month": "2030-01",
+   "t": 2030.0417,
+   "fade": 243.2,
+   "hold": 288.0,
+   "hold_low": 260.1,
+   "hold_high": 320.0,
+   "accelerate": 399.8
+  },
+  {
+   "month": "2030-02",
+   "t": 2030.125,
+   "fade": 244.5,
+   "hold": 290.7,
+   "hold_low": 262.2,
+   "hold_high": 323.3,
+   "accelerate": 412.6
+  },
+  {
+   "month": "2030-03",
+   "t": 2030.2083,
+   "fade": 245.7,
+   "hold": 293.4,
+   "hold_low": 264.4,
+   "hold_high": 326.6,
+   "accelerate": 425.4
+  },
+  {
+   "month": "2030-04",
+   "t": 2030.2917,
+   "fade": 247.0,
+   "hold": 296.1,
+   "hold_low": 266.6,
+   "hold_high": 330.0,
+   "accelerate": 438.2
+  },
+  {
+   "month": "2030-05",
+   "t": 2030.375,
+   "fade": 248.2,
+   "hold": 298.8,
+   "hold_low": 268.8,
+   "hold_high": 333.3,
+   "accelerate": 450.9
+  },
+  {
+   "month": "2030-06",
+   "t": 2030.4583,
+   "fade": 249.5,
+   "hold": 301.6,
+   "hold_low": 270.9,
+   "hold_high": 336.7,
+   "accelerate": 463.7
+  },
+  {
+   "month": "2030-07",
+   "t": 2030.5417,
+   "fade": 250.7,
+   "hold": 304.3,
+   "hold_low": 273.1,
+   "hold_high": 340.0,
+   "accelerate": 476.5
+  },
+  {
+   "month": "2030-08",
+   "t": 2030.625,
+   "fade": 252.0,
+   "hold": 307.0,
+   "hold_low": 275.3,
+   "hold_high": 343.3,
+   "accelerate": 489.3
+  },
+  {
+   "month": "2030-09",
+   "t": 2030.7083,
+   "fade": 253.2,
+   "hold": 309.7,
+   "hold_low": 277.5,
+   "hold_high": 346.7,
+   "accelerate": 502.1
+  },
+  {
+   "month": "2030-10",
+   "t": 2030.7917,
+   "fade": 254.5,
+   "hold": 312.4,
+   "hold_low": 279.6,
+   "hold_high": 350.0,
+   "accelerate": 514.9
+  },
+  {
+   "month": "2030-11",
+   "t": 2030.875,
+   "fade": 255.7,
+   "hold": 315.1,
+   "hold_low": 281.8,
+   "hold_high": 353.3,
+   "accelerate": 527.7
+  },
+  {
+   "month": "2030-12",
+   "t": 2030.9583,
+   "fade": 257.0,
+   "hold": 317.9,
+   "hold_low": 284.0,
+   "hold_high": 356.7,
+   "accelerate": 540.5
+  }
+ ],
+ "milestones": [
+  {
+   "value": 200,
+   "fade": "2027-05",
+   "hold": "2027-05",
+   "accelerate": "2027-05"
+  },
+  {
+   "value": 250,
+   "fade": "2030-06",
+   "hold": "2028-11",
+   "accelerate": "2028-04"
+  },
+  {
+   "value": 300,
+   "fade": null,
+   "hold": "2030-05",
+   "accelerate": "2028-12"
+  },
+  {
+   "value": 400,
+   "fade": null,
+   "hold": null,
+   "accelerate": "2030-01"
+  },
+  {
+   "value": 500,
+   "fade": null,
+   "hold": null,
+   "accelerate": "2030-09"
+  }
+ ]
+}
