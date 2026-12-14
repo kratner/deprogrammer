@@ -241,3 +241,5 @@ body.admin-bar .wp-block-cover.scrim-intro { min-height: calc(100svh - 58px - 32
 .scrim-intro .wp-block-button.is-style-outline > .wp-block-button__link { color: #fff; border-color: rgb(255 255 255 / 55%); background: rgb(255 255 255 / 6%); }
 .scrim-intro .wp-block-button.is-style-outline > .wp-block-button__link:hover { border-color: #fff; background: rgb(255 255 255 / 12%); }
 .scrim-intro img.wp-block-cover__image-background { object-position: center 35%; }
+/* Portrait screens: keep the image's light in view above the text (Keith's hero image has it right of center). */
+@media (max-aspect-ratio: 1/1) { .scrim-intro img.wp-block-cover__image-background { object-position: 78% 30%; } }
