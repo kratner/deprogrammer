@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 class CN_Abilities {
 
 	/** Settings an ability may change. Keys only; credentials stay in wp-admin. */
-	const SETTABLE = [ 'hero', 'hero_source', 'showcase_kicker', 'credit', 'hero_captions', 'hero_cc_guard', 'per_channel', 'max_age_days', 'habit_strength', 'exclude_shorts', 'refresh_minutes', 'field_guide', 'source' ];
+	const SETTABLE = [ 'intro', 'support_url', 'hero', 'hero_source', 'showcase_kicker', 'credit', 'hero_captions', 'hero_cc_guard', 'per_channel', 'max_age_days', 'habit_strength', 'exclude_shorts', 'refresh_minutes', 'field_guide', 'source' ];
 
 	public static function init() {
 		add_action( 'wp_abilities_api_categories_init', static function () {
@@ -180,6 +180,7 @@ class CN_Abilities {
 				$s = CN_Settings::all();
 				$s['api_key_set'] = '' !== CN_Settings::api_key();
 				unset( $s['api_key'] );
+				$s['intro'] = CN_Page::intro();
 				return $s;
 			}, null, $ro, $cat );
 
@@ -196,9 +197,12 @@ class CN_Abilities {
 				$s = CN_Settings::all();
 				$s['api_key_set'] = '' !== CN_Settings::api_key();
 				unset( $s['api_key'] );
+				$s['intro'] = CN_Page::intro();
 				return $s;
 			},
 			[ 'type' => 'object', 'properties' => [
+				'intro'           => [ 'type' => 'string', 'maxLength' => 600, 'description' => 'The paragraph under the hero, above Highlighted (plain text; empty = none). Saved as the wall page\'s own content.' ],
+				'support_url'     => [ 'type' => 'string', 'description' => 'Where the "Support" links go (an https address; empty = no support links).' ],
 				'hero'            => [ 'type' => 'integer', 'enum' => [ 0, 1 ] ],
 				'showcase_kicker' => [ 'type' => 'string', 'maxLength' => 60, 'description' => 'The small label over a Showcase video\'s title in the hero (default "Showcase · Scrim overlays"; empty = no label). A stage\'s own info kicker wins over it.' ],
 				'hero_source'     => [ 'type' => 'string', 'enum' => [ 'highlight', 'showcase' ], 'description' => 'highlight = the first highlight (YouTube: panes go below it); showcase = the first Showcase video (a Scrim video: panes on top).' ],

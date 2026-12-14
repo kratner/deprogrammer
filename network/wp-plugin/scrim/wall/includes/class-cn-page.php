@@ -37,6 +37,35 @@ final class CN_Page {
 		return $page ? (string) get_permalink( $page[0] ) : home_url( '/' );
 	}
 
+	/** The wall page's id, or 0 when there is none yet. */
+	public static function page_id() {
+		$page = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'meta_key' => self::META, 'meta_value' => '1', 'numberposts' => 1, 'fields' => 'ids' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		return $page ? (int) $page[0] : 0;
+	}
+
+	/**
+	 * The intro paragraph under the hero (1.26.0): the wall page's own content, as plain text.
+	 * Edited in Settings, through the settings abilities, or in the page editor.
+	 */
+	public static function intro() {
+		$id = self::page_id();
+		return $id ? trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $id ) ) ) : '';
+	}
+
+	/** Replace the intro with plain text (one paragraph; empty = no intro). False when there's no page. */
+	public static function set_intro( $text ) {
+		$id   = self::page_id();
+		$text = trim( preg_replace( '/\s+/', ' ', sanitize_textarea_field( (string) $text ) ) );
+		if ( ! $id ) {
+			return false;
+		}
+		if ( $text === self::intro() ) {
+			return true;
+		}
+		$r = wp_update_post( [ 'ID' => $id, 'post_content' => '' === $text ? '' : '<!-- wp:paragraph --><p>' . esc_html( mb_substr( $text, 0, 600 ) ) . '</p><!-- /wp:paragraph -->' ], true );
+		return ! is_wp_error( $r );
+	}
+
 	public static function support_url() {
 		return (string) CN_Settings::get( 'support_url' );
 	}
