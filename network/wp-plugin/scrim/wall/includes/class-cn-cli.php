@@ -250,7 +250,7 @@ class CN_CLI {
 	 * : list (default), add or remove.
 	 *
 	 * [<input>]
-	 * : For add: a channel link, @handle or video link. For remove: the UC… channel id.
+	 * : For add: a YouTube or Vimeo channel link, @handle or video link. For remove: the channel id (UC…, or vimeo:<user> / vimeo:channels/<name>).
 	 *
 	 * [--category=<key>]
 	 * : For add: the category key.

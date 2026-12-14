@@ -93,6 +93,11 @@ final class CN_Lineup {
 		return $channels;
 	}
 
+	/** A lineup channel id: YouTube's UC…, or another host's ("vimeo:staff", 1.30.0). */
+	public static function valid_id( $id ) {
+		return (bool) preg_match( '/^UC[\w-]{22}$/', (string) $id ) || Scrim_Providers::is_channel_id( $id );
+	}
+
 	/** @return array<string, array> channelId => channel */
 	public static function by_id() {
 		return array_column( self::channels(), null, 'channelId' );

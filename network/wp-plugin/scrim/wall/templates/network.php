@@ -335,6 +335,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 					'channel_url'    => $ch['url'],
 					'time_html'      => '<time data-ago datetime="' . esc_attr( gmdate( 'c', $v['published'] ) ) . '">' . esc_html( CN_Page::ago( $v['published'] ) ) . '</time>',
 					'index'          => $cn_i < 4 ? $cn_i : $cn_i + 20,
+					'thumb'          => $v['thumb'] ?? '', // Vimeo channels (1.30.0)
 				];
 				include CN_DIR . 'templates/card.php';
 			endforeach; ?>
@@ -417,6 +418,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 						'channel_url'    => $ch['url'],
 						'time_html'      => '<time data-ago datetime="' . esc_attr( gmdate( 'c', $v['published'] ) ) . '">' . esc_html( CN_Page::ago( $v['published'] ) ) . '</time>',
 						'index'          => $cn_watched['items'] ? $cn_i + 8 : $cn_i,
+						'thumb'          => $v['thumb'] ?? '', // Vimeo channels (1.30.0)
 					];
 					include CN_DIR . 'templates/card.php';
 				endforeach; ?>

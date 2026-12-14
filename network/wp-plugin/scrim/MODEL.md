@@ -550,4 +550,12 @@ Keith, 2026-12-14: with the Scrim theme on, "the rest of the site adopts the wal
 - **Wall:** a highlight can be a Vimeo video (admin, CLI, abilities, member suggestions). It keeps `thumb` and `channel_url` from Vimeo, since neither can be derived from the id. Cards, the feature, the hero (framed) and the player dialog (`Open on Vimeo`) handle it, and a Vimeo stage plays in the dialog and the hero. The members' Save button is hidden on Vimeo cards for now.
 - **Library:** `scrim-library.json` videos may be `"provider": "vimeo"` with an `id` or `url`, plus optional `thumb` and `channel_url` (looked up when missing). Export writes them the same way.
 - **Studio:** New stage takes a Vimeo link (preview, length, "Open its stage"). The stage editor shows `Vimeo ↗`, the framed note and the Vimeo picture, and the canvas renders the Vimeo hero.
-- **Not yet:** Vimeo channels in the lineup and feeds, unlisted Vimeo videos (privacy hash), Vimeo in the Showcase, saving Vimeo videos for members, other hosts (Dailymotion, Rumble).
+- **Not yet:** unlisted Vimeo videos (privacy hash), Vimeo in the Showcase, saving Vimeo videos for members, other hosts (Dailymotion, Rumble).
+
+## Vimeo channels in the lineup (1.30.0, #98)
+
+- **Ids:** a Vimeo person is `vimeo:<user>` (`vimeo:staff`), a Vimeo channel `vimeo:channels/<name>`. YouTube channels keep their `UC…` ids. `Scrim_Providers::channel_id()` reads them from links, `channel_url()` and `channel_feed()` give the page and the feed, and `CN_Lineup::valid_id()` accepts either kind.
+- **Feeds:** `CN_Feeds` reads a Vimeo channel from its public RSS feed (`…/videos/rss`, about the last 10 uploads) whatever the source setting, since there's no key to use. Its videos are stored as `vimeo:<id>` with `thumb` and `duration`, are never Shorts, and the feed's picture becomes the channel's avatar (the YouTube channels.list call skips Vimeo ids). Fixtures: `vimeo_staff.xml`, `vimeo_channels_staffpicks.xml` (`:` and `/` become `_`).
+- **Adding:** wp-admin's lineup form, `wp channel-network lineup-added add`, the `add-channel` ability and `scrim-library.json` take a vimeo.com person or channel link, or a link to one of its videos (its channel comes from Vimeo's oEmbed). A new channel is checked by reading its feed, which also gives its name. Library rows: `"provider": "vimeo"`, `"id": "staff"` or `"channels/staffpicks"`, or a `url`; export writes them the same way.
+- **Page and Studio:** stream and The Latest cards carry the Vimeo picture and play in the dialog; Studio's automatic lists show the picture too. Categories, ordering and removing work as for YouTube channels.
+- **Not yet:** visitor channel suggestions stay YouTube only; Vimeo showcases and groups aren't channels yet.

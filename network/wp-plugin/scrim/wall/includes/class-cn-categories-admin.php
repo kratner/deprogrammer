@@ -68,7 +68,7 @@ final class CN_Categories_Admin {
 		check_admin_referer( 'cn_channels_save' );
 		$map = [];
 		foreach ( (array) wp_unslash( $_POST['chan'] ?? [] ) as $id => $cat ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked in set_channels.
-			if ( preg_match( '/^UC[\w-]{22}$/', (string) $id ) ) {
+			if ( CN_Lineup::valid_id( $id ) ) {
 				$map[ (string) $id ] = (string) $cat;
 			}
 		}

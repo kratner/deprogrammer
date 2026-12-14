@@ -162,7 +162,7 @@ final class CN_Wall {
 		}
 		$watched = CN_Lineup::watched();
 		$seen    = array_flip( array_column( $watched['items'], 'id' ) );
-		$feed    = static fn( $v ) => [ 'id' => $v['id'], 'title' => $v['title'], 'channel' => $v['channel']['name'] ?? '' ];
+		$feed    = static fn( $v ) => [ 'id' => $v['id'], 'title' => $v['title'], 'channel' => $v['channel']['name'] ?? '', 'poster' => (string) ( $v['thumb'] ?? '' ) ]; // Vimeo channels carry their picture (1.30.0)
 		$uploads = array_values( array_filter( CN_Feeds::stream(), static fn( $v ) => ! isset( $seen[ $v['id'] ] ) ) );
 		$archive = CN_Highlights::archive( array_slice( $current, 0, CN_Highlights::SHOW ) );
 

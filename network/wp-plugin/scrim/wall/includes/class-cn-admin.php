@@ -312,7 +312,7 @@ final class CN_Admin {
 		wp_nonce_field( 'cn_suggestion_action' );
 		echo '<input type="hidden" name="action" value="cn_suggestion_action"><input type="hidden" name="op" value="lineup_manual">';
 		echo '<p style="margin-top:0"><strong>Add a channel to the lineup</strong></p>';
-		echo '<p><label>YouTube channel <span class="description">(a channel link, @handle, or a link to any of its videos)</span><br><input type="text" name="lm_input" class="large-text" required placeholder="https://www.youtube.com/@channel"></label></p>';
+		echo '<p><label>YouTube or Vimeo channel <span class="description">(a channel link, @handle, or a link to any of its videos)</span><br><input type="text" name="lm_input" class="large-text" required placeholder="https://www.youtube.com/@channel"></label></p>';
 		echo '<p><label>Category<br>' . self::category_select( 'lm_category' ) . '</label> &nbsp; <label>Name on the page <span class="description">(optional)</span><br><input type="text" name="lm_name" class="regular-text" maxlength="120"></label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in category_select().
 		submit_button( 'Add to lineup', 'primary', 'submit', false );
 		echo '</form>';

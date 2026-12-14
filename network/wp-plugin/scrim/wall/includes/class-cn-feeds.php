@@ -18,8 +18,14 @@
  * Shorts: RSS marks them with a /shorts/ link. The API doesn't, so each new API video gets
  * one HEAD request to youtube.com/shorts/<id> (200 = Short, redirect = not), cached forever.
  *
+ * Vimeo channels (1.30.0, #98): a lineup id "vimeo:<user>" or "vimeo:channels/<name>" is
+ * read from Vimeo's public RSS feed whatever the source setting (there's no key to use).
+ * Its videos are stored as "vimeo:<id>" with their picture and length, are never Shorts,
+ * and the feed's picture is the channel's avatar.
+ *
  * Test mode: when CN_FIXTURE_DIR is defined, feeds are read from <dir>/<channelId>.xml
- * instead of the network (dev/docker-compose.yml sets it).
+ * instead of the network (dev/docker-compose.yml sets it). A Vimeo id's file name has
+ * ":" and "/" turned into "_" (vimeo_staff.xml).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -32,6 +38,9 @@ final class CN_Feeds {
 	const OPTION_SHORTS = 'cn_shorts';
 	const LOCK          = 'cn_refresh_lock';
 	const UA            = 'Mozilla/5.0 (compatible; ScrimWall/1.0)';
+
+	/** Vimeo channel avatars read from their feeds during this refresh. */
+	private static $feed_avatars = [];
 
 	/** @return array{refreshed_at:int, channels:array} */
 	public static function cache() {
@@ -68,7 +77,7 @@ final class CN_Feeds {
 				$errors[ $ch['name'] ] = $res->get_error_message();
 				$fresh[ $id ]          = [
 					'ok'         => false,
-					'source'     => $source,
+					'source'     => self::source_for( $id, $source ),
 					'checked_at' => $now,
 					'success_at' => (int) ( $prev['success_at'] ?? 0 ),
 					'error'      => $res->get_error_message(),
@@ -78,7 +87,7 @@ final class CN_Feeds {
 				++$ok;
 				$fresh[ $id ] = [
 					'ok'         => true,
-					'source'     => $source,
+					'source'     => self::source_for( $id, $source ),
 					'checked_at' => $now,
 					'success_at' => $now,
 					'error'      => '',
@@ -93,6 +102,7 @@ final class CN_Feeds {
 
 		update_option( self::OPTION_VIDEOS, [ 'refreshed_at' => $now, 'channels' => $fresh ], false );
 		self::maybe_refresh_meta();
+		self::store_feed_avatars();
 		delete_transient( self::LOCK );
 
 		return [ 'ok' => $ok, 'failed' => count( $errors ), 'source' => $source, 'errors' => $errors ];
@@ -104,12 +114,13 @@ final class CN_Feeds {
 	 * @return array<string, array|WP_Error> channelId => videos or error
 	 */
 	private static function fetch_many( array $ids, $source ) {
-		$out = [];
+		$out                = [];
+		self::$feed_avatars = [];
 		if ( defined( 'CN_FIXTURE_DIR' ) ) {
 			foreach ( $ids as $id ) {
-				$file       = trailingslashit( CN_FIXTURE_DIR ) . $id . '.xml';
+				$file       = trailingslashit( CN_FIXTURE_DIR ) . str_replace( [ ':', '/' ], '_', $id ) . '.xml';
 				$out[ $id ] = is_readable( $file )
-					? self::parse_rss( (string) file_get_contents( $file ) )
+					? self::parse_for( $id, (string) file_get_contents( $file ), 'rss' )
 					: new WP_Error( 'cn_http', 'HTTP 404 (no fixture)' );
 			}
 			return $out;
@@ -131,7 +142,7 @@ final class CN_Feeds {
 				} elseif ( 200 !== (int) $r->status_code ) {
 					$out[ $id ] = new WP_Error( 'cn_http', 'HTTP ' . $r->status_code . self::api_error_reason( $r->body ) );
 				} else {
-					$out[ $id ] = 'api' === $source ? self::parse_api( $r->body ) : self::parse_rss( $r->body );
+					$out[ $id ] = self::parse_for( $id, $r->body, $source );
 				}
 			}
 		}
@@ -151,7 +162,43 @@ final class CN_Feeds {
 		);
 	}
 
+	/** Where a channel's videos come from: other hosts always use their feed. */
+	private static function source_for( $channel_id, $source ) {
+		return Scrim_Providers::is_channel_id( $channel_id ) ? 'rss' : $source;
+	}
+
+	/** Parse one fetched feed into its video list. */
+	private static function parse_for( $channel_id, $body, $source ) {
+		if ( Scrim_Providers::is_channel_id( $channel_id ) ) {
+			$feed = self::parse_vimeo( $body );
+			if ( is_wp_error( $feed ) ) {
+				return $feed;
+			}
+			if ( '' !== $feed['avatar'] ) {
+				self::$feed_avatars[ $channel_id ] = $feed['avatar'];
+			}
+			return $feed['videos'];
+		}
+		return 'api' === $source ? self::parse_api( $body ) : self::parse_rss( $body );
+	}
+
+	/** Keep the avatars Vimeo feeds carried, beside the YouTube ones. */
+	private static function store_feed_avatars() {
+		if ( ! self::$feed_avatars ) {
+			return;
+		}
+		$meta = get_option( self::OPTION_META, [] );
+		$meta = is_array( $meta ) ? $meta : [];
+		foreach ( self::$feed_avatars as $id => $url ) {
+			$meta['channels'][ $id ] = [ 'avatar' => $url ];
+		}
+		update_option( self::OPTION_META, $meta, false );
+	}
+
 	private static function url_for( $channel_id, $source ) {
+		if ( Scrim_Providers::is_channel_id( $channel_id ) ) {
+			return Scrim_Providers::channel_feed( $channel_id );
+		}
 		if ( 'api' === $source ) {
 			return add_query_arg(
 				[
@@ -205,6 +252,54 @@ final class CN_Feeds {
 			];
 		}
 		return $videos;
+	}
+
+	/**
+	 * A Vimeo feed (RSS 2.0 + Media RSS): the channel's name and picture and its videos.
+	 * Each video: {id: "vimeo:<id>", title, published, short: false, thumb, duration}.
+	 *
+	 * @return array{name:string, avatar:string, videos:array}|WP_Error
+	 */
+	public static function parse_vimeo( $xml ) {
+		$prev = libxml_use_internal_errors( true );
+		$doc  = simplexml_load_string( (string) $xml );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $prev );
+		if ( ! $doc || ! isset( $doc->channel ) ) {
+			return new WP_Error( 'cn_parse', 'Feed is not valid RSS' );
+		}
+		$m      = 'http://search.yahoo.com/mrss/';
+		$videos = [];
+		$author = '';
+		foreach ( $doc->channel->item as $item ) {
+			$id        = preg_match( '~vimeo\.com/(?:[\w-]+/)*(\d{3,12})/?$~', trim( (string) $item->link ), $mm ) ? $mm[1] : ''; // /ID or /channels/<name>/ID
+			$published = strtotime( (string) $item->pubDate );
+			if ( '' === $id || ! $published ) {
+				continue;
+			}
+			$media = $item->children( $m )->content;
+			$tn    = $media ? $media->children( $m )->thumbnail : null;
+			$thumb = $tn && $tn->attributes() ? (string) $tn->attributes()['url'] : '';
+			if ( '' === $author && $media ) {
+				$author = trim( (string) $media->children( $m )->credit );
+			}
+			$videos[] = [
+				'id'        => 'vimeo:' . $id,
+				'title'     => wp_strip_all_tags( (string) $item->title ),
+				'published' => $published,
+				'short'     => false,
+				'thumb'     => esc_url_raw( $thumb ),
+				'duration'  => $media ? (int) $media->attributes()['duration'] : 0,
+			];
+		}
+		// "Vimeo / Vimeo Staff Picks" (a channel) or "Vimeo / Name’s videos" (a person).
+		$title = trim( preg_replace( '~^Vimeo\s*/\s*~u', '', (string) $doc->channel->title ) );
+		$name  = preg_match( '~(?:’|\')s videos$~u', $title ) && '' !== $author ? $author : preg_replace( '~(?:’|\')s videos$~u', '', $title );
+		return [
+			'name'   => sanitize_text_field( $name ),
+			'avatar' => esc_url_raw( (string) $doc->channel->image->url ),
+			'videos' => $videos,
+		];
 	}
 
 	/** @return array|WP_Error list of {id, title, published, short} */
@@ -356,7 +451,7 @@ final class CN_Feeds {
 	 */
 	public static function maybe_refresh_meta( $force = false ) {
 		$meta = get_option( self::OPTION_META, [] );
-		$ids  = wp_list_pluck( CN_Lineup::channels(), 'channelId' );
+		$ids  = array_values( array_filter( wp_list_pluck( CN_Lineup::channels(), 'channelId' ), static fn( $id ) => ! Scrim_Providers::is_channel_id( $id ) ) ); // Vimeo's come from its feeds
 		$have = is_array( $meta['channels'] ?? null ) ? $meta['channels'] : [];
 		$missing = array_diff( $ids, array_keys( $have ) );
 		if ( ! $force && ! $missing && ( time() - (int) ( $meta['fetched_at'] ?? 0 ) ) < DAY_IN_SECONDS ) {
