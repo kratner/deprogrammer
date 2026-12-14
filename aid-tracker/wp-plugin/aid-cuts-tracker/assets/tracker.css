@@ -83,6 +83,8 @@ body.act {
 }
 .act-brand-sep { color: var(--act-muted); }
 .act-crumb { font-weight: 600; font-size: 15px; color: var(--act-ink-2); }
+a.act-crumb { text-decoration: none; }
+a.act-crumb:hover { text-decoration: underline; }
 .act-top-actions { display: flex; align-items: center; gap: 8px; }
 .act-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--act-chip); color: var(--act-ink) !important; text-decoration: none; font: 600 14px/1 var(--act-sans); }
 .act-pill svg { width: 16px; height: 16px; fill: currentColor; }
@@ -254,3 +256,34 @@ body.act {
 @media (prefers-reduced-motion: reduce) {
 	.act-tip { transition: none; }
 }
+
+/* ---- The site's shared bar parts (#110) ----
+   With the Scrim theme on, the header carries the site's menu (.scrim-menu from the theme) and
+   lines up with the theme's and the video wall's bars: full width, 58px. The crumb is the
+   page's section in that menu (scrim_site_section); the pills stay. Without the theme none of this applies. */
+.act-top--site .act-top-row { max-width: none; height: 58px; padding: 0 clamp(16px, 3.5vw, 40px); gap: 12px; }
+.act-top--site .act-top-actions { min-width: 0; }
+/* The menu brings its own CSS and script (theme inc/menus.php); here its colors, and a button like the pills. */
+.act-top .scrim-menu {
+	--sm-font: var(--act-sans); --sm-ink: var(--act-ink); --sm-ink-2: var(--act-ink-2); --sm-muted: var(--act-muted);
+	--sm-chip: var(--act-chip); --sm-line: var(--act-line); --sm-surface: var(--act-surface);
+	--sm-raised: var(--act-surface); --sm-r: var(--act-r); --sm-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+.act-top .scrim-menu-more > summary { border-color: transparent; background: var(--act-chip); }
+/* The toggle shows the mode it switches to: a moon on a light page, a sun on a dark one. */
+.act-theme .act-sun { display: none; }
+:root[data-theme="dark"] .act-theme .act-sun { display: block; }
+:root[data-theme="dark"] .act-theme .act-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .act-theme .act-sun { display: block; }
+	:root:not([data-theme="light"]) .act-theme .act-moon { display: none; }
+}
+/* Footer credit from the theme. */
+.act-foot .scrim-endorse { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--act-muted); }
+.act-foot .scrim-endorse a { display: inline-flex; align-items: center; gap: 6px; color: inherit; }
+@media (max-width: 599px) { .act-top--site .act-top-row { height: 52px; padding: 0 16px; gap: 8px; } .act-top--site .act-top-actions { gap: 6px; } }
+/* The menu button sits left of the pills, so its panel hangs from the bar's right edge, not the button's. */
+.act-top--site .act-top-row { position: relative; }
+.act-top--site .scrim-menu, .act-top--site .scrim-menu-more { position: static; }
+.act-top--site .scrim-menu-more > ul { right: clamp(16px, 3.5vw, 40px); top: calc(100% - 2px); }
+@media (max-width: 599px) { .act-top--site .scrim-menu-more > ul { right: 16px; } }

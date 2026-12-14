@@ -569,4 +569,5 @@
 	if (endNote) endNote.hidden = false;
 	// Web fonts can change the bar's height after first layout.
 	if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { var a = anchor(); measure(); buildLabels(); if (a && startDay) restore(a); updateThumb(); render(); });
+
 })();

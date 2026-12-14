@@ -1,0 +1,204 @@
+/* FILE: scrim.css
+   PATH: network/wp-theme/scrim/assets/css/scrim.css
+   The video wall's look for the whole site (theme 0.4.0, kratner/planning #110).
+   Keith, 2026-12-14: "the rest of the site adopts the wall's look".
+
+   - Tokens: the same values as the wall's --cn-* tokens (wp-plugin/scrim/wall/assets/network.css),
+     as --scrim-*. theme.json's palette points at them, so every block color follows light/dark.
+     Keep the two lists in step.
+   - Light/dark: follows the system until the visitor picks one with the toggle; the choice is
+     saved as localStorage "cn-theme" (the wall's key, so one choice covers the whole site) and
+     applied by an inline <head> script before first paint (inc/chrome.php).
+   - Chrome: the top bar (.scrim-top), the site menu's colors (.scrim-menu), the section (.scrim-crumb), the toggle (.scrim-theme)
+     and the footer (.scrim-footer) match the wall's .cn-top / .cn-footer. The wall prints the
+     same menu, which brings its own CSS (inc/menus.php); network.css maps its colors. */
+
+/* ---------- Tokens ---------- */
+:root {
+	--scrim-bg: #f5f6f8;
+	--scrim-surface: #ffffff;
+	--scrim-raised: #ffffff;
+	--scrim-ink: #0f1218;
+	--scrim-ink-2: #2b313b;
+	--scrim-muted: #5f6774;
+	--scrim-line: #e2e5ea;
+	--scrim-chip: #eceef2;
+	--scrim-chip-hover: #e2e5ea;
+	--scrim-accent: var(--wp--preset--color--accent, #046937);
+	--scrim-accent-soft: color-mix(in srgb, var(--wp--preset--color--accent-dark, #4db748) 18%, transparent);
+	--scrim-accent-ink: var(--scrim-accent-ink-light, #ffffff);
+	--scrim-focus: #2563eb;
+	--scrim-shadow-sm: 0 1px 2px rgb(15 18 24 / 6%);
+	--scrim-shadow: 0 1px 2px rgb(15 18 24 / 5%), 0 8px 24px rgb(15 18 24 / 7%);
+	--scrim-top-bg: rgb(245 246 248 / 82%);
+	--scrim-r: 12px;
+	--scrim-r-lg: 18px;
+	color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--scrim-bg: #0b0d10;
+		--scrim-surface: #13161b;
+		--scrim-raised: #191d23;
+		--scrim-ink: #eef0f3;
+		--scrim-ink-2: #cdd2d9;
+		--scrim-muted: #9099a6;
+		--scrim-line: #242932;
+		--scrim-chip: #1a1e25;
+		--scrim-chip-hover: #232832;
+		--scrim-accent: var(--wp--preset--color--accent-dark, #4db748);
+		--scrim-accent-ink: var(--scrim-accent-ink-dark, #12151a);
+		--scrim-focus: #8ab4ff;
+		--scrim-shadow-sm: none;
+		--scrim-shadow: 0 0 0 1px #20252d;
+		--scrim-top-bg: rgb(11 13 16 / 80%);
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--scrim-bg: #0b0d10;
+	--scrim-surface: #13161b;
+	--scrim-raised: #191d23;
+	--scrim-ink: #eef0f3;
+	--scrim-ink-2: #cdd2d9;
+	--scrim-muted: #9099a6;
+	--scrim-line: #242932;
+	--scrim-chip: #1a1e25;
+	--scrim-chip-hover: #232832;
+	--scrim-accent: var(--wp--preset--color--accent-dark, #4db748);
+	--scrim-accent-ink: var(--scrim-accent-ink-dark, #12151a);
+	--scrim-focus: #8ab4ff;
+	--scrim-shadow-sm: none;
+	--scrim-shadow: 0 0 0 1px #20252d;
+	--scrim-top-bg: rgb(11 13 16 / 80%);
+	color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/* ---------- Base ---------- */
+body {
+	font-feature-settings: "cv11", "ss01";
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+:where(.wp-site-blocks) :focus-visible { outline: 2px solid var(--scrim-focus); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--scrim-accent-soft); }
+:where(.wp-block-post-content, .entry-content) a:where(:not(.wp-element-button)) { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+:where(.wp-block-image, .wp-block-post-featured-image) img { border-radius: var(--scrim-r); }
+.wp-block-post-featured-image { overflow: hidden; border-radius: var(--scrim-r-lg); }
+:where(.wp-block-group.has-background, .wp-block-columns.has-background) { border-radius: var(--scrim-r-lg); }
+hr.wp-block-separator { opacity: 1; }
+
+/* ---------- Top bar ---------- */
+/* The header template part is the sticky element: a sticky child would stop at its own parent. */
+.wp-site-blocks > header.wp-block-template-part:has(.scrim-top) { position: sticky; top: 0; z-index: 30; }
+body.admin-bar .wp-site-blocks > header.wp-block-template-part:has(.scrim-top) { top: 32px; }
+@media (max-width: 782px) { body.admin-bar .wp-site-blocks > header.wp-block-template-part:has(.scrim-top) { top: 0; } }
+.scrim-top {
+	background: var(--scrim-top-bg);
+	-webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
+	border-bottom: 1px solid var(--scrim-line);
+	margin: 0 !important;
+}
+.scrim-top-row {
+	display: flex !important; align-items: center; gap: 12px;
+	width: 100%; max-width: none; min-height: 58px; margin: 0 !important; /* full width, like the wall's bar */
+	padding: 0 clamp(16px, 3.5vw, 40px);
+	box-sizing: border-box;
+}
+.scrim-top-row > * { margin: 0 !important; }
+.scrim-top-row > .wp-block-scrim-site-menu { margin-left: auto !important; }
+
+/* ---------- Logo (the wall's logo set: wordmark per theme, the round mark on phones) ---------- */
+.scrim-logo { display: inline-flex; align-items: center; flex: none; text-decoration: none !important; color: var(--scrim-ink); }
+.scrim-logo img { height: 34px; width: auto; display: block; border-radius: 0; }
+.scrim-logo-text { font-weight: 800; font-size: 18px; line-height: 34px; white-space: nowrap; letter-spacing: -.01em; }
+.scrim-logo .scrim-logo-dark, .scrim-logo .scrim-logo-mark { display: none; }
+:root[data-theme="dark"] .scrim-logo .scrim-logo-light { display: none; }
+:root[data-theme="dark"] .scrim-logo .scrim-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .scrim-logo .scrim-logo-light { display: none; }
+	:root:not([data-theme="light"]) .scrim-logo .scrim-logo-dark { display: block; }
+}
+@media (max-width: 599px) {
+	.scrim-logo .scrim-logo-light, .scrim-logo .scrim-logo-dark { display: none !important; }
+	.scrim-logo .scrim-logo-mark { display: block; height: 32px; }
+}
+
+/* ---------- Site menu: its own CSS comes with it (inc/menus.php); this maps its colors ---------- */
+.scrim-menu {
+	--sm-font: var(--wp--preset--font-family--inter, Inter, system-ui, sans-serif);
+	--sm-ink: var(--scrim-ink); --sm-ink-2: var(--scrim-ink-2); --sm-muted: var(--scrim-muted);
+	--sm-chip: var(--scrim-chip); --sm-line: var(--scrim-line); --sm-surface: var(--scrim-surface);
+	--sm-raised: var(--scrim-raised); --sm-r: var(--scrim-r); --sm-shadow: var(--scrim-shadow);
+}
+
+/* ---------- Section ("/ Data" after the logo: where the page sits in the menu) ---------- */
+.scrim-crumb { display: inline-flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.scrim-crumb-sep { color: var(--scrim-muted); }
+.scrim-crumb a, .scrim-crumb > span:last-child { color: var(--scrim-ink-2); text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+.scrim-crumb a:hover { color: var(--scrim-ink); text-decoration: underline; }
+.scrim-top-row > .wp-block-scrim-section { margin-left: -2px !important; }
+@media (max-width: 599px) { .scrim-crumb { display: none; } }
+
+/* ---------- Light/dark toggle (the wall's .cn-theme) ---------- */
+.scrim-theme {
+	flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--scrim-line);
+	background: var(--scrim-surface); color: var(--scrim-ink); cursor: pointer; display: grid; place-items: center; padding: 0;
+}
+.scrim-theme[hidden] { display: none; }
+.scrim-theme:hover { border-color: var(--scrim-ink); }
+.scrim-theme svg { width: 17px; height: 17px; }
+.scrim-theme .scrim-sun { display: none; }
+:root[data-theme="dark"] .scrim-theme .scrim-sun { display: block; }
+:root[data-theme="dark"] .scrim-theme .scrim-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .scrim-theme .scrim-sun { display: block; }
+	:root:not([data-theme="light"]) .scrim-theme .scrim-moon { display: none; }
+}
+@media (max-width: 599px) {
+	.scrim-theme, .scrim-menu-more > summary { width: 40px; height: 40px; }
+}
+
+/* ---------- Footer (the wall's .cn-footer) ---------- */
+.scrim-footer { border-top: 1px solid var(--scrim-line); margin-top: clamp(40px, 6vw, 72px) !important; }
+.scrim-footer-wrap {
+	width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box;
+	padding: 28px clamp(16px, 3.5vw, 40px) 40px;
+	font-size: 13px; line-height: 1.55; color: var(--scrim-muted);
+}
+.scrim-footer-wrap p { margin: 0 0 6px; }
+.scrim-footer-wrap a { color: var(--scrim-ink-2); }
+.scrim-footer-wrap a:hover { color: var(--scrim-ink); }
+.scrim-footer .scrim-endorse { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; }
+.scrim-footer .scrim-endorse a { display: inline-flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; }
+.scrim-footer .scrim-endorse a:hover { color: var(--scrim-ink); text-decoration: underline; }
+.scrim-footer .scrim-endorse svg { flex: none; }
+
+/* ---------- Posts and lists ---------- */
+.wp-block-post-title a { text-decoration: none; }
+.wp-block-post-title a:hover { text-decoration: underline; text-decoration-thickness: 2px !important; }
+/* A divider between posts, as wide as the text (the items themselves are full width). */
+.wp-block-query .wp-block-post-template > li:not(:last-child) > .wp-block-group.alignfull {
+	background: linear-gradient(var(--scrim-line), var(--scrim-line)) bottom center / min(720px, 100% - 2 * clamp(16px, 3.5vw, 40px)) 1px no-repeat;
+}
+.wp-block-query-pagination a, .wp-block-query-pagination .page-numbers {
+	display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: 0 12px;
+	border-radius: 999px; background: var(--scrim-chip); color: var(--scrim-ink-2); text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.wp-block-query-pagination .page-numbers.current { background: var(--scrim-ink); color: var(--scrim-bg); }
+
+/* Byline: a post with no author shows only its category chips. */
+.scrim-byline:not(:has(.wp-block-post-author-name)) > p { display: none; }
+.scrim-byline a { color: var(--scrim-ink); font-weight: 600; }
+
+/* Previous / next post links sit in the text column. */
+.scrim-post-nav .wp-block-post-navigation-link { font-weight: 600; max-width: 48%; }
+.scrim-post-nav .wp-block-post-navigation-link a { text-decoration: none; }
+.scrim-post-nav .wp-block-post-navigation-link a:hover { text-decoration: underline; }
+@media (max-width: 599px) {
+	.scrim-post-nav .wp-block-post-navigation-link { max-width: 100%; }
+}
+
+/* Phones: the same bar height as the wall's (52px). */
+@media (max-width: 599px) { .scrim-top-row { min-height: 52px; } }

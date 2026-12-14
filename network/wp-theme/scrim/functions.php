@@ -235,5 +235,14 @@ function scrim_theme_engine_notice() {
 }
 add_action( 'admin_notices', 'scrim_theme_engine_notice' );
 
-/* Brand settings for the video wall: Appearance → Customize → Brand (0.3.0). */
+/* The video wall takes its accent colors from the Site Editor palette (0.4.0, #110). */
 require_once get_template_directory() . '/inc/brand.php';
+
+/* The video wall's look for the whole site: tokens, light/dark, header and footer (0.4.0, #110). */
+require_once get_template_directory() . '/inc/chrome.php';
+
+/* The site's menus, submenus and sections; adopting the previous theme's menus (0.4.0, #110). */
+require_once get_template_directory() . '/inc/menus.php';
+
+/* One-time steps when the theme updates (0.4.0: the old Deprogrammer preset → the new one). */
+require_once get_template_directory() . '/inc/upgrade.php';

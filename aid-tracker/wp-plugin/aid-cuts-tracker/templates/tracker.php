@@ -48,23 +48,39 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 <?php wp_body_open(); ?>
 <a class="act-skip" href="#act-main"><?php esc_html_e( 'Skip to content', 'aid-cuts-tracker' ); ?></a>
 
-<header class="act-top">
+<?php
+// The site's shared parts (logo, menu, footer credit), when the Scrim theme provides them (#110).
+$site_menu    = (string) apply_filters( 'scrim_site_menu', '' );
+$site_section = apply_filters( 'scrim_site_section', null ); // [ label, url ]: where this page sits in the site's menu.
+$site_logo = apply_filters( 'scrim_site_logo', null );
+$site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_logo : [
+	'light' => ACT_URL . 'assets/logo/logo-light.svg',
+	'dark'  => ACT_URL . 'assets/logo/logo-dark.svg',
+	'mark'  => ACT_URL . 'assets/logo/mark.svg',
+];
+?>
+<header class="act-top<?php echo '' !== $site_menu ? ' act-top--site' : ''; ?>">
 	<div class="act-wrap act-top-row">
 		<div class="act-brand">
 			<a class="act-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-				<img class="act-logo-light" src="<?php echo esc_url( ACT_URL . 'assets/logo/logo-light.svg' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="137" height="34">
-				<img class="act-logo-dark" src="<?php echo esc_url( ACT_URL . 'assets/logo/logo-dark.svg' ); ?>" alt="" aria-hidden="true" width="137" height="34">
-				<img class="act-logo-mark" src="<?php echo esc_url( ACT_URL . 'assets/logo/mark.svg' ); ?>" alt="" aria-hidden="true" width="34" height="34">
+				<img class="act-logo-light" src="<?php echo esc_url( $site_logo['light'] ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="137" height="34">
+				<img class="act-logo-dark" src="<?php echo esc_url( $site_logo['dark'] ?: $site_logo['light'] ); ?>" alt="" aria-hidden="true" width="137" height="34">
+				<img class="act-logo-mark" src="<?php echo esc_url( $site_logo['mark'] ?: $site_logo['light'] ); ?>" alt="" aria-hidden="true" width="34" height="34">
 			</a>
 			<span class="act-brand-sep" aria-hidden="true">/</span>
-			<span class="act-crumb"><?php esc_html_e( 'Tracker', 'aid-cuts-tracker' ); ?></span>
+			<?php if ( is_array( $site_section ) && ! empty( $site_section['label'] ) ) : ?>
+				<a class="act-crumb" href="<?php echo esc_url( $site_section['url'] ); ?>"><?php echo esc_html( $site_section['label'] ); ?></a>
+			<?php else : ?>
+				<span class="act-crumb"><?php esc_html_e( 'Tracker', 'aid-cuts-tracker' ); ?></span>
+			<?php endif; ?>
 		</div>
 		<div class="act-top-actions">
+			<?php echo $site_menu; // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped by the theme. ?>
 			<a class="act-pill act-pill-wall" href="<?php echo esc_url( home_url( '/network/' ) ); ?>" aria-label="<?php esc_attr_e( 'Video wall: the Deprogramming network', 'aid-cuts-tracker' ); ?>"><?php echo act_icon( 'video' ); // phpcs:ignore ?><span><?php esc_html_e( 'Video wall', 'aid-cuts-tracker' ); ?></span></a>
 			<a class="act-pill act-pill-tip" href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="topbar"><?php echo act_icon( 'kofi' ); // phpcs:ignore ?><span><?php esc_html_e( 'Tip', 'aid-cuts-tracker' ); ?></span></a>
 			<a class="act-pill" href="#act-share-end" data-act-share-top><?php echo act_icon( 'share' ); // phpcs:ignore ?><span><?php esc_html_e( 'Share', 'aid-cuts-tracker' ); ?></span></a>
 		<button type="button" class="act-theme" aria-label="<?php esc_attr_e( 'Switch light or dark', 'aid-cuts-tracker' ); ?>" hidden>
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z"/></svg>
+			<svg class="act-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z"/></svg><svg class="act-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
 		</button>
 		</div>
 	</div>
@@ -408,6 +424,10 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 		<a href="<?php echo esc_url( home_url( '/network/' ) ); ?>"><?php esc_html_e( 'Deprogramming network', 'aid-cuts-tracker' ); ?></a>
 		<span class="act-foot-sep" aria-hidden="true">&middot;</span> <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></a>
 		<span class="act-foot-sep" aria-hidden="true">&middot;</span> <a href="<?php echo esc_url( $kofi ); ?>" target="_blank" rel="noopener" data-kofi="footer"><?php esc_html_e( 'Support on Ko-fi', 'aid-cuts-tracker' ); ?></a>
+		<?php if ( '' !== $site_menu && apply_filters( 'scrim_site_privacy_url', '' ) ) : ?>
+			<span class="act-foot-sep" aria-hidden="true">&middot;</span> <a href="<?php echo esc_url( apply_filters( 'scrim_site_privacy_url', '' ) ); ?>"><?php esc_html_e( 'Privacy', 'aid-cuts-tracker' ); ?></a>
+		<?php endif; ?>
+		<?php echo '' !== $site_menu ? (string) apply_filters( 'scrim_site_credit', '' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped by the theme. ?>
 	</div>
 </footer>
 <?php wp_footer(); ?>

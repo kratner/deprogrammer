@@ -656,7 +656,73 @@ final class CN_Admin {
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'cn_settings' );
 		$o = CN_Settings::OPTION;
+		wp_enqueue_media();
+		$host_logo = apply_filters( 'scrim_wall_logo', null );
+		$has_host  = is_array( $host_logo ) && ! empty( $host_logo['light'] );
 		?>
+		<h2>Wall</h2>
+		<p class="description" style="max-width:760px">The page the video wall runs on, and its name and logo. Its colors are the site's: Appearance → Editor → Styles → Colors (Accent, and Accent (dark mode) for dark pages and the panels over videos).</p>
+		<table class="form-table" role="presentation">
+			<tr data-scrim-tour="wallpage"><th scope="row"><label for="cn-wall-page">Video wall page</label></th><td>
+				<?php
+				wp_dropdown_pages(
+					[
+						'name'              => esc_attr( $o ) . '[wall_page]',
+						'id'                => 'cn-wall-page',
+						'selected'          => CN_Page::page_id(),
+						'show_option_none'  => '— None —',
+						'option_none_value' => '0',
+						'post_status'       => [ 'publish', 'draft', 'private' ],
+					]
+				);
+				?>
+				<p class="description">This page shows the video wall; the rest of the site keeps the theme's own pages. <?php if ( CN_Page::page_id() ) : ?><a href="<?php echo esc_url( get_permalink( CN_Page::page_id() ) ); ?>">View it</a>.<?php endif; ?></p>
+			</td></tr>
+			<tr><th scope="row"><label for="cn-wall-name">Name</label></th><td>
+				<input type="text" class="regular-text" id="cn-wall-name" maxlength="60" name="<?php echo esc_attr( $o ); ?>[wall_name]" value="<?php echo esc_attr( $s['wall_name'] ); ?>" placeholder="<?php echo esc_attr( trim( (string) apply_filters( 'scrim_wall_name', '' ) ) ?: get_bloginfo( 'name' ) ); ?>">
+				<p class="description">What the wall calls itself, as in "Sign in to …". Leave empty for the name shown.</p>
+			</td></tr>
+			<?php
+			foreach (
+				[
+					'logo'      => [ 'Logo', 'The wordmark in the top bar, about 137 × 34. ' . ( $has_host ? 'Empty: the logo your Channel Network plugin supplies.' : 'Empty: the Site Logo (Appearance → Editor), else the name as text.' ) ],
+					'logo_dark' => [ 'Logo for dark mode', 'A light-colored version for dark pages. Empty: ' . ( $has_host ? 'the supplied dark logo, else the logo above.' : 'the logo above.' ) ],
+					'logo_mark' => [ 'Small logo for phones', 'A square or round mark, about 34 × 34. Empty: ' . ( $has_host ? 'the supplied mark, else the logo above.' : 'the logo above.' ) ],
+				] as $k => [ $label, $desc ]
+			) :
+				$id  = (int) $s[ $k ];
+				$src = $id ? (string) ( wp_get_attachment_image_url( $id, 'medium' ) ?: wp_get_attachment_url( $id ) ) : '';
+				?>
+				<tr><th scope="row"><?php echo esc_html( $label ); ?></th><td class="cn-logo-pick">
+					<input type="hidden" name="<?php echo esc_attr( $o . '[' . $k . ']' ); ?>" value="<?php echo (int) $id; ?>">
+					<img src="<?php echo esc_url( $src ); ?>" alt="" style="max-height:40px;max-width:200px;margin-right:10px;vertical-align:middle;padding:4px;background:<?php echo 'logo_dark' === $k ? '#1a1d22' : '#f0f0f1'; ?>;<?php echo $src ? '' : 'display:none'; ?>">
+					<button type="button" class="button cn-logo-choose"><?php echo $id ? 'Replace' : 'Choose image'; ?></button>
+					<button type="button" class="button-link cn-logo-clear" style="margin-left:8px;<?php echo $id ? '' : 'display:none'; ?>">Remove</button>
+					<p class="description"><?php echo esc_html( $desc ); ?></p>
+				</td></tr>
+			<?php endforeach; ?>
+		</table>
+		<script>
+		document.querySelectorAll('.cn-logo-pick').forEach(function (cell) {
+			var input = cell.querySelector('input'), img = cell.querySelector('img'), pick = cell.querySelector('.cn-logo-choose'), clear = cell.querySelector('.cn-logo-clear'), frame;
+			pick.addEventListener('click', function () {
+				if (!frame) {
+					frame = wp.media({ title: 'Choose a logo', library: { type: 'image' }, multiple: false, button: { text: 'Use this image' } });
+					frame.on('select', function () {
+						var a = frame.state().get('selection').first().toJSON();
+						input.value = a.id;
+						img.src = (a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url);
+						img.style.display = ''; clear.style.display = ''; pick.textContent = 'Replace';
+					});
+				}
+				frame.open();
+			});
+			clear.addEventListener('click', function () {
+				input.value = '0'; img.style.display = 'none'; img.removeAttribute('src'); clear.style.display = 'none'; pick.textContent = 'Choose image';
+			});
+		});
+		</script>
+		<h2>Videos and features</h2>
 		<table class="form-table" role="presentation">
 			<tr data-scrim-tour="source"><th scope="row">Video source</th><td>
 				<select name="<?php echo esc_attr( $o ); ?>[source]">

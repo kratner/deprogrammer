@@ -508,3 +508,36 @@ Code: `wall/includes/class-cn-categories.php` (logic), `class-cn-categories-admi
 - **Removing a category with channels** needs a destination (`moves`), else the save is refused.
 - **Chips:** only categories with at least one channel get a filter chip (and a place in a
   member's default-filter menu). The suggest-a-channel form still lists every category.
+
+## The site's look, menu and brand (1.28.0 with theme 0.4.0, #110)
+
+Keith, 2026-12-14: with the Scrim theme on, "the rest of the site adopts the wall's look".
+
+- **Site menu in the top bar:** the wall and its history view print `CN_Page::site_menu()`, the
+  `scrim_wall_site_menu` filter's markup: the Scrim theme's menu component (theme
+  `inc/menus.php`), which brings its own CSS and script. `network.css` only maps its colors
+  (`--sm-*` → `--cn-*`). It folds into a menu button below 1400px. Other themes add nothing.
+- **Which menu, and "varies by page"** (Keith, 2026-12-14: set the admin up so the test bed
+  matches deprogrammer.org, then switch live and keep its layout). Nothing is set page by page:
+  - Header menu: the Navigation menu picked on the Site menu block (Site Editor → header →
+    block settings → Menu), else the menu the previous theme's header used (adopted on
+    `after_switch_theme`, theme mod `scrim_adopted_menus`), else the newest Navigation menu.
+  - Submenus are dropdowns in the bar and labeled groups in the menu-button panel.
+  - Footer links: the menu picked on the Footer block, else the previous theme's footer links
+    (a menu or links typed into its Navigation block), else Privacy and Support.
+  - The bar's section ("/ Data"): the top-level menu item the page sits under; posts and post
+    archives belong to the item that lists posts (the posts page, or a page with a Query Loop
+    or Latest Posts). The theme shows it with the Section block; the apps read
+    `scrim_site_section` for their crumb. The wall keeps its own title.
+- **Wall settings** (Settings tab → Wall): Video wall page, Name, Logo, Logo for dark mode,
+  Small logo for phones.
+  - **Video wall page** is not stored as an option: saving moves the `_cn_network_page` marker
+    (`CN_Page::set_page_id`) onto the chosen page and off every other; "None" removes it.
+  - **Name** wins over the host's `scrim_wall_name`; empty = the host's, else the site title.
+  - **Logos** (`CN_Plugin::logo`): a Logo set here replaces the host's whole set (its dark and
+    mark fall back to it, never to the host's). With no Logo here, each slot is this setting,
+    else the host's (`scrim_wall_logo`), else the Site Logo. The theme's header uses the same
+    function, so the header and the wall always match.
+- **Colors** come from the Site Editor palette (Accent, Accent (dark mode)) through the theme's
+  `scrim_wall_brand` filter. The Customize → Brand section (theme 0.3.x) is gone; its values
+  move once to the palette and these settings (theme `inc/upgrade.php`, `scrim_brand_moved`).
