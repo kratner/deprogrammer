@@ -791,3 +791,12 @@ body.admin-bar .cn-top { top: 32px; }
 	--sm-chip: var(--cn-chip); --sm-line: var(--cn-line); --sm-surface: var(--cn-surface);
 	--sm-raised: var(--cn-raised); --sm-r: var(--cn-r); --sm-shadow: var(--cn-shadow);
 }
+/* The menu button sits left of the bar's other buttons (Support, Sign in, the toggle), so its
+   panel hangs from the bar's right edge, not the button's: hung from the button it ran off the
+   left of a phone screen (1.28.1). */
+.cn-top-row { position: relative; }
+.cn-top-row .scrim-menu, .cn-top-row .scrim-menu-more { position: static; }
+.cn-top-row .scrim-menu-more > ul { right: clamp(16px, 3.5vw, 40px); top: calc(100% - 2px); } /* the row's own side padding */
+@media (orientation: landscape) and (max-height: 520px) {
+	.cn-top-row .scrim-menu-more > ul { right: clamp(12px, 2.5vw, 24px); }
+}
