@@ -223,7 +223,7 @@ class CN_CLI {
 		if ( get_page_by_path( $slug ) ) {
 			WP_CLI::error( "A page with the slug '$slug' already exists. Pick another --slug or set meta " . CN_Page::META . '=1 on that page.' );
 		}
-		$intro = '<!-- wp:paragraph --><p>The independent voices, legal analysts and newsrooms worth your time, in one place. New videos from every channel in the lineup, updated throughout the day.</p><!-- /wp:paragraph -->';
+		$intro = '<!-- wp:paragraph --><p>New videos from every channel in the lineup, in one place, updated throughout the day.</p><!-- /wp:paragraph -->';
 		$id    = wp_insert_post(
 			[
 				'post_type'    => 'page',

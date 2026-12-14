@@ -471,3 +471,17 @@ Code: `wall/includes/class-cn-library.php` (format, export, import), `class-cn-l
   settings and suggestions.
 - **Undo an import:** `wp option delete cn_library` removes every imported category and channel
   (the host's lineup remains). Imported highlights are removed by hand in the Highlights tab.
+
+## Intro text setting (1.26.0) and SVG brand logos (theme 0.3.1), #98
+
+- **Intro text:** the paragraph under the hero is the wall page's own content, as before. It can
+  now be edited in Channel Network → Settings → Intro text and through the settings abilities
+  (`intro` in get-settings / update-settings), as plain text, one paragraph, up to 600 characters;
+  empty = none. It is written to the page, never stored in `cn_settings`, and only when it changes.
+  `wp channel-network create-page` now starts a new page with a generic line, not Deprogrammer's.
+- **support_url** is settable through update-settings too (https only, as in wp-admin).
+- **Theme 0.3.1:** brand logos may be SVG attachments (WordPress keeps no sizes for SVGs, so the
+  file URL is used). WordPress still refuses SVG uploads in the Media Library by default, so
+  SVG logos are added by script (`private/scripts/testbed-brand.php` for the test bed).
+- The wall's top-bar title is the WordPress page's title; the brand name is what the wall calls
+  itself in text ("Sign in to …", emails, `CN.name`).

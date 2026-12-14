@@ -127,7 +127,8 @@ add_filter(
 add_filter(
 	'scrim_wall_logo',
 	function ( $logo ) {
-		$url = static fn( $id ) => $id ? (string) wp_get_attachment_image_url( (int) $id, 'full' ) : '';
+		// SVG logos (0.3.1): WordPress keeps no image sizes for them, so use the file's own URL.
+		$url = static fn( $id ) => $id ? (string) ( wp_get_attachment_image_url( (int) $id, 'full' ) ?: ( 'image/svg+xml' === get_post_mime_type( (int) $id ) ? wp_get_attachment_url( (int) $id ) : '' ) ) : '';
 		$lite = $url( scrim_brand( 'logo' ) );
 		if ( '' === $lite ) {
 			return $logo; // keep the host's logo, or none

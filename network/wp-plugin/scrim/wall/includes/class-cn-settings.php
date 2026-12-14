@@ -94,6 +94,11 @@ final class CN_Settings {
 		$out['notify_feedback'] = empty( $input['notify_feedback'] ) ? 0 : 1;
 		$sup = esc_url_raw( trim( (string) ( $input['support_url'] ?? '' ) ), [ 'https' ] );
 		$out['support_url'] = 0 === strpos( $sup, 'https://' ) ? $sup : '';
+		// The intro is the wall page's content, not an option (1.26.0): written there, never stored here.
+		if ( isset( $input['intro'] ) ) {
+			CN_Page::set_intro( (string) $input['intro'] );
+		}
+		unset( $out['intro'] );
 		$gid = trim( (string) ( $input['google_client_id'] ?? '' ) );
 		$out['google_client_id'] = preg_match( '/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/', $gid ) ? $gid : '';
 		// An empty key field means "keep the saved key"; a lone "-" clears it.
