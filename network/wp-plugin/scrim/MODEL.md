@@ -485,3 +485,26 @@ Code: `wall/includes/class-cn-library.php` (format, export, import), `class-cn-l
   SVG logos are added by script (`private/scripts/testbed-brand.php` for the test bed).
 - The wall's top-bar title is the WordPress page's title; the brand name is what the wall calls
   itself in text ("Sign in to …", emails, `CN.name`).
+
+## Category configurator (1.27.0, #98)
+
+Code: `wall/includes/class-cn-categories.php` (logic), `class-cn-categories-admin.php` (the tab).
+
+- **What it does:** add, rename, reorder and remove the wall's categories (the filter chips and
+  each card's label), and move channels between them. wp-admin → Channel Network → Categories
+  (category list with ↑/↓ order buttons, then every channel with a category menu), the abilities
+  `channel-network/list-categories`, `save-categories`, `set-channel-category`, and
+  `wp channel-network categories [list|add|rename|order|remove|move]`.
+- **Stored in `cn_library`** (CN_Library::stored/store), never in the host's lineup file:
+  - `categories`: only labels that differ from the host's, and categories the host doesn't have.
+    Renaming back to the host's label removes the row.
+  - `category_order`: chip order by key. Keys it doesn't list (a new host or imported category)
+    come after, in their own order.
+  - `removed_categories`: keys to hide. A removed key that still has channels is shown anyway, so
+    a channel never loses its category. An import that adds the key back un-removes it.
+  - A moved channel is a channel row with its new category (like an import's update).
+- **Keys never change.** Channels, members' saved filters and `#category` links point at them;
+  renaming changes the label only. A category added again after removal gets a new key.
+- **Removing a category with channels** needs a destination (`moves`), else the save is refused.
+- **Chips:** only categories with at least one channel get a filter chip (and a place in a
+  member's default-filter menu). The suggest-a-channel form still lists every category.

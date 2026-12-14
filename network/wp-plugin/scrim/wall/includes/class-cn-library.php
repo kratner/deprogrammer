@@ -53,14 +53,25 @@ final class CN_Library {
 		add_filter( 'cn_lineup', [ __CLASS__, 'merge' ], 5 ); // before wp-admin additions (10)
 	}
 
-	/** @return array{categories:array, channels:array} */
-	private static function stored() {
+	/**
+	 * @return array{categories:array, channels:array, category_order:array, removed_categories:array}
+	 *   category_order and removed_categories come from the category configurator (1.27.0).
+	 */
+	public static function stored() {
 		$s = get_option( self::OPTION, [] );
 		$s = is_array( $s ) ? $s : [];
 		return [
-			'categories' => array_values( array_filter( (array) ( $s['categories'] ?? [] ), 'is_array' ) ),
-			'channels'   => array_values( array_filter( (array) ( $s['channels'] ?? [] ), 'is_array' ) ),
+			'categories'         => array_values( array_filter( (array) ( $s['categories'] ?? [] ), 'is_array' ) ),
+			'channels'           => array_values( array_filter( (array) ( $s['channels'] ?? [] ), 'is_array' ) ),
+			'category_order'     => array_values( array_filter( (array) ( $s['category_order'] ?? [] ), 'is_string' ) ),
+			'removed_categories' => array_values( array_filter( (array) ( $s['removed_categories'] ?? [] ), 'is_string' ) ),
 		];
+	}
+
+	/** Save the stored library (every key; CN_Categories and import both go through here). */
+	public static function store( array $lib ) {
+		update_option( self::OPTION, array_merge( self::stored(), $lib ), false );
+		CN_Lineup::reset();
 	}
 
 	/** `cn_lineup` filter: imported categories and channels win over the host's copy. */
@@ -85,6 +96,17 @@ final class CN_Library {
 				$at[ $c['channelId'] ] = count( $chs );
 				$chs[]                 = $c;
 			}
+		}
+		// The configurator's removals and order (1.27.0). A category that is removed but still
+		// has channels stays, so no channel ever loses its category. Keys the order doesn't
+		// list (a new host or imported category) keep their place after the ordered ones.
+		$used = array_flip( array_column( $chs, 'category' ) );
+		$gone = array_flip( $lib['removed_categories'] );
+		$cats = array_values( array_filter( $cats, static fn( $c ) => ! isset( $gone[ $c['key'] ] ) || isset( $used[ $c['key'] ] ) ) );
+		if ( $lib['category_order'] ) {
+			$rank = array_flip( $lib['category_order'] );
+			$pos  = array_flip( array_column( $cats, 'key' ) );
+			usort( $cats, static fn( $a, $b ) => [ $rank[ $a['key'] ] ?? PHP_INT_MAX, $pos[ $a['key'] ] ] <=> [ $rank[ $b['key'] ] ?? PHP_INT_MAX, $pos[ $b['key'] ] ] );
 		}
 		$data['categories'] = $cats;
 		$data['channels']   = $chs;
@@ -164,6 +186,7 @@ final class CN_Library {
 		$have     = array_column( CN_Lineup::categories(), null, 'key' );
 		$cat_keys = array_flip( array_keys( $have ) );
 		$lib_cats = array_column( $store['categories'], null, 'key' );
+		$touched  = []; // category keys this file adds or changes
 		foreach ( (array) ( $lib['categories'] ?? [] ) as $i => $c ) {
 			$key   = is_array( $c ) ? sanitize_key( (string) ( $c['key'] ?? '' ) ) : '';
 			$label = is_array( $c ) ? mb_substr( trim( sanitize_text_field( (string) ( $c['label'] ?? '' ) ) ), 0, 60 ) : '';
@@ -175,9 +198,11 @@ final class CN_Library {
 			if ( ! isset( $have[ $key ] ) ) {
 				$r['added'][]      = $label;
 				$lib_cats[ $key ] = [ 'key' => $key, 'label' => $label ];
+				$touched[ $key ]  = true;
 			} elseif ( $have[ $key ]['label'] !== $label ) {
 				$r['updated'][]    = sprintf( '%s (was %s)', $label, $have[ $key ]['label'] );
 				$lib_cats[ $key ] = [ 'key' => $key, 'label' => $label ];
+				$touched[ $key ]  = true;
 			} else {
 				++$r['unchanged'];
 			}
@@ -384,8 +409,9 @@ final class CN_Library {
 
 		if ( ! $dry_run ) {
 			if ( $out['categories']['added'] || $out['categories']['updated'] || $out['channels']['added'] || $out['channels']['updated'] ) {
-				update_option( self::OPTION, [ 'categories' => array_values( $lib_cats ), 'channels' => array_values( $lib_chs ) ], false );
-				CN_Lineup::reset();
+				// An imported category comes back even if the configurator removed it earlier.
+				$store['removed_categories'] = array_values( array_diff( $store['removed_categories'], array_keys( $touched ) ) );
+				self::store( [ 'categories' => array_values( $lib_cats ), 'channels' => array_values( $lib_chs ), 'removed_categories' => $store['removed_categories'] ] );
 				if ( $out['channels']['added'] ) {
 					$out['next'] = 'New channels\' videos arrive at the next feed refresh (or run channel-network/refresh-feeds now).';
 				}

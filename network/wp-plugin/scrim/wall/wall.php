@@ -30,6 +30,7 @@ define( 'CN_URL', SCRIM_URL . 'wall/' );
 require_once CN_DIR . 'includes/class-cn-lineup.php';
 require_once CN_DIR . 'includes/class-cn-lineup-admin.php';
 require_once CN_DIR . 'includes/class-cn-library.php'; // scrim-library.json import/export (1.25.0)
+require_once CN_DIR . 'includes/class-cn-categories.php'; // category configurator (1.27.0)
 require_once CN_DIR . 'includes/class-cn-settings.php';
 require_once CN_DIR . 'includes/class-cn-feeds.php';
 require_once CN_DIR . 'includes/class-cn-suggestions.php';
@@ -41,6 +42,7 @@ require_once CN_DIR . 'includes/class-cn-wall.php'; // the page as a wall: order
 require_once CN_DIR . 'includes/class-cn-members.php';
 require_once CN_DIR . 'includes/class-cn-admin.php';
 require_once CN_DIR . 'includes/class-cn-library-admin.php';
+require_once CN_DIR . 'includes/class-cn-categories-admin.php';
 require_once CN_DIR . 'includes/class-cn-abilities.php';
 
 final class CN_Plugin {
@@ -138,6 +140,7 @@ final class CN_Plugin {
 		if ( is_admin() ) {
 			CN_Admin::init();
 			CN_Library_Admin::init();
+			CN_Categories_Admin::init();
 		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			require_once CN_DIR . 'includes/class-cn-cli.php';
