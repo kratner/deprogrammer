@@ -130,6 +130,16 @@ class CN_Abilities {
 				return [ 'pinned' => $on, 'sections' => CN_Wall::sections() ];
 			}, $req( [ 'section' => $sec, 'video' => $vid, 'pinned' => [ 'type' => 'boolean', 'default' => true ] ], [ 'section', 'video' ] ), [ 'idempotent' => true ], $cat );
 
+		// scrim-library.json (#98, 1.25.0): the lineup and highlights as one portable file.
+		$a( 'channel-network/library-export', 'Export the library', 'The wall\'s categories, channels and highlighted videos as a scrim-library file (format "scrim-library", version 1). Import it on another site with channel-network/library-import.',
+			static fn() => CN_Library::export(), null, $ro, $cat );
+
+		$a( 'channel-network/library-import', 'Import a library', 'Applies a scrim-library file: adds new categories, channels and highlighted videos and updates changed ones (matched on key, or provider + id). Deletes nothing. dry_run (the default) only reports what would change; run it, check the result, then run again with dry_run false. Only YouTube rows are imported for now; others are listed as skipped.',
+			static function ( $in ) {
+				$res = CN_Library::import( $in['library'] ?? null, ! isset( $in['dry_run'] ) || ! empty( $in['dry_run'] ) );
+				return is_wp_error( $res ) ? $res : [ 'summary' => CN_Library::summary( $res ) ] + $res;
+			}, $req( [ 'library' => [ 'type' => 'object', 'additionalProperties' => true, 'description' => 'A scrim-library file, from channel-network/library-export or written by hand.' ], 'dry_run' => [ 'type' => 'boolean', 'default' => true ] ], [ 'library' ] ), [ 'idempotent' => true ], $cat );
+
 		$a( 'channel-network/list-suggestions', 'List suggestions', 'Channel (kind "channel") or highlight (kind "highlight") suggestions from visitors, by status. Email addresses are left out.',
 			static function ( $in = null ) {
 				$kind = ( $in['kind'] ?? 'channel' ) === 'highlight' ? CN_Highlights::KIND : null;

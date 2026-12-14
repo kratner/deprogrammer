@@ -1,0 +1,419 @@
+<?php
+/**
+ * FILE: class-cn-library.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-cn-library.php
+ *
+ * The wall's library as one portable file, `scrim-library.json` (kratner/planning #98,
+ * Scrim 1.25.0): categories, channels and highlighted videos. Export writes it; import reads
+ * it, shows what would change (dry run), then adds and updates. Import never deletes.
+ *
+ * Format (version 1):
+ *
+ *   {
+ *     "format": "scrim-library", "version": 1,
+ *     "exported": "2026-12-13T22:00:00Z", "source": "https://example.org/",
+ *     "categories": [ { "key": "law", "label": "Law & courts" } ],
+ *     "channels":   [ { "provider": "youtube", "id": "UC…" (or "url"), "name": "…",
+ *                       "url": "https://www.youtube.com/@…", "category": "law", "weight": 40,
+ *                       "network": "…", "also": [ "UC…" ] } ],
+ *     "videos":     [ { "provider": "youtube", "id": "…11 chars…" (or "url"), "title": "…",
+ *                       "channel": "…", "channel_id": "UC…", "note": "…",
+ *                       "added": "ISO time", "fresh_from": "ISO time", "pinned": true,
+ *                       "archived": true } ]
+ *   }
+ *
+ * - Matching: categories on key, channels and videos on provider + id. A row that matches
+ *   and differs is updated; a new one is added; anything not in the file is left alone.
+ * - Where it goes: categories and channels into the option cn_library, merged over the
+ *   host's lineup (channels.json) through the `cn_lineup` filter, so a site with no host data
+ *   (a fresh install, the test-bed sub-site) gets its whole lineup from an import. Videos
+ *   become Highlights (cn_highlights), keeping their added time, pin and archive state so the
+ *   wall ages them the same way. New videos go after the existing ones, in file order.
+ * - Providers: only YouTube for now. Other providers' rows are listed as skipped until the
+ *   provider step of #98 lands.
+ * - A row given by URL is resolved on import (a channel @handle needs a YouTube lookup);
+ *   a dry run reports it as "looked up on import".
+ * - Not in the file: Scrim stages, panes and videos (scrim/export bundles carry those), the
+ *   watch history (the host's data), settings and suggestions.
+ *
+ * Keith, 2026-12-13: stored names stay cn_* until the rename step, so this is
+ * `channel-network/library-*` and `wp channel-network library` for now.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+final class CN_Library {
+
+	const OPTION  = 'cn_library';
+	const FORMAT  = 'scrim-library';
+	const VERSION = 1;
+	const MAX     = 2000; // rows per list in one file
+
+	public static function init() {
+		add_filter( 'cn_lineup', [ __CLASS__, 'merge' ], 5 ); // before wp-admin additions (10)
+	}
+
+	/** @return array{categories:array, channels:array} */
+	private static function stored() {
+		$s = get_option( self::OPTION, [] );
+		$s = is_array( $s ) ? $s : [];
+		return [
+			'categories' => array_values( array_filter( (array) ( $s['categories'] ?? [] ), 'is_array' ) ),
+			'channels'   => array_values( array_filter( (array) ( $s['channels'] ?? [] ), 'is_array' ) ),
+		];
+	}
+
+	/** `cn_lineup` filter: imported categories and channels win over the host's copy. */
+	public static function merge( array $data ) {
+		$lib  = self::stored();
+		$cats = array_values( (array) ( $data['categories'] ?? [] ) );
+		$at   = array_flip( array_column( $cats, 'key' ) );
+		foreach ( $lib['categories'] as $c ) {
+			if ( isset( $at[ $c['key'] ] ) ) {
+				$cats[ $at[ $c['key'] ] ] = $c + $cats[ $at[ $c['key'] ] ];
+			} else {
+				$at[ $c['key'] ] = count( $cats );
+				$cats[]          = $c;
+			}
+		}
+		$chs = array_values( (array) ( $data['channels'] ?? [] ) );
+		$at  = array_flip( array_column( $chs, 'channelId' ) );
+		foreach ( $lib['channels'] as $c ) {
+			if ( isset( $at[ $c['channelId'] ] ) ) {
+				$chs[ $at[ $c['channelId'] ] ] = $c + $chs[ $at[ $c['channelId'] ] ];
+			} else {
+				$at[ $c['channelId'] ] = count( $chs );
+				$chs[]                 = $c;
+			}
+		}
+		$data['categories'] = $cats;
+		$data['channels']   = $chs;
+		return $data;
+	}
+
+	// ----------------------------------------------------------------------------- export
+
+	public static function export() {
+		$iso = static fn( $t ) => $t ? gmdate( 'c', (int) $t ) : null;
+		return [
+			'format'     => self::FORMAT,
+			'version'    => self::VERSION,
+			'exported'   => gmdate( 'c' ),
+			'source'     => home_url( '/' ),
+			'categories' => array_map( static fn( $c ) => [ 'key' => (string) $c['key'], 'label' => (string) $c['label'] ], CN_Lineup::categories() ),
+			'channels'   => array_map( static function ( $c ) {
+				$row = [
+					'provider' => 'youtube',
+					'id'       => (string) $c['channelId'],
+					'name'     => (string) $c['name'],
+					'url'      => (string) $c['url'],
+					'category' => (string) $c['category'],
+					'weight'   => CN_Lineup::weight( $c ),
+				];
+				if ( ! empty( $c['network'] ) ) {
+					$row['network'] = (string) $c['network'];
+				}
+				if ( ! empty( $c['mergedFanChannels'] ) ) {
+					$row['also'] = array_values( array_column( $c['mergedFanChannels'], 'channelId' ) );
+				}
+				return $row;
+			}, CN_Lineup::channels() ),
+			'videos'     => array_map( static fn( $h ) => array_filter( [
+				'provider'   => 'youtube',
+				'id'         => (string) $h['id'],
+				'title'      => (string) ( $h['title'] ?? '' ),
+				'channel'    => (string) ( $h['channel'] ?? '' ),
+				'channel_id' => (string) ( $h['channel_id'] ?? '' ),
+				'note'       => (string) ( $h['note'] ?? '' ),
+				'added'      => $iso( $h['added'] ?? 0 ),
+				'fresh_from' => $iso( $h['fresh_from'] ?? 0 ),
+				'pinned'     => ! empty( $h['pinned'] ) ?: null,
+				'archived'   => ! empty( $h['archived'] ) ?: null,
+			], static fn( $v ) => null !== $v && '' !== $v ), CN_Highlights::all() ),
+		];
+	}
+
+	// ----------------------------------------------------------------------------- import
+
+	/**
+	 * Check a library file and, unless $dry_run, apply it.
+	 *
+	 * @param mixed $lib  the decoded file (array) or its JSON text.
+	 * @return array|WP_Error per list: added, updated, unchanged (count), skipped (with reasons).
+	 */
+	public static function import( $lib, $dry_run = true ) {
+		if ( is_string( $lib ) ) {
+			$lib = json_decode( $lib, true );
+		}
+		if ( ! is_array( $lib ) || self::FORMAT !== ( $lib['format'] ?? '' ) ) {
+			return new WP_Error( 'cn_library_format', 'Not a scrim-library file (its "format" must be "scrim-library").' );
+		}
+		if ( (int) ( $lib['version'] ?? 0 ) < 1 || (int) $lib['version'] > self::VERSION ) {
+			return new WP_Error( 'cn_library_version', sprintf( 'This site reads scrim-library version %d; the file is version %s.', self::VERSION, (string) ( $lib['version'] ?? '?' ) ) );
+		}
+		foreach ( [ 'categories', 'channels', 'videos' ] as $k ) {
+			if ( isset( $lib[ $k ] ) && ( ! is_array( $lib[ $k ] ) || count( $lib[ $k ] ) > self::MAX ) ) {
+				return new WP_Error( 'cn_library_list', sprintf( '"%s" must be a list of at most %d rows.', $k, self::MAX ) );
+			}
+		}
+		$store = self::stored();
+		$out   = [ 'dry_run' => (bool) $dry_run ];
+
+		// Categories.
+		$r        = self::report();
+		$have     = array_column( CN_Lineup::categories(), null, 'key' );
+		$cat_keys = array_flip( array_keys( $have ) );
+		$lib_cats = array_column( $store['categories'], null, 'key' );
+		foreach ( (array) ( $lib['categories'] ?? [] ) as $i => $c ) {
+			$key   = is_array( $c ) ? sanitize_key( (string) ( $c['key'] ?? '' ) ) : '';
+			$label = is_array( $c ) ? mb_substr( trim( sanitize_text_field( (string) ( $c['label'] ?? '' ) ) ), 0, 60 ) : '';
+			if ( '' === $key || '' === $label ) {
+				$r['skipped'][] = [ 'row' => $i + 1, 'reason' => 'needs a key and a label' ];
+				continue;
+			}
+			$cat_keys[ $key ] = true;
+			if ( ! isset( $have[ $key ] ) ) {
+				$r['added'][]      = $label;
+				$lib_cats[ $key ] = [ 'key' => $key, 'label' => $label ];
+			} elseif ( $have[ $key ]['label'] !== $label ) {
+				$r['updated'][]    = sprintf( '%s (was %s)', $label, $have[ $key ]['label'] );
+				$lib_cats[ $key ] = [ 'key' => $key, 'label' => $label ];
+			} else {
+				++$r['unchanged'];
+			}
+		}
+		$out['categories'] = $r;
+
+		// Channels.
+		$r        = self::report();
+		$have     = CN_Lineup::by_id();
+		$lib_chs  = array_column( $store['channels'], null, 'channelId' );
+		$seen     = [];
+		$handles  = []; // @handle -> channel id, so a row given by URL matches without a lookup
+		foreach ( $have as $hid => $h ) {
+			if ( preg_match( '~youtube\.com/(@[^/?#]+)~i', (string) ( $h['url'] ?? '' ), $m ) ) {
+				$handles[ strtolower( rawurldecode( $m[1] ) ) ] = $hid;
+			}
+		}
+		$weights  = array_map( [ 'CN_Lineup', 'weight' ], array_values( $have ) );
+		sort( $weights );
+		$median   = $weights ? $weights[ intdiv( count( $weights ), 2 ) ] : 50;
+		foreach ( (array) ( $lib['channels'] ?? [] ) as $i => $c ) {
+			$label = is_array( $c ) ? (string) ( $c['name'] ?? $c['id'] ?? $c['url'] ?? '' ) : '';
+			$skip  = static function ( $why ) use ( &$r, $i, $label ) {
+				$r['skipped'][] = [ 'row' => $i + 1, 'name' => $label, 'reason' => $why ];
+			};
+			if ( ! is_array( $c ) ) {
+				$skip( 'not an object' );
+				continue;
+			}
+			$prov = strtolower( (string) ( $c['provider'] ?? 'youtube' ) );
+			if ( 'youtube' !== $prov ) {
+				$skip( sprintf( 'provider "%s" isn\'t supported yet', $prov ) );
+				continue;
+			}
+			$cat = sanitize_key( (string) ( $c['category'] ?? '' ) );
+			if ( ! isset( $cat_keys[ $cat ] ) ) {
+				$skip( '' === $cat ? 'needs a category' : sprintf( 'category "%s" isn\'t on this site or in the file', $cat ) );
+				continue;
+			}
+			$cid = preg_match( '/^UC[\w-]{22}$/', (string) ( $c['id'] ?? '' ) ) ? (string) $c['id']
+				: ( preg_match( '~youtube\.com/channel/(UC[\w-]{22})~', (string) ( $c['url'] ?? '' ), $m ) ? $m[1] : '' );
+			$name = mb_substr( trim( sanitize_text_field( (string) ( $c['name'] ?? '' ) ) ), 0, 120 );
+			$url  = esc_url_raw( (string) ( $c['url'] ?? '' ) );
+			if ( '' === $cid && preg_match( '~youtube\.com/(@[^/?#]+)~i', $url, $m ) ) {
+				$cid = $handles[ strtolower( rawurldecode( $m[1] ) ) ] ?? '';
+			}
+			if ( '' === $cid ) {
+				if ( '' === $url ) {
+					$skip( 'needs a channel id (UC…) or url' );
+					continue;
+				}
+				if ( $dry_run ) { // resolving a handle is a YouTube request: leave it for the real import
+					$r['added'][] = ( '' !== $name ? $name : $url ) . ' (looked up on import)';
+					continue;
+				}
+				$found = CN_Lineup_Admin::resolve( $url );
+				if ( is_wp_error( $found ) ) {
+					$skip( $found->get_error_message() );
+					continue;
+				}
+				$cid  = $found['channelId'];
+				$name = '' !== $name ? $name : $found['name'];
+				$url  = $found['url'];
+			}
+			if ( isset( $seen[ $cid ] ) ) {
+				$skip( 'listed twice in the file' );
+				continue;
+			}
+			$seen[ $cid ] = true;
+			$cur          = $have[ $cid ] ?? null;
+			$row          = [
+				'name'      => '' !== $name ? $name : (string) ( $cur['name'] ?? $cid ),
+				'url'       => '' !== $url ? $url : (string) ( $cur['url'] ?? 'https://www.youtube.com/channel/' . $cid ),
+				'channelId' => $cid,
+				'category'  => $cat,
+				'weight'    => isset( $c['weight'] ) ? max( 1, min( 100, (int) $c['weight'] ) ) : ( $cur ? CN_Lineup::weight( $cur ) : max( 1, (int) $median ) ),
+			];
+			if ( ! empty( $c['network'] ) ) {
+				$row['network'] = mb_substr( sanitize_text_field( (string) $c['network'] ), 0, 120 );
+			}
+			$also = array_values( array_filter( (array) ( $c['also'] ?? [] ), static fn( $x ) => is_string( $x ) && preg_match( '/^UC[\w-]{22}$/', $x ) ) );
+			if ( $also ) {
+				$row['mergedFanChannels'] = array_map( static fn( $x ) => [ 'channelId' => $x ], $also );
+			}
+			if ( ! $cur ) {
+				$r['added'][]      = $row['name'];
+				$lib_chs[ $cid ] = $row;
+				continue;
+			}
+			$diff = [];
+			foreach ( [ 'name', 'url', 'category', 'weight', 'network' ] as $f ) {
+				if ( isset( $row[ $f ] ) && (string) $row[ $f ] !== (string) ( 'weight' === $f ? CN_Lineup::weight( $cur ) : ( $cur[ $f ] ?? '' ) ) ) {
+					$diff[] = $f;
+				}
+			}
+			if ( $also && array_column( $cur['mergedFanChannels'] ?? [], 'channelId' ) !== $also ) {
+				$diff[] = 'also';
+			}
+			if ( $diff ) {
+				$r['updated'][]    = sprintf( '%s (%s)', $row['name'], implode( ', ', $diff ) );
+				$lib_chs[ $cid ] = $row + ( $lib_chs[ $cid ] ?? [] );
+			} else {
+				++$r['unchanged'];
+			}
+		}
+		$out['channels'] = $r;
+
+		// Videos -> Highlights.
+		$r     = self::report();
+		$list  = CN_Highlights::all();
+		$at    = array_flip( array_column( $list, 'id' ) );
+		$seen  = [];
+		$time  = static function ( $v ) {
+			$t = is_numeric( $v ) ? (int) $v : ( is_string( $v ) && '' !== $v ? strtotime( $v ) : 0 );
+			return $t && $t <= time() + DAY_IN_SECONDS ? (int) $t : 0;
+		};
+		foreach ( (array) ( $lib['videos'] ?? [] ) as $i => $v ) {
+			$label = is_array( $v ) ? (string) ( $v['title'] ?? $v['id'] ?? $v['url'] ?? '' ) : '';
+			$skip  = static function ( $why ) use ( &$r, $i, $label ) {
+				$r['skipped'][] = [ 'row' => $i + 1, 'name' => $label, 'reason' => $why ];
+			};
+			if ( ! is_array( $v ) ) {
+				$skip( 'not an object' );
+				continue;
+			}
+			$prov = strtolower( (string) ( $v['provider'] ?? 'youtube' ) );
+			if ( 'youtube' !== $prov ) {
+				$skip( sprintf( 'provider "%s" isn\'t supported yet', $prov ) );
+				continue;
+			}
+			$id = CN_Highlights::video_id( (string) ( $v['id'] ?? $v['url'] ?? '' ) );
+			if ( '' === $id ) {
+				$skip( 'needs a YouTube video id or link' );
+				continue;
+			}
+			if ( isset( $seen[ $id ] ) ) {
+				$skip( 'listed twice in the file' );
+				continue;
+			}
+			$seen[ $id ] = true;
+			$row         = [
+				'title'      => mb_substr( trim( sanitize_text_field( (string) ( $v['title'] ?? '' ) ) ), 0, 200 ),
+				'channel'    => mb_substr( trim( sanitize_text_field( (string) ( $v['channel'] ?? '' ) ) ), 0, 120 ),
+				'channel_id' => preg_match( '/^UC[\w-]{22}$/', (string) ( $v['channel_id'] ?? '' ) ) ? (string) $v['channel_id'] : '',
+				'note'       => mb_substr( trim( sanitize_text_field( (string) ( $v['note'] ?? '' ) ) ), 0, 280 ),
+			];
+			if ( isset( $at[ $id ] ) ) {
+				$cur  = $list[ $at[ $id ] ];
+				$diff = [];
+				foreach ( [ 'title', 'channel', 'channel_id', 'note' ] as $f ) {
+					if ( '' !== $row[ $f ] && $row[ $f ] !== (string) ( $cur[ $f ] ?? '' ) ) {
+						$cur[ $f ] = $row[ $f ];
+						$diff[]    = $f;
+					}
+				}
+				foreach ( [ 'pinned', 'archived' ] as $f ) {
+					if ( array_key_exists( $f, $v ) && (bool) $v[ $f ] !== ! empty( $cur[ $f ] ) ) {
+						if ( $v[ $f ] ) {
+							$cur[ $f ] = true;
+						} else {
+							unset( $cur[ $f ] );
+						}
+						$diff[] = $f;
+					}
+				}
+				if ( $diff ) {
+					$r['updated'][]         = sprintf( '%s (%s)', $cur['title'], implode( ', ', $diff ) );
+					$list[ $at[ $id ] ] = $cur;
+				} else {
+					++$r['unchanged'];
+				}
+				continue;
+			}
+			if ( '' === $row['title'] ) {
+				if ( $dry_run ) {
+					$r['added'][] = $id . ' (title looked up on import)';
+					continue;
+				}
+				$meta = CN_Highlights::lookup( $id );
+				if ( ! $meta ) {
+					$skip( 'no title, and YouTube didn\'t return the video' );
+					continue;
+				}
+				$row['title']      = mb_substr( $meta['title'], 0, 200 );
+				$row['channel']    = '' !== $row['channel'] ? $row['channel'] : $meta['channel'];
+				$row['channel_id'] = '' !== $row['channel_id'] ? $row['channel_id'] : $meta['channel_id'];
+				$row['handle']     = $meta['handle'];
+			}
+			$item = [ 'id' => $id ] + $row + [ 'handle' => '', 'added' => $time( $v['added'] ?? '' ) ?: time() ];
+			if ( $time( $v['fresh_from'] ?? '' ) ) {
+				$item['fresh_from'] = $time( $v['fresh_from'] );
+			}
+			if ( ! empty( $v['pinned'] ) ) {
+				$item['pinned'] = true;
+			}
+			if ( ! empty( $v['archived'] ) ) {
+				$item['archived'] = true;
+			}
+			$r['added'][] = $item['title'];
+			$at[ $id ]    = count( $list );
+			$list[]       = $item;
+		}
+		$out['videos'] = $r;
+
+		if ( ! $dry_run ) {
+			if ( $out['categories']['added'] || $out['categories']['updated'] || $out['channels']['added'] || $out['channels']['updated'] ) {
+				update_option( self::OPTION, [ 'categories' => array_values( $lib_cats ), 'channels' => array_values( $lib_chs ) ], false );
+				CN_Lineup::reset();
+				if ( $out['channels']['added'] ) {
+					$out['next'] = 'New channels\' videos arrive at the next feed refresh (or run channel-network/refresh-feeds now).';
+				}
+			}
+			if ( $out['videos']['added'] || $out['videos']['updated'] ) {
+				CN_Highlights::put( $list );
+			}
+		}
+		return $out;
+	}
+
+	private static function report() {
+		return [ 'added' => [], 'updated' => [], 'unchanged' => 0, 'skipped' => [] ];
+	}
+
+	/** One line per list, for notices and the CLI. */
+	public static function summary( array $res ) {
+		$lines = [];
+		foreach ( [ 'categories' => 'Categories', 'channels' => 'Channels', 'videos' => 'Videos' ] as $k => $label ) {
+			$r       = $res[ $k ];
+			$lines[] = sprintf( '%s: %d %s, %d %s, %d unchanged, %d skipped', $label, count( $r['added'] ), $res['dry_run'] ? 'to add' : 'added', count( $r['updated'] ), $res['dry_run'] ? 'to update' : 'updated', $r['unchanged'], count( $r['skipped'] ) );
+		}
+		return $lines;
+	}
+
+	/** Forget everything imported into the lineup (highlights are left as they are). */
+	public static function reset() {
+		delete_option( self::OPTION );
+		CN_Lineup::reset();
+	}
+}
