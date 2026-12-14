@@ -390,6 +390,12 @@
 			setTimeout(ccCheck, 700);
 		});
 		if ('ResizeObserver' in window) new ResizeObserver(function () { guard(hero); }).observe(hero);
+		/* The band under a framed video (1.24.1): its height, so the two-column layout can size
+		   the video to leave room for it and keep the whole hero pinned in its column. */
+		var band = hero.querySelector('.scrim-stage');
+		if (band && 'ResizeObserver' in window) new ResizeObserver(function () {
+			hero.style.setProperty('--scrim-band-h', Math.ceil(band.getBoundingClientRect().height) + 'px');
+		}).observe(band);
 
 		/* Plays only while more than half of the hero is on screen: YouTube's terms require
 		   it for scripted playback ("Autoplay and scripted playbacks"), and it suits any video. */
