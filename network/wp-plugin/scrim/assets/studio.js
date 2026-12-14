@@ -43,16 +43,26 @@
 	const human = (k) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()).replace(/\bcc\b/i, 'CC');
 	const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 	const typing = (e) => e && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (e && e.target && e.target.isContentEditable);
+	/* A video's key (1.29.0, Scrim_Providers): a YouTube id, a Scrim video's uid, or
+	   "vimeo:ID". A stage keeps provider and id apart; vkey() joins them, vsplit() parts them. */
 	function parseVideo(s) {
 		s = String(s || '').trim();
 		if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(s)) return s.toLowerCase(); /* a Scrim video's uid */
+		if (/^vimeo:\d{3,12}$/.test(s)) return s;
+		const vm = /vimeo\.com\/(?:video\/|.*\/)?(\d{3,12})(?:[/?#]|$)/.exec(s);
+		if (vm) return 'vimeo:' + vm[1];
 		const m = /(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{6,20})/.exec(s);
 		if (m) return m[1];
 		return /^[A-Za-z0-9_-]{6,20}$/.test(s) ? s : '';
 	}
-	const thumb = (id, q) => 'https://i.ytimg.com/vi/' + id + '/' + (q || 'mqdefault') + '.jpg';
-	/* A Scrim video (our own file, 1.18.0) is named by its uuid; everything else is YouTube. */
+	/* A Scrim video (our own file, 1.18.0) is named by its uuid; "vimeo:ID" is Vimeo; the rest is YouTube. */
 	const isFile = (id) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(String(id || ''));
+	const vsplit = (key) => { key = String(key || ''); const m = /^([a-z]+):(.+)$/.exec(key); return m ? { provider: m[1], id: m[2] } : { provider: isFile(key) ? 'file' : 'youtube', id: key }; };
+	const vkey = (provider, id) => (!provider || provider === 'youtube' || provider === 'file' ? String(id || '') : provider + ':' + id);
+	const PROV_NAME = { youtube: 'YouTube', vimeo: 'Vimeo', file: 'Scrim video' };
+	/* YouTube's picture comes from the id; another host's from the server's lookup (videoMeta). */
+	const thumb = (id, q) => (vsplit(id).provider === 'youtube' ? 'https://i.ytimg.com/vi/' + id + '/' + (q || 'mqdefault') + '.jpg' : '');
+	const watchUrl = (key) => { const v = vsplit(key); return v.provider === 'vimeo' ? 'https://vimeo.com/' + v.id : v.provider === 'youtube' ? 'https://www.youtube.com/watch?v=' + v.id : '#'; };
 	const posterOf = (v, q) => (v && v.poster) || (isFile(v && v.id) ? '' : thumb(v.id, q));
 
 	let toastTimer;
@@ -351,9 +361,9 @@
 			const items = [...store.stages.values()].filter((s) => match(s.title) || match(s.doc && s.doc.video && s.doc.video.id));
 			if (!items.length) libList.append(h('p.sst-empty', { text: app.q ? 'No stage matches.' : 'No stages yet. A stage holds the overlays for one video.' }));
 			items.forEach((s) => {
-				const vid = s.doc && s.doc.video && s.doc.video.id;
+				const vid = s.doc && s.doc.video && vkey(s.doc.video.provider, s.doc.video.id);
 				const img = h('img.sst-item-thumb', { src: vid && !isFile(vid) ? thumb(vid, 'default') : '', alt: '', loading: 'lazy' });
-				if (vid && isFile(vid)) videoMeta(vid).then((m) => { if (m.poster) img.src = m.poster; });
+				if (vid && !thumb(vid)) videoMeta(vid).then((m) => { if (m.poster) img.src = m.poster; });
 				libList.append(h('button.sst-item' + (cur && cur.kind === 'stage' && cur.id === s.id ? '.is-on' : ''), { type: 'button', onclick: () => open('stage', s.id) },
 					img,
 					h('span.sst-item-text', {}, h('span.sst-item-title', { text: s.title || 'Untitled stage' }),
@@ -389,7 +399,7 @@
 	function canLeave() { return !(app.editor && app.editor.dirty()) || window.confirm('You have unsaved changes. Leave them?'); }
 	/* The address of a view: #stage=ID, #pane=ID, #video=YT (a new, unsaved stage), or none (Home). */
 	function hashFor(kind, id, seed) {
-		if (kind === 'stage' && !id && seed && seed.video) return 'video=' + seed.video;
+		if (kind === 'stage' && !id && seed && seed.video) return 'video=' + vkey(seed.provider, seed.video);
 		return kind && kind !== 'home' ? kind + (id ? '=' + id : '') : '';
 	}
 	/* how: 'push' (default) adds a history entry, 'replace' swaps it, 'pop' came from Back/Forward. */
@@ -424,13 +434,14 @@
 	}
 	/* Back / Forward: open what the address names; if unsaved changes keep us here, put the address back. */
 	function route(how) {
-		const m = /^#(pane|stage)=(\d+)$/.exec(location.hash), v = /^#video=([A-Za-z0-9_-]{6,20})$/.exec(location.hash);
+		const m = /^#(pane|stage)=(\d+)$/.exec(location.hash), v = /^#video=((?:[a-z]+:)?[A-Za-z0-9_-]{3,40})$/.exec(location.hash);
 		if (m) return open(m[1], +m[2], null, how);
 		if (v) {
 			const s = stageFor(v[1]);
 			if (s) return open('stage', s.id, null, how);
 			const known = (Array.isArray(B.wall) ? B.wall : []).flatMap((x) => x.items || []).find((x) => x.id === v[1]);
-			return open('stage', null, { video: v[1], title: (known && known.title) || v[1] }, how);
+			const p = vsplit(v[1]);
+			return open('stage', null, { video: p.id, provider: p.provider, title: (known && known.title) || v[1] }, how);
 		}
 		return open('home', null, null, how);
 	}
@@ -498,7 +509,7 @@
 	}
 	/* New stage: paste a link (or pick a highlight), see the video, then create. */
 	function newStageDialog() {
-		const input = h('input', { type: 'text', placeholder: 'Paste a YouTube link or video id', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'YouTube link or video id' });
+		const input = h('input', { type: 'text', placeholder: 'Paste a YouTube or Vimeo link, or a video id', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'YouTube or Vimeo link, or video id' });
 		const msg = h('p.sst-vp-msg', { role: 'status', 'aria-live': 'polite' });
 		const pv = h('div.sst-vp', { hidden: true });
 		const go = h('button.sst-btn.is-primary', { type: 'button', text: 'Create stage', disabled: true, onclick: () => create() });
@@ -511,7 +522,7 @@
 			raw = String(raw || '').trim();
 			if (!raw) { reset(); say(''); return; }
 			const id = parseVideo(raw);
-			if (!id) { reset(); say('That is not a YouTube link, video id or Scrim video id.', 'err'); return; }
+			if (!id) { reset(); say('That is not a YouTube or Vimeo link, a video id or a Scrim video id.', 'err'); return; }
 			if (input.value !== id) input.value = id; /* the paste, corrected to its video id */
 			if (cur && cur.id === id) return;
 			reset();
@@ -522,8 +533,8 @@
 			show(id, m);
 		}
 		function show(id, m) {
-			const file = m.provider === 'file';
-			const player = h('div.sst-vp-player', {}, h('img', { src: file ? (m.poster || '') : thumb(id, 'hqdefault'), alt: '' }));
+			const file = m.provider === 'file', pv0 = vsplit(id);
+			const player = h('div.sst-vp-player', {}, h('img', { src: m.poster || thumb(id, 'hqdefault'), alt: '' }));
 			const len = h('span', { text: m.duration ? fmt(m.duration).replace(/\.\d$/, '') : '' });
 			const meta = h('p.sst-vp-meta', {}, m.channel ? h('span', { text: m.channel }) : null, len);
 			pv.textContent = '';
@@ -536,9 +547,15 @@
 			go.disabled = false;
 			go.textContent = m.stage ? 'Open its stage' : 'Create stage';
 			if (file) { say(m.title ? 'A Scrim video: panes can sit over the picture.' : 'No Scrim video with that id.', m.title ? '' : 'err'); if (!m.title) go.disabled = true; return; }
-			say(m.title ? '' : 'YouTube did not return this video’s details. It may be private or removed; check the preview before you go on.', m.title ? '' : 'warn');
+			say(m.title ? '' : (PROV_NAME[pv0.provider] || 'The host') + ' did not return this video’s details. It may be private or removed; check the preview before you go on.', m.title ? '' : 'warn');
 			/* Play a muted preview; its player also gives the length when the server could not. */
-			if (Scrim.loadYouTube) {
+			if (pv0.provider === 'vimeo' && Scrim.providers && Scrim.providers.vimeo) {
+				const mount = h('div');
+				player.append(mount);
+				const c = Scrim.providers.vimeo.create(mount, pv0.id, { autoplay: true, loop: true, title: m.title || 'Vimeo video' });
+				c.on('ready', () => { if (!cur || cur.id !== id) { c.destroy(); return; } player.classList.add('is-live'); });
+				c.on('playing', () => { if (!m.duration && c.duration()) len.textContent = fmt(c.duration()).replace(/\.\d$/, ''); });
+			} else if (pv0.provider === 'youtube' && Scrim.loadYouTube) {
 				Scrim.loadYouTube().then((YT) => {
 					if (!cur || cur.id !== id || !player.isConnected) return;
 					const mount = h('div');
@@ -555,7 +572,8 @@
 			if (!cur) return;
 			d.close();
 			if (cur.m.stage) { open('stage', cur.m.stage); return; }
-			open('stage', null, { video: cur.id, provider: cur.m.provider || 'youtube', title: cur.m.title || cur.id });
+			const v = vsplit(cur.id);
+			open('stage', null, { video: v.id, provider: cur.m.provider || v.provider, title: cur.m.title || cur.id });
 		}
 		/* Every video on the page, top down, each marked with whether it has a scrim (1.14.0). */
 		const pick = (v) => { input.value = v.id; check(v.id); };
@@ -595,12 +613,12 @@
 		let best = null;
 		for (const s of store.stages.values()) {
 			const v = s.doc && s.doc.video;
-			if (v && v.id === vid && (!best || (s.status === 'publish' && best.status !== 'publish'))) best = s;
+			if (v && vkey(v.provider, v.id) === vid && (!best || (s.status === 'publish' && best.status !== 'publish'))) best = s;
 		}
 		return best;
 	}
 	function scrimState(vid) { const s = stageFor(vid); return !s ? '' : s.status === 'publish' ? 'live' : 'draft'; }
-	function openVideo(v) { const s = stageFor(v.id); if (s) open('stage', s.id); else open('stage', null, { video: v.id, provider: isFile(v.id) ? 'file' : 'youtube', title: v.title || v.id }); }
+	function openVideo(v) { const s = stageFor(v.id); if (s) open('stage', s.id); else { const p = vsplit(v.id); open('stage', null, { video: p.id, provider: p.provider, title: v.title || v.id }); } }
 	/* A stage document with its saved panes inlined, ready for Scrim.stage. */
 	function prepareStage(doc) {
 		return { scrim: 1, video: doc.video, cues: (doc.cues || []).map((c) => Object.assign({}, c, { pane: typeof c.pane === 'number' ? (store.panes.get(c.pane) ? Object.assign(resolve(store.panes.get(c.pane).doc, new Set([c.pane])), { ref: c.pane }) : placeholder('Missing pane')) : resolve(c.pane, new Set()) })) };
@@ -1320,11 +1338,11 @@
 		doc.info = Object.assign({}, doc.info || {});
 		const st = { id: rec ? rec.id : null, title: rec ? rec.title : 'Stage: ' + (seed.title || seed.video), status: rec ? rec.status : 'draft', doc, sel: -1, preview: false, zone: localStorage.getItem('sst-zone') !== '0', preset: localStorage.getItem('sst-preset') || '1440x900', scrub: null, scrubUntil: 0, paused: false, dur: 0 };
 		dirtyState(st);
-		const vid = doc.video.id, fileVid = doc.video.provider === 'file';
+		const vid = doc.video.id, fileVid = doc.video.provider === 'file', vk = vkey(doc.video.provider, vid); /* vk: the key the page and the server use */
 		/* YouTube forbids anything over its player, so a YouTube stage is framed: every pane
 		   shows in the band beside the video, never on it (1.18.0). Overlays need a Scrim video. */
 		const framed = !fileVid;
-		videoMeta(vid).then((m) => { st.vtitle = m.title || vid; if (m.poster && vThumb) vThumb.src = m.poster; if (m.src && srcLink) srcLink.href = m.src; if (st.sel < 0) renderInspector(); });
+		videoMeta(vk).then((m) => { st.vtitle = m.title || vid; if (m.poster && vThumb) vThumb.src = m.poster; if (m.src && srcLink) srcLink.href = m.src; if (st.sel < 0) renderInspector(); });
 		let vThumb = null, srcLink = null;
 		const effCaptions = () => (st.doc.captions && st.doc.captions !== 'inherit' ? st.doc.captions : B.site.captions || 'on');
 		const effGuard = (c) => (c.ccGuard && c.ccGuard !== 'inherit' ? c.ccGuard : B.site.ccGuard || 'move');
@@ -1490,7 +1508,7 @@
 		tSelect.setAttribute('aria-pressed', 'true');
 		tPreview.setAttribute('aria-pressed', 'false');
 
-		srcLink = h('a.sst-btn.is-ghost', { href: fileVid ? '#' : 'https://www.youtube.com/watch?v=' + vid, target: '_blank', rel: 'noopener', text: fileVid ? 'Video file ↗' : 'YouTube ↗' });
+		srcLink = h('a.sst-btn.is-ghost', { href: watchUrl(vk), target: '_blank', rel: 'noopener', text: fileVid ? 'Video file ↗' : (PROV_NAME[doc.video.provider] || 'Source') + ' ↗' });
 		const actions = [srcLink];
 		if (st.id) actions.push(h('button.sst-btn.is-ghost.is-danger', { type: 'button', text: 'Delete', onclick: () => del() }));
 		headFor(st, 'stage', () => save(), actions);
@@ -1580,7 +1598,7 @@
 		function zoom(v) { if (v.D && v.D.documentElement) v.D.documentElement.style.setProperty('--sst-z', String(Math.min(3, 1 / (v.k || 1)).toFixed(3))); }
 		const ro = new ResizeObserver(fitFrame);
 		ro.observe(stagebox);
-		const canvasUrl = () => B.canvas + '&video=' + encodeURIComponent(vid) + '&captions=' + encodeURIComponent(effCaptions());
+		const canvasUrl = () => B.canvas + '&video=' + encodeURIComponent(vk) + '&captions=' + encodeURIComponent(effCaptions());
 		function start(v) {
 			if (v.entry) v.entry.destroy();
 			Object.assign(v, { started: true, W: null, D: null, hero: null, heroApi: null, entry: null, selBox: null, zoneEl: null, hoverEl: null, moreEl: null, guideEl: null, hover: null });
@@ -1801,7 +1819,7 @@
 		function bandHint() {
 			if (hinted) return;
 			hinted = true;
-			toast('YouTube allows nothing over its player, so on this stage the info card and the panes sit in the band below the video, laid out automatically. Drag the info card’s handle to change its width.');
+			toast((PROV_NAME[st.doc.video.provider] || 'Its host') + ' allows nothing over its player, so on this stage the info card and the panes sit in the band below the video, laid out automatically. Drag the info card’s handle to change its width.');
 		}
 		/* The page in a preview scrolls like the real one (1.21.0, Keith 2026-12-13: an info card below the video
 		   was "getting trimmed on the bottom in the stage editor, so resizing handles may be trimmed as well").
@@ -2101,9 +2119,9 @@
 		}
 		/* The panels' contents. Video and Captions are built once; the rest follow the stage. */
 		const vTitle = h('span', { text: vid }), vDraft = h('p.sst-note.is-hint', { text: 'This stage is a draft. Set it to “Live on the site” and save to show it on this video.' });
-		vThumb = h('img', { src: fileVid ? '' : thumb(vid), alt: '' });
+		vThumb = h('img', { src: thumb(vk), alt: '' });
 		put(pVideo, h('div.sst-video', {}, vThumb, vTitle), vDraft,
-			framed ? h('p.sst-note.is-hint.sst-framed-note', { text: 'Framed: YouTube does not allow anything over its player, so on the site every pane here shows in the band beside the video, one at a time. Positions you set only matter for a Scrim video (a file this site plays itself).' })
+			framed ? h('p.sst-note.is-hint.sst-framed-note', { text: 'Framed: ' + (PROV_NAME[doc.video.provider] || 'Its host') + ' does not allow anything over its player, so on the site every pane here shows in the band beside the video, one at a time. Positions you set only matter for a Scrim video (a file this site plays itself).' })
 				: h('p.sst-note.sst-framed-note', { text: 'Scrim video: played by this site, so panes can sit over the picture.' }));
 		const capSpec = Object.assign({}, T.stage.captions, { optionLabels: { inherit: 'Site setting (' + human(B.site.captions || 'on') + ')', on: 'Always on', viewer: 'Viewer’s YouTube setting', off: 'Off' } });
 		put(pCaptions, control(capSpec, st.doc.captions, (v) => { st.doc.captions = v; st.markDirty(); loadCanvas(); }, 'captions'),
@@ -2201,7 +2219,7 @@
 				st.id = r.id;
 				st.doc = Object.assign(clone(r.doc), { captions: r.doc.captions || 'inherit', info: Object.assign({}, r.doc.info || {}) });
 				st.markClean();
-				metaCache.delete(vid);
+				metaCache.delete(vk);
 				toast('Saved “' + r.title + '”' + (r.status === 'publish' ? '. It is live on this video.' : ' as a draft.'));
 				if (fresh) { open('stage', r.id, null, 'replace'); return; }
 				mount();

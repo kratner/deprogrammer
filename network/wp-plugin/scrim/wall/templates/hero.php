@@ -12,18 +12,25 @@
  * provider "youtube", or (1.18.0) a Showcase card for a Scrim video (provider "file": src,
  * poster, credit, creditUrl).
  *
- * YouTube heroes are framed (class is-framed, scrim.css): the whole player, uncropped, with
+ * Since 1.29.0 a Vimeo highlight can be the hero too (provider "vimeo", id "vimeo:ID", its
+ * player id in "video", its picture in "thumb"); data-video-id carries the player's own id.
+ *
+ * YouTube and Vimeo heroes are framed (class is-framed, scrim.css): the whole player, uncropped, with
  * the card, panes and controls below it, because YouTube's terms forbid anything on top of
  * its player. Scrim videos play in our own <video>, full-bleed, with panes on top.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-$cn_h_file  = 'file' === ( $cn_hero['provider'] ?? 'youtube' );
-$cn_h_img   = 'https://i.ytimg.com/vi/' . $cn_hero['id'];
-$cn_h_poster = $cn_h_file ? (string) $cn_hero['poster'] : $cn_h_img . '/hqdefault.jpg';
+$cn_h_prov  = (string) ( $cn_hero['provider'] ?? 'youtube' );
+$cn_h_file  = 'file' === $cn_h_prov;
+$cn_h_yt    = 'youtube' === $cn_h_prov;
+// The player's own id (1.29.0): a Vimeo highlight's id is "vimeo:ID", its player wants ID.
+$cn_h_vid   = $cn_h_file ? (string) $cn_hero['id'] : (string) ( $cn_hero['video'] ?? CN_Highlights::provider_of( $cn_hero['id'] )[1] );
+$cn_h_img   = 'https://i.ytimg.com/vi/' . $cn_h_vid;
+$cn_h_poster = $cn_h_file ? (string) $cn_hero['poster'] : ( $cn_h_yt ? $cn_h_img . '/hqdefault.jpg' : Scrim_Providers::thumbs( $cn_h_prov, $cn_h_vid, $cn_hero['thumb'] ?? '' )[1] );
 $cn_h_watch = $cn_h_file ? (string) $cn_hero['src'] : CN_Highlights::watch_url( $cn_hero['id'] );
-$cn_h_framed = ! Scrim_Model::overlays_ok( $cn_hero['provider'] ?? 'youtube' );
+$cn_h_framed = ! Scrim_Model::overlays_ok( $cn_h_prov );
 // The Watch button opens the page's player: data-video for YouTube, data-source for a Scrim video.
 $cn_h_open  = $cn_h_file ? 'data-source="' . esc_attr( $cn_hero['id'] ) . '"' : 'data-video="' . esc_attr( $cn_hero['id'] ) . '"';
 $cn_h_lang  = strtolower( substr( (string) get_locale(), 0, 2 ) ) ?: 'en';
@@ -34,11 +41,11 @@ $cn_h_place = 'custom' === ( $cn_h_info['place'] ?? '' );
 $cn_h_title = $cn_h_txt( 'title', $cn_hero['title'] );
 $cn_h_note  = $cn_h_txt( 'note', $cn_hero['note'] );
 ?>
-<section class="scrim-hero<?php echo $cn_h_framed ? ' is-framed' : ''; ?>" id="cn-hero" data-scrim-hero data-provider="<?php echo esc_attr( $cn_h_file ? 'file' : 'youtube' ); ?>" data-video-id="<?php echo esc_attr( $cn_hero['id'] ); ?>"<?php if ( $cn_h_file ) : ?> data-src="<?php echo esc_url( $cn_hero['src'] ); ?>" data-poster="<?php echo esc_url( $cn_h_poster ); ?>"<?php endif; ?> data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" data-captions="<?php echo esc_attr( $cn_hero['captions'] ?? CN_Page::hero_captions() ); ?>" data-cc-guard="<?php echo esc_attr( CN_Settings::get( 'hero_cc_guard' ) ); ?>" data-lang="<?php echo esc_attr( $cn_h_lang ); ?>"<?php echo current_user_can( 'manage_options' ) ? ' data-scrim-editor' : ''; ?> aria-labelledby="cn-hero-h">
+<section class="scrim-hero<?php echo $cn_h_framed ? ' is-framed' : ''; ?>" id="cn-hero" data-scrim-hero data-provider="<?php echo esc_attr( $cn_h_prov ); ?>" data-video-id="<?php echo esc_attr( $cn_h_vid ); ?>"<?php if ( $cn_h_file ) : ?> data-src="<?php echo esc_url( $cn_hero['src'] ); ?>" data-poster="<?php echo esc_url( $cn_h_poster ); ?>"<?php endif; ?> data-title="<?php echo esc_attr( $cn_hero['title'] ); ?>" data-scrim-yield-to=".cn-player" data-captions="<?php echo esc_attr( $cn_hero['captions'] ?? CN_Page::hero_captions() ); ?>" data-cc-guard="<?php echo esc_attr( CN_Settings::get( 'hero_cc_guard' ) ); ?>" data-lang="<?php echo esc_attr( $cn_h_lang ); ?>"<?php echo current_user_can( 'manage_options' ) ? ' data-scrim-editor' : ''; ?> aria-labelledby="cn-hero-h">
 	<div class="scrim-hero-media" aria-hidden="true">
 		<img class="scrim-hero-ambient" src="<?php echo esc_url( $cn_h_poster ); ?>" alt="" width="480" height="360" decoding="async">
 		<div class="scrim-hero-frame">
-		<?php if ( $cn_h_file ) : ?>
+		<?php if ( ! $cn_h_yt ) : ?>
 		<img class="scrim-hero-poster" src="<?php echo esc_url( $cn_h_poster ); ?>" alt="" width="1280" height="720" fetchpriority="high" decoding="async">
 		<?php else : ?>
 		<img class="scrim-hero-poster" src="<?php echo esc_url( $cn_h_img . '/hqdefault.jpg' ); ?>" srcset="<?php echo esc_attr( $cn_h_img . '/hqdefault.jpg 480w, ' . $cn_h_img . '/sddefault.jpg 640w, ' . $cn_h_img . '/maxresdefault.jpg 1280w' ); ?>" sizes="100vw" alt="" width="1280" height="720" fetchpriority="high" decoding="async" onerror="this.removeAttribute('srcset')">

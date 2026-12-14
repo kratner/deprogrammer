@@ -11,7 +11,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 wpc() { docker compose --profile cli run --rm -T cli "$@" 2>&1 | grep -v -E '^ ?Container|^$' || true; }
 val() { docker compose --profile cli run --rm -T cli "$@" 2>/dev/null | tail -1; }
-U=--url=http://localhost:8088/deprogrammer/
+P=${CN_DEV_PORT:-8088}   # another port (and COMPOSE_PROJECT_NAME) runs a second, separate stack
+U=--url=http://localhost:$P/deprogrammer/
 
 node ../scripts/build-plugin.mjs
 docker compose down -v >/dev/null 2>&1 || true
@@ -19,10 +20,10 @@ docker compose up -d
 # Wait for the wp user over TCP: mysqladmin ping on the socket already answers during
 # MySQL's first-boot init (before the wp user and database exist), so the install raced it.
 until docker compose exec -T db mysql -h127.0.0.1 -uwp -pwp -e 'SELECT 1' wp >/dev/null 2>&1; do sleep 2; done
-until curl -s -o /dev/null http://localhost:8088/; do sleep 2; done
+until curl -s -o /dev/null http://localhost:$P/; do sleep 2; done
 sleep 3
 
-wpc core multisite-install --url=localhost:8088 --title="Keith Ratner (local)" --admin_user=admin --admin_password=admin --admin_email=dev@example.com --skip-email --subdomains=false
+wpc core multisite-install --url=localhost:$P --title="Keith Ratner (local)" --admin_user=admin --admin_password=admin --admin_email=dev@example.com --skip-email --subdomains=false
 wpc config set SUBDOMAIN_INSTALL false --raw
 docker compose exec -T wordpress bash -c 'cat > /var/www/html/.htaccess <<"HT"
 RewriteEngine On
@@ -63,4 +64,4 @@ wpc channel-network refresh $U
 # Seed the Highlighted section (title/channel come from YouTube's oEmbed; needs internet).
 wpc channel-network highlights add "https://www.youtube.com/live/fttOhpURQGg?si=dev-seed" $U
 wpc channel-network status $U
-echo "→ http://localhost:8088/deprogrammer/network/   (wp-admin: http://localhost:8088/deprogrammer/wp-admin/  admin / admin)"
+echo "→ http://localhost:$P/deprogrammer/network/   (wp-admin: http://localhost:$P/deprogrammer/wp-admin/  admin / admin)"

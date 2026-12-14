@@ -22,6 +22,10 @@
  *                       "archived": true } ]
  *   }
  *
+ *   Videos may also be Vimeo (1.29.0): "provider": "vimeo", "id": "76979871" (or a vimeo.com
+ *   "url"), with "thumb" and "channel_url" (its picture and author page; looked up from
+ *   Vimeo when missing). Vimeo channels in "channels" are a later step of #98.
+ *
  * - Matching: categories on key, channels and videos on provider + id. A row that matches
  *   and differs is updated; a new one is added; anything not in the file is left alone.
  * - Where it goes: categories and channels into the option cn_library, merged over the
@@ -141,8 +145,10 @@ final class CN_Library {
 				return $row;
 			}, CN_Lineup::channels() ),
 			'videos'     => array_map( static fn( $h ) => array_filter( [
-				'provider'   => 'youtube',
-				'id'         => (string) $h['id'],
+				'provider'   => CN_Highlights::provider_of( $h['id'] )[0],
+				'id'         => CN_Highlights::provider_of( $h['id'] )[1],
+				'thumb'      => (string) ( $h['thumb'] ?? '' ),
+				'channel_url' => (string) ( $h['channel_url'] ?? '' ),
 				'title'      => (string) ( $h['title'] ?? '' ),
 				'channel'    => (string) ( $h['channel'] ?? '' ),
 				'channel_id' => (string) ( $h['channel_id'] ?? '' ),
@@ -329,13 +335,17 @@ final class CN_Library {
 				continue;
 			}
 			$prov = strtolower( (string) ( $v['provider'] ?? 'youtube' ) );
-			if ( 'youtube' !== $prov ) {
+			if ( ! in_array( $prov, [ 'youtube', 'vimeo' ], true ) ) {
 				$skip( sprintf( 'provider "%s" isn\'t supported yet', $prov ) );
 				continue;
 			}
-			$id = CN_Highlights::video_id( (string) ( $v['id'] ?? $v['url'] ?? '' ) );
-			if ( '' === $id ) {
-				$skip( 'needs a YouTube video id or link' );
+			$raw = (string) ( $v['id'] ?? $v['url'] ?? '' );
+			if ( 'vimeo' === $prov && ctype_digit( $raw ) ) {
+				$raw = 'vimeo:' . $raw;
+			}
+			$id = CN_Highlights::video_id( $raw );
+			if ( '' === $id || CN_Highlights::provider_of( $id )[0] !== $prov ) {
+				$skip( 'vimeo' === $prov ? 'needs a Vimeo video id or link' : 'needs a YouTube video id or link' );
 				continue;
 			}
 			if ( isset( $seen[ $id ] ) ) {
@@ -349,10 +359,14 @@ final class CN_Library {
 				'channel_id' => preg_match( '/^UC[\w-]{22}$/', (string) ( $v['channel_id'] ?? '' ) ) ? (string) $v['channel_id'] : '',
 				'note'       => mb_substr( trim( sanitize_text_field( (string) ( $v['note'] ?? '' ) ) ), 0, 280 ),
 			];
+			if ( 'youtube' !== $prov ) { // its picture and author page come along (1.29.0)
+				$row['thumb']       = esc_url_raw( (string) ( $v['thumb'] ?? '' ) );
+				$row['channel_url'] = esc_url_raw( (string) ( $v['channel_url'] ?? '' ) );
+			}
 			if ( isset( $at[ $id ] ) ) {
 				$cur  = $list[ $at[ $id ] ];
 				$diff = [];
-				foreach ( [ 'title', 'channel', 'channel_id', 'note' ] as $f ) {
+				foreach ( array_keys( $row ) as $f ) {
 					if ( '' !== $row[ $f ] && $row[ $f ] !== (string) ( $cur[ $f ] ?? '' ) ) {
 						$cur[ $f ] = $row[ $f ];
 						$diff[]    = $f;
@@ -376,21 +390,26 @@ final class CN_Library {
 				}
 				continue;
 			}
-			if ( '' === $row['title'] ) {
+			// A Vimeo video needs its picture from Vimeo, so it's looked up even with a title.
+			if ( '' === $row['title'] || ( 'youtube' !== $prov && '' === $row['thumb'] ) ) {
 				if ( $dry_run ) {
-					$r['added'][] = $id . ' (title looked up on import)';
+					$r['added'][] = ( '' !== $row['title'] ? $row['title'] : $id ) . ' (' . ( '' === $row['title'] ? 'title' : 'picture' ) . ' looked up on import)';
 					continue;
 				}
 				$meta = CN_Highlights::lookup( $id );
-				if ( ! $meta ) {
-					$skip( 'no title, and YouTube didn\'t return the video' );
+				if ( ! $meta && '' === $row['title'] ) {
+					$skip( sprintf( 'no title, and %s didn\'t return the video', Scrim_Providers::label( $prov ) ) );
 					continue;
 				}
-				$row['title']      = mb_substr( $meta['title'], 0, 200 );
-				$row['channel']    = '' !== $row['channel'] ? $row['channel'] : $meta['channel'];
-				$row['channel_id'] = '' !== $row['channel_id'] ? $row['channel_id'] : $meta['channel_id'];
-				$row['handle']     = $meta['handle'];
+				$meta = (array) $meta + [ 'title' => '', 'channel' => '', 'channel_id' => '', 'handle' => '', 'thumb' => '', 'channel_url' => '' ];
+				foreach ( [ 'title', 'channel', 'channel_id', 'thumb', 'channel_url' ] as $f ) {
+					if ( isset( $row[ $f ] ) && '' === $row[ $f ] ) {
+						$row[ $f ] = 'title' === $f ? mb_substr( $meta['title'], 0, 200 ) : $meta[ $f ];
+					}
+				}
+				$row['handle'] = $meta['handle'];
 			}
+			$row = array_filter( $row, static fn( $x, $k ) => '' !== $x || in_array( $k, [ 'title', 'channel', 'channel_id', 'note' ], true ), ARRAY_FILTER_USE_BOTH );
 			$item = [ 'id' => $id ] + $row + [ 'handle' => '', 'added' => $time( $v['added'] ?? '' ) ?: time() ];
 			if ( $time( $v['fresh_from'] ?? '' ) ) {
 				$item['fresh_from'] = $time( $v['fresh_from'] );

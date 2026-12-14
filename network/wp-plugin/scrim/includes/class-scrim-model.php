@@ -45,7 +45,7 @@ class Scrim_Model {
 			'permission_callback' => '__return_true',
 			'args'                => [
 				'id'       => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,40}$', 'required' => true ],
-				'provider' => [ 'type' => 'string', 'enum' => [ 'youtube', 'file' ], 'default' => 'youtube' ],
+				'provider' => [ 'type' => 'string', 'enum' => array_keys( Scrim_Providers::all() ), 'default' => 'youtube' ],
 			],
 			'callback'            => static function ( $r ) {
 				$doc = self::stage_for( (string) $r['provider'], (string) $r['id'] );

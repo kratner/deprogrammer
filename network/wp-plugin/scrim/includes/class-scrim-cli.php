@@ -128,7 +128,7 @@ class Scrim_CLI {
 	 */
 	public function export( $args, $assoc ) {
 		$v      = (string) ( $assoc['video'] ?? '' );
-		$bundle = Scrim_Sync::export( '' !== $v ? ( preg_match( '/^[0-9a-f]{8}-[0-9a-f-]{27}$/', $v ) ? 'file:' : 'youtube:' ) . $v : '' );
+		$bundle = Scrim_Sync::export( '' !== $v ? Scrim_Abilities::video_meta_key( $v ) : '' );
 		$json   = wp_json_encode( $bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		if ( ! empty( $assoc['file'] ) ) {
 			file_put_contents( $assoc['file'], $json . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions

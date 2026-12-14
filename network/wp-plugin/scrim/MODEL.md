@@ -541,3 +541,13 @@ Keith, 2026-12-14: with the Scrim theme on, "the rest of the site adopts the wal
 - **Colors** come from the Site Editor palette (Accent, Accent (dark mode)) through the theme's
   `scrim_wall_brand` filter. The Customize → Brand section (theme 0.3.x) is gone; its values
   move once to the palette and these settings (theme `inc/upgrade.php`, `scrim_brand_moved`).
+
+## Video providers, Vimeo first (1.29.0, #98)
+
+- **One registry:** `includes/class-scrim-providers.php` (`Scrim_Providers`) knows each host: `youtube`, `vimeo`, `file` (a Scrim video). It parses links (every YouTube form; `vimeo.com/ID`, `/channels/x/ID`, `player.vimeo.com/video/ID`), names videos in storage, gives watch and embed URLs and pictures, and looks Vimeo videos up through its oEmbed (title, author, author page, picture, length; cached a day).
+- **Keys:** a YouTube video is still its bare 11-character id, so no stored data changes. Any other host's video is `provider:id` (`vimeo:76979871`): highlight ids, card `data-video`, `window.CN.scrim.videos`, Studio's `#video=` and its canvas `video=`. A stage still stores `video.provider` and `video.id` apart, and its index meta stays `provider:id`.
+- **Browser:** `Scrim.providers.vimeo` (Vimeo's Player.js) returns the same controller as `youtube` and `file`. Its clock comes from `timeupdate`, because `time()` must answer at once. It is created paused and started once: autoplay plus `play()` at ready, or two quick `play()` calls, leave Vimeo stuck at 0:00. Vimeo is framed like YouTube (Vimeo's API terms, §3.4 Player Integrity): panes go in the band, never on the player. A background player asks for no controls, which Vimeo honors only for videos on its paid plans.
+- **Wall:** a highlight can be a Vimeo video (admin, CLI, abilities, member suggestions). It keeps `thumb` and `channel_url` from Vimeo, since neither can be derived from the id. Cards, the feature, the hero (framed) and the player dialog (`Open on Vimeo`) handle it, and a Vimeo stage plays in the dialog and the hero. The members' Save button is hidden on Vimeo cards for now.
+- **Library:** `scrim-library.json` videos may be `"provider": "vimeo"` with an `id` or `url`, plus optional `thumb` and `channel_url` (looked up when missing). Export writes them the same way.
+- **Studio:** New stage takes a Vimeo link (preview, length, "Open its stage"). The stage editor shows `Vimeo ↗`, the framed note and the Vimeo picture, and the canvas renders the Vimeo hero.
+- **Not yet:** Vimeo channels in the lineup and feeds, unlisted Vimeo videos (privacy hash), Vimeo in the Showcase, saving Vimeo videos for members, other hosts (Dailymotion, Rumble).

@@ -25,6 +25,8 @@
  *   first. If none are up front, the top one of the list still shows, so the section never empties.
  * - Any YouTube link form is accepted (watch?v=, youtu.be/, /live/, /shorts/, /embed/, with
  *   or without ?si= / ?is= / &t= tracking params) and reduced to the 11-character video id.
+ * - Vimeo videos too (1.29.0, #98): stored as "vimeo:ID" (Scrim_Providers), with the picture
+ *   and channel link Vimeo's oEmbed gives, since neither can be derived from the id.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -129,44 +131,34 @@ final class CN_Highlights {
 		self::save( $list );
 	}
 
+	/**
+	 * A highlight's id: a YouTube video id, or (1.29.0) another host's key, "vimeo:ID"
+	 * (Scrim_Providers::key). Never a Scrim video: those go in the Showcase.
+	 */
 	public static function is_video_id( $id ) {
-		return is_string( $id ) && (bool) preg_match( '/^[\w-]{11}$/', $id );
+		$k = is_string( $id ) ? Scrim_Providers::split( $id ) : null;
+		return $k && 'file' !== $k[0];
+	}
+
+	/** [provider, id] of a highlight id. */
+	public static function provider_of( $id ) {
+		return Scrim_Providers::split( (string) $id ) ?? [ 'youtube', (string) $id ];
 	}
 
 	/**
-	 * Reduce anything that points at one YouTube video to its 11-character id, or ''.
-	 * Accepts a bare id, watch?v=, youtu.be/, /live/, /shorts/, /embed/, /v/, on www., m.,
-	 * music. or youtube-nocookie.com, with any tracking parameters.
+	 * Reduce anything that points at one video to its highlight id, or ''. YouTube: a bare id,
+	 * watch?v=, youtu.be/, /live/, /shorts/, /embed/, /v/, on www., m., music. or
+	 * youtube-nocookie.com, with any tracking parameters. Vimeo (1.29.0): vimeo.com/ID and
+	 * the player and channel forms, as "vimeo:ID".
 	 */
 	public static function video_id( $input ) {
-		$s = trim( (string) $input );
-		if ( self::is_video_id( $s ) ) {
-			return $s;
-		}
-		if ( ! preg_match( '~^(https?://)?([a-z0-9-]+\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)(/|$)~i', $s ) ) {
-			return '';
-		}
-		$url   = preg_match( '~^https?://~i', $s ) ? $s : 'https://' . $s;
-		$parts = wp_parse_url( $url );
-		$host  = strtolower( $parts['host'] ?? '' );
-		$path  = $parts['path'] ?? '';
-		if ( 'youtu.be' === $host && preg_match( '~^/([\w-]{11})(?:[/?#]|$)~', $path, $m ) ) {
-			return $m[1];
-		}
-		if ( preg_match( '~^/(?:live|shorts|embed|v|e)/([\w-]{11})(?:[/?#]|$)~', $path, $m ) ) {
-			return $m[1];
-		}
-		if ( ! empty( $parts['query'] ) ) {
-			parse_str( $parts['query'], $q );
-			if ( isset( $q['v'] ) && self::is_video_id( (string) $q['v'] ) ) {
-				return (string) $q['v'];
-			}
-		}
-		return '';
+		$k = Scrim_Providers::parse( $input );
+		return $k ? Scrim_Providers::key( $k[0], $k[1] ) : '';
 	}
 
 	public static function watch_url( $id ) {
-		return 'https://www.youtube.com/watch?v=' . $id;
+		[ $p, $vid ] = self::provider_of( $id );
+		return Scrim_Providers::watch_url( $p, $vid );
 	}
 
 	public static function is_highlighted( $id ) {
@@ -182,6 +174,11 @@ final class CN_Highlights {
 	public static function lookup( $id ) {
 		if ( ! self::is_video_id( $id ) ) {
 			return null;
+		}
+		[ $prov, $vid ] = self::provider_of( $id );
+		if ( 'youtube' !== $prov ) {
+			$m = Scrim_Providers::lookup( $prov, $vid );
+			return $m ? [ 'title' => $m['title'], 'channel' => $m['channel'], 'channel_id' => '', 'handle' => '', 'channel_url' => $m['channel_url'], 'thumb' => $m['thumb'] ] : null;
 		}
 		$ck  = 'cn_hl_meta_' . $id;
 		$hit = get_transient( $ck );
@@ -228,7 +225,7 @@ final class CN_Highlights {
 	public static function add( $input, array $args = [] ) {
 		$id = self::video_id( $input );
 		if ( '' === $id ) {
-			return new WP_Error( 'invalid', __( 'That isn\'t a link to a YouTube video.', 'channel-network' ) );
+			return new WP_Error( 'invalid', __( 'That isn\'t a link to a YouTube or Vimeo video.', 'channel-network' ) );
 		}
 		if ( self::is_highlighted( $id ) ) {
 			$list = self::all();
@@ -255,7 +252,7 @@ final class CN_Highlights {
 		$meta  = self::lookup( $id );
 		$title = trim( sanitize_text_field( (string) ( $args['title'] ?? '' ) ) ) ?: ( $meta['title'] ?? '' );
 		if ( '' === $title ) {
-			return new WP_Error( 'not_found', __( 'YouTube didn\'t return that video (private, removed, or the link is wrong). Enter a title to add it anyway.', 'channel-network' ) );
+			return new WP_Error( 'not_found', sprintf( /* translators: %s: YouTube or Vimeo */ __( '%s didn\'t return that video (private, removed, or the link is wrong). Enter a title to add it anyway.', 'channel-network' ), Scrim_Providers::label( self::provider_of( $id )[0] ) ) );
 		}
 		$item = [
 			'id'         => $id,
@@ -266,6 +263,12 @@ final class CN_Highlights {
 			'note'       => mb_substr( trim( sanitize_text_field( (string) ( $args['note'] ?? '' ) ) ), 0, 280 ),
 			'added'      => time(),
 		];
+		// Other hosts (1.29.0): their picture and channel link can't be derived from the id.
+		foreach ( [ 'thumb', 'channel_url' ] as $k ) {
+			if ( ! empty( $meta[ $k ] ) ) {
+				$item[ $k ] = esc_url_raw( (string) $meta[ $k ] );
+			}
+		}
 		$list = self::all();
 		if ( 'bottom' === ( $args['position'] ?? 'top' ) ) {
 			$list[] = $item;
@@ -350,12 +353,13 @@ final class CN_Highlights {
 	 * What the page template needs for one highlight (same keys as templates/card.php).
 	 */
 	public static function card( array $h, $index ) {
-		$h   += [ 'channel' => '', 'channel_id' => '', 'handle' => '', 'note' => '' ];
-		$lc   = self::lineup_channel( $h );
+		$h   += [ 'channel' => '', 'channel_id' => '', 'handle' => '', 'note' => '', 'thumb' => '', 'channel_url' => '' ];
+		[ $prov, $vid ] = self::provider_of( $h['id'] );
+		$lc   = 'youtube' === $prov ? self::lineup_channel( $h ) : null;
 		$own  = $lc && ( '' === $h['channel_id'] || $lc['channelId'] === $h['channel_id'] );
 		$cats = CN_Lineup::category_labels();
 		$name = '' !== $h['channel'] ? $h['channel'] : ( $lc['name'] ?? '' );
-		$url  = $own ? $lc['url'] : ( '' !== $h['channel_id'] ? 'https://www.youtube.com/channel/' . $h['channel_id'] : ( '' !== $h['handle'] ? 'https://www.youtube.com/' . $h['handle'] : self::watch_url( $h['id'] ) ) );
+		$url  = $own ? $lc['url'] : ( 'youtube' !== $prov ? ( '' !== $h['channel_url'] ? $h['channel_url'] : self::watch_url( $h['id'] ) ) : ( '' !== $h['channel_id'] ? 'https://www.youtube.com/channel/' . $h['channel_id'] : ( '' !== $h['handle'] ? 'https://www.youtube.com/' . $h['handle'] : self::watch_url( $h['id'] ) ) ) );
 		return [
 			'id'             => $h['id'],
 			'title'          => $h['title'],
@@ -363,12 +367,15 @@ final class CN_Highlights {
 			'channel_id'     => $lc['channelId'] ?? $h['channel_id'],
 			'cat_label'      => $lc ? ( $cats[ $lc['category'] ] ?? __( 'Highlight', 'channel-network' ) ) : __( 'Highlight', 'channel-network' ),
 			'ts'             => 0,
-			'avatar_channel' => $own ? $lc : [ 'name' => '' !== $name ? $name : 'YouTube', 'channelId' => (string) $h['channel_id'] ],
+			'avatar_channel' => $own ? $lc : [ 'name' => '' !== $name ? $name : Scrim_Providers::label( $prov ), 'channelId' => (string) $h['channel_id'] ],
 			'channel_name'   => $name,
 			'channel_url'    => $url,
 			'time_html'      => '',
 			'index'          => $index,
 			'note'           => (string) $h['note'],
+			'provider'       => $prov,
+			'video'          => $vid,
+			'thumb'          => (string) $h['thumb'],
 		];
 	}
 
