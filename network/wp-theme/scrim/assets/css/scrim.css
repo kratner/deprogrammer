@@ -168,6 +168,16 @@ body.admin-bar .wp-site-blocks > header.wp-block-template-part:has(.scrim-top) {
 	font-size: 13px; line-height: 1.55; color: var(--scrim-muted);
 }
 .scrim-footer-wrap p { margin: 0 0 6px; }
+/* The logo, as large as the old footer's (281px), light or dark like the header's. */
+.scrim-footer-logo { display: inline-block; margin: 0 0 clamp(16px, 2.5vw, 24px); line-height: 0; }
+.scrim-footer-logo img { width: min(281px, 70vw); height: auto; border-radius: 0; }
+.scrim-footer-logo .scrim-logo-dark { display: none; }
+:root[data-theme="dark"] .scrim-footer-logo .scrim-logo-light { display: none; }
+:root[data-theme="dark"] .scrim-footer-logo .scrim-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .scrim-footer-logo .scrim-logo-light { display: none; }
+	:root:not([data-theme="light"]) .scrim-footer-logo .scrim-logo-dark { display: block; }
+}
 .scrim-footer-wrap a { color: var(--scrim-ink-2); }
 .scrim-footer-wrap a:hover { color: var(--scrim-ink); }
 .scrim-footer .scrim-endorse { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; }

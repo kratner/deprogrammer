@@ -170,8 +170,24 @@ function scrim_render_footer( $attrs = [] ) {
 			$links[] = '<a href="' . esc_url( CN_Page::support_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Support', 'scrim' ) . '</a>';
 		}
 	}
-	$out = '<div class="scrim-footer-wrap"><p>' . implode( ' · ', $links ) . '</p>' . scrim_credit_html();
+	$out = '<div class="scrim-footer-wrap">' . scrim_footer_logo() . '<p>' . implode( ' · ', $links ) . '</p>' . scrim_credit_html();
 	return '<div class="wp-block-scrim-footer">' . $out . '</div></div>';
+}
+
+/**
+ * The footer's logo, as large as the old site's (Twenty Twenty-Five's footer showed the Site
+ * Logo at 281px; Keith, 2026-12-14: "the footer should show the logo like the old one"). The
+ * wordmark in light and dark, never the small mark; nothing when the site has no logo.
+ */
+function scrim_footer_logo() {
+	$l = scrim_logo_set();
+	if ( ! $l ) {
+		return '';
+	}
+	return '<a class="scrim-footer-logo" href="' . esc_url( home_url( '/' ) ) . '" rel="home">'
+		. '<img class="scrim-logo-light" src="' . esc_url( $l['light'] ) . '" alt="' . esc_attr( get_bloginfo( 'name' ) ) . '" width="281" height="70" loading="lazy">'
+		. '<img class="scrim-logo-dark" src="' . esc_url( $l['dark'] ) . '" alt="" aria-hidden="true" width="281" height="70" loading="lazy">'
+		. '</a>';
 }
 
 /** The privacy page's address: the Scrim plugin's choice, else WordPress's. */
