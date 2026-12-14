@@ -783,36 +783,11 @@ body.admin-bar .cn-top { top: 32px; }
 .cn-footer .cn-endorse a:hover { color: var(--cn-ink, inherit); text-decoration: underline; }
 
 /* ---- Site menu (1.28.0) ----
-   The site's own menu, printed by the theme through the scrim_wall_site_menu filter (the
-   Scrim theme's .scrim-menu markup and look). The wall's bar holds more than the theme's
-   header, so the menu folds into its button below 1400px. */
-.scrim-menu { position: relative; display: flex; align-items: center; }
-.scrim-menu ul { list-style: none; margin: 0; padding: 0; }
-.scrim-menu-list { display: flex; align-items: center; gap: 2px; }
-.scrim-menu a {
-	display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px;
-	font: 600 13px/1.2 var(--cn-sans); color: var(--cn-ink-2); text-decoration: none; white-space: nowrap;
-}
-.scrim-menu a:hover, .scrim-menu a[aria-current="page"] { background: var(--cn-chip); color: var(--cn-ink); }
-.scrim-menu-more { display: none; position: relative; }
-.scrim-menu-more > summary {
-	list-style: none; cursor: pointer; width: 36px; height: 36px; border-radius: 50%;
-	border: 1px solid var(--cn-line); background: var(--cn-surface); color: var(--cn-ink);
-	display: grid; place-items: center;
-}
-.scrim-menu-more > summary::-webkit-details-marker { display: none; }
-.scrim-menu-more > summary:hover { border-color: var(--cn-ink); }
-.scrim-menu-more > summary svg { width: 18px; height: 18px; }
-.scrim-menu-more > ul {
-	position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 220px; max-width: calc(100vw - 32px);
-	padding: 6px; display: grid; gap: 2px;
-	background: var(--cn-raised); border: 1px solid var(--cn-line); border-radius: var(--cn-r); box-shadow: var(--cn-shadow);
-}
-.scrim-menu-more > ul a { display: flex; width: 100%; border-radius: 8px; min-height: 40px; white-space: normal; }
-@media (max-width: 1399px) {
-	.scrim-menu-list { display: none; }
-	.scrim-menu-more { display: block; }
-}
-@media (max-width: 599px) {
-	.scrim-menu-more > summary { width: 40px; height: 40px; }
+   The site's own menu, printed by the Scrim theme through the scrim_wall_site_menu filter. It
+   brings its own CSS and script (theme inc/menus.php) and folds into its button below 1400px,
+   since the wall's bar holds more than the theme's header. Here only its colors. */
+.scrim-menu {
+	--sm-font: var(--cn-sans); --sm-ink: var(--cn-ink); --sm-ink-2: var(--cn-ink-2); --sm-muted: var(--cn-muted);
+	--sm-chip: var(--cn-chip); --sm-line: var(--cn-line); --sm-surface: var(--cn-surface);
+	--sm-raised: var(--cn-raised); --sm-r: var(--cn-r); --sm-shadow: var(--cn-shadow);
 }

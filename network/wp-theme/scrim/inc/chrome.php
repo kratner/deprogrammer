@@ -133,65 +133,7 @@ function scrim_render_logo() {
 	return '<a class="wp-block-scrim-logo scrim-logo" href="' . esc_url( home_url( '/' ) ) . '" rel="home">' . $in . '</a>';
 }
 
-/* ---------- Site menu ---------- */
-
-/**
- * The site menu's top-level links: [ [ 'label' => …, 'url' => … ], … ].
- * From the site's newest published Navigation menu (what the header's Navigation block shows
- * when it has no menu chosen): links, submenus (their own link) and the page list. With no
- * menu, the published top-level pages.
- */
-function scrim_menu_items() {
-	static $items = null;
-	if ( null !== $items ) {
-		return $items;
-	}
-	$items = [];
-	$pages = static function () {
-		$out = [];
-		foreach ( get_pages( [ 'parent' => 0, 'sort_column' => 'menu_order,post_title', 'post_status' => 'publish' ] ) as $p ) {
-			$out[] = [ 'label' => get_the_title( $p ), 'url' => get_permalink( $p ) ];
-		}
-		return $out;
-	};
-	$nav = get_posts( [ 'post_type' => 'wp_navigation', 'post_status' => 'publish', 'numberposts' => 1, 'orderby' => 'date', 'order' => 'DESC' ] );
-	if ( ! $nav ) {
-		return $items = $pages();
-	}
-	foreach ( parse_blocks( $nav[0]->post_content ) as $b ) {
-		$name = $b['blockName'] ?? '';
-		if ( in_array( $name, [ 'core/navigation-link', 'core/navigation-submenu' ], true ) && ! empty( $b['attrs']['url'] ) ) {
-			$items[] = [ 'label' => wp_strip_all_tags( (string) ( $b['attrs']['label'] ?? '' ) ), 'url' => (string) $b['attrs']['url'] ];
-		} elseif ( 'core/home-link' === $name ) {
-			$items[] = [ 'label' => wp_strip_all_tags( (string) ( $b['attrs']['label'] ?? __( 'Home', 'scrim' ) ) ), 'url' => home_url( '/' ) ];
-		} elseif ( 'core/page-list' === $name ) {
-			$items = array_merge( $items, $pages() );
-		}
-	}
-	return $items = array_values( array_filter( $items, static fn( $i ) => '' !== trim( $i['label'] ) ) );
-}
-
-/** The site menu: links in a row, and a menu button on narrow screens. Shared with the wall. */
-function scrim_render_site_menu() {
-	$items = scrim_menu_items();
-	if ( ! $items ) {
-		return '';
-	}
-	$here = untrailingslashit( strtok( (string) ( is_singular() || is_front_page() || is_home() ? get_permalink( get_queried_object_id() ) ?: home_url( '/' ) : '' ), '?' ) );
-	$lis  = '';
-	foreach ( $items as $i ) {
-		$cur  = '' !== $here && untrailingslashit( strtok( $i['url'], '?' ) ) === $here ? ' aria-current="page"' : '';
-		$lis .= '<li><a href="' . esc_url( $i['url'] ) . '"' . $cur . '>' . esc_html( $i['label'] ) . '</a></li>';
-	}
-	$icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-	return '<nav class="wp-block-scrim-site-menu scrim-menu" aria-label="' . esc_attr__( 'Site', 'scrim' ) . '">'
-		. '<ul class="scrim-menu-list">' . $lis . '</ul>'
-		. '<details class="scrim-menu-more"><summary aria-label="' . esc_attr__( 'Menu', 'scrim' ) . '" title="' . esc_attr__( 'Menu', 'scrim' ) . '">' . $icon . '</summary><ul>' . $lis . '</ul></details>'
-		. '</nav>';
-}
-
-/* The wall prints the same menu in its top bar (Scrim plugin 1.28.0); other pages use scrim_site_menu. */
-add_filter( 'scrim_wall_site_menu', static fn() => scrim_render_site_menu() );
+/* The site menu, its submenus and the bar's section: inc/menus.php. */
 
 /* ---------- Toggle ---------- */
 
@@ -207,18 +149,26 @@ function scrim_render_theme_toggle() {
 /* ---------- Footer ---------- */
 
 /**
- * The footer: the site's name, Privacy and Support links, and the "Made with Scrim · A Four
- * Ounces project" credit, which follows the plugin's Footer credit setting (Keith, 2026-12-12:
- * on by default, the site owner can turn it off). The wall's footer has the same lines.
+ * The footer: the site's name, its links and the "Made with Scrim · A Four Ounces project"
+ * credit, which follows the plugin's Footer credit setting (Keith, 2026-12-12: on by default,
+ * the site owner can turn it off). The links are the footer's Navigation menu (picked on the
+ * block, or adopted from the previous theme's footer); with none, Privacy and Support.
  */
-function scrim_render_footer() {
+function scrim_render_footer( $attrs = [] ) {
 	$links = [ '<a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( get_bloginfo( 'name' ) ) . '</a>' ];
-	$pp    = scrim_privacy_url();
-	if ( $pp ) {
-		$links[] = '<a href="' . esc_url( $pp ) . '">' . esc_html__( 'Privacy', 'scrim' ) . '</a>';
-	}
-	if ( class_exists( 'CN_Page' ) && CN_Page::support_url() ) {
-		$links[] = '<a href="' . esc_url( CN_Page::support_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Support', 'scrim' ) . '</a>';
+	$menu  = scrim_footer_links( (int) ( $attrs['ref'] ?? 0 ) );
+	if ( $menu ) {
+		foreach ( $menu as $l ) {
+			$links[] = '<a href="' . esc_url( $l['url'] ) . '">' . esc_html( $l['label'] ) . '</a>';
+		}
+	} else {
+		$pp = scrim_privacy_url();
+		if ( $pp ) {
+			$links[] = '<a href="' . esc_url( $pp ) . '">' . esc_html__( 'Privacy', 'scrim' ) . '</a>';
+		}
+		if ( class_exists( 'CN_Page' ) && CN_Page::support_url() ) {
+			$links[] = '<a href="' . esc_url( CN_Page::support_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Support', 'scrim' ) . '</a>';
+		}
 	}
 	$out = '<div class="scrim-footer-wrap"><p>' . implode( ' · ', $links ) . '</p>' . scrim_credit_html();
 	return '<div class="wp-block-scrim-footer">' . $out . '</div></div>';
@@ -240,11 +190,10 @@ function scrim_credit_html() {
 
 /*
  * The site's shared parts, for pages that print their own document and top bar: the video
- * wall, the aid-cuts tracker, AI Progress (#110). Each keeps its own crumb and actions; these
- * give every bar the same logo, menu, accents and footer credit. Without this theme the
+ * wall, the aid-cuts tracker, AI Progress (#110). These give every bar the same logo, menu
+ * (inc/menus.php: scrim_site_menu, scrim_site_section), accents and footer credit. Without this theme the
  * filters return their defaults and those pages look as they always have.
  */
-add_filter( 'scrim_site_menu', static fn() => scrim_render_site_menu() );
 add_filter( 'scrim_site_logo', static fn() => scrim_logo_set() );
 add_filter( 'scrim_site_credit', static fn() => scrim_credit_html() );
 add_filter( 'scrim_site_privacy_url', static fn() => scrim_privacy_url() );
@@ -269,14 +218,16 @@ add_action(
 	'init',
 	function () {
 		$v = wp_get_theme( get_template() )->get( 'Version' );
-		wp_register_script( 'scrim-blocks-editor', get_template_directory_uri() . '/assets/js/blocks-editor.js', [ 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-server-side-render', 'wp-i18n' ], $v, true );
+		wp_register_script( 'scrim-blocks-editor', get_template_directory_uri() . '/assets/js/blocks-editor.js', [ 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-data', 'wp-core-data', 'wp-server-side-render', 'wp-i18n' ], $v, true );
+		$ref    = [ 'ref' => [ 'type' => 'number', 'default' => 0 ] ];
 		$blocks = [
-			'logo'         => [ __( 'Scrim logo', 'scrim' ), 'scrim_render_logo' ],
-			'site-menu'    => [ __( 'Scrim site menu', 'scrim' ), 'scrim_render_site_menu' ],
-			'theme-toggle' => [ __( 'Light/dark toggle', 'scrim' ), 'scrim_render_theme_toggle' ],
-			'footer'       => [ __( 'Scrim footer', 'scrim' ), 'scrim_render_footer' ],
+			'logo'         => [ __( 'Scrim logo', 'scrim' ), static fn() => scrim_render_logo(), [] ],
+			'section'      => [ __( 'Scrim section', 'scrim' ), static fn() => scrim_render_section(), [] ],
+			'site-menu'    => [ __( 'Scrim site menu', 'scrim' ), static fn( $a ) => scrim_render_site_menu( [ 'ref' => (int) ( $a['ref'] ?? 0 ) ] ), $ref ],
+			'theme-toggle' => [ __( 'Light/dark toggle', 'scrim' ), static fn() => scrim_render_theme_toggle(), [] ],
+			'footer'       => [ __( 'Scrim footer', 'scrim' ), static fn( $a ) => scrim_render_footer( $a ), $ref ],
 		];
-		foreach ( $blocks as $slug => [ $title, $cb ] ) {
+		foreach ( $blocks as $slug => [ $title, $cb, $attrs ] ) {
 			register_block_type(
 				'scrim/' . $slug,
 				[
@@ -284,7 +235,8 @@ add_action(
 					'title'           => $title,
 					'category'        => 'theme',
 					'editor_script'   => 'scrim-blocks-editor',
-					'render_callback' => static fn() => $cb(),
+					'attributes'      => $attrs,
+					'render_callback' => static fn( $a = [] ) => $cb( (array) $a ),
 					'supports'        => [ 'html' => false ],
 				]
 			);

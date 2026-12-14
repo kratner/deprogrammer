@@ -9,9 +9,9 @@
    - Light/dark: follows the system until the visitor picks one with the toggle; the choice is
      saved as localStorage "cn-theme" (the wall's key, so one choice covers the whole site) and
      applied by an inline <head> script before first paint (inc/chrome.php).
-   - Chrome: the top bar (.scrim-top), the site menu (.scrim-menu), the toggle (.scrim-theme)
+   - Chrome: the top bar (.scrim-top), the site menu's colors (.scrim-menu), the section (.scrim-crumb), the toggle (.scrim-theme)
      and the footer (.scrim-footer) match the wall's .cn-top / .cn-footer. The wall prints the
-     same menu markup and styles it in network.css. */
+     same menu, which brings its own CSS (inc/menus.php); network.css maps its colors. */
 
 /* ---------- Tokens ---------- */
 :root {
@@ -125,36 +125,21 @@ body.admin-bar .wp-site-blocks > header.wp-block-template-part:has(.scrim-top) {
 	.scrim-logo .scrim-logo-mark { display: block; height: 32px; }
 }
 
-/* ---------- Site menu (same markup on the wall: wall/assets/network.css .scrim-menu) ---------- */
-.scrim-menu { position: relative; display: flex; align-items: center; }
-.scrim-menu ul { list-style: none; margin: 0; padding: 0; }
-.scrim-menu-list { display: flex; align-items: center; gap: 2px; }
-.scrim-menu a {
-	display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px;
-	font: 600 13px/1.2 var(--wp--preset--font-family--inter, Inter, system-ui, sans-serif);
-	color: var(--scrim-ink-2); text-decoration: none; white-space: nowrap;
+/* ---------- Site menu: its own CSS comes with it (inc/menus.php); this maps its colors ---------- */
+.scrim-menu {
+	--sm-font: var(--wp--preset--font-family--inter, Inter, system-ui, sans-serif);
+	--sm-ink: var(--scrim-ink); --sm-ink-2: var(--scrim-ink-2); --sm-muted: var(--scrim-muted);
+	--sm-chip: var(--scrim-chip); --sm-line: var(--scrim-line); --sm-surface: var(--scrim-surface);
+	--sm-raised: var(--scrim-raised); --sm-r: var(--scrim-r); --sm-shadow: var(--scrim-shadow);
 }
-.scrim-menu a:hover { background: var(--scrim-chip); color: var(--scrim-ink); }
-.scrim-menu a[aria-current="page"] { background: var(--scrim-chip); color: var(--scrim-ink); }
-.scrim-menu-more { display: none; position: relative; }
-.scrim-menu-more > summary {
-	list-style: none; cursor: pointer; width: 36px; height: 36px; border-radius: 50%;
-	border: 1px solid var(--scrim-line); background: var(--scrim-surface); color: var(--scrim-ink);
-	display: grid; place-items: center;
-}
-.scrim-menu-more > summary::-webkit-details-marker { display: none; }
-.scrim-menu-more > summary:hover { border-color: var(--scrim-ink); }
-.scrim-menu-more > summary svg { width: 18px; height: 18px; }
-.scrim-menu-more > ul {
-	position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; min-width: 220px; max-width: calc(100vw - 32px);
-	padding: 6px; display: grid; gap: 2px;
-	background: var(--scrim-raised); border: 1px solid var(--scrim-line); border-radius: var(--scrim-r); box-shadow: var(--scrim-shadow);
-}
-.scrim-menu-more > ul a { display: flex; width: 100%; border-radius: 8px; min-height: 40px; white-space: normal; }
-@media (max-width: 860px) {
-	.scrim-menu-list { display: none; }
-	.scrim-menu-more { display: block; }
-}
+
+/* ---------- Section ("/ Data" after the logo: where the page sits in the menu) ---------- */
+.scrim-crumb { display: inline-flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.scrim-crumb-sep { color: var(--scrim-muted); }
+.scrim-crumb a, .scrim-crumb > span:last-child { color: var(--scrim-ink-2); text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+.scrim-crumb a:hover { color: var(--scrim-ink); text-decoration: underline; }
+.scrim-top-row > .wp-block-scrim-section { margin-left: -2px !important; }
+@media (max-width: 599px) { .scrim-crumb { display: none; } }
 
 /* ---------- Light/dark toggle (the wall's .cn-theme) ---------- */
 .scrim-theme {

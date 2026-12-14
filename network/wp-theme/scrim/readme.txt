@@ -32,10 +32,16 @@ Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 * The whole site takes the video wall's look: Inter (bundled), the wall's light and
   dark colors, its rounded buttons and chips, and its light/dark toggle (the same
   saved choice as the wall's, so the two always match).
-* New header: logo, the site's menu (from the Navigation menu, or the top-level
-  pages when there is none) and the light/dark toggle. On phones the menu folds
-  into a button and the logo becomes the small mark.
-* New footer: site name, Privacy and Support links, and the Scrim credit.
+* New header: logo, the page's section ("/ Data"), the site's menu and the
+  light/dark toggle. Submenus open as dropdowns. On phones the menu folds into a
+  button and the logo becomes the small mark.
+* Menus: pick a Navigation menu on the Site menu and Footer blocks in the Site
+  Editor. Left on Automatic, they keep the menus the previous theme's header and
+  footer used, so switching to Scrim keeps the site's menus.
+* The section is where the page sits in the menu; posts belong to the page that
+  lists them. The video wall and the data pages share the same menu and section.
+* New footer: site name, the footer's links (Privacy and Support when there are
+  none), and the Scrim credit.
 * Blog lists show excerpts; posts keep the text column for the byline and the
   previous/next links. A post with no author shows only its categories.
 * Sites that saved the old 0.3 Deprogrammer styles move to the new ones once;

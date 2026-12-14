@@ -4,7 +4,7 @@
    wall's: the page follows the system until the visitor picks; the choice is saved as
    localStorage "cn-theme" (the wall's key) and applied before first paint by an inline <head>
    script (inc/chrome.php). The button is hidden in the HTML so it only shows when this runs.
-   The site menu's narrow-screen panel closes on Escape and on a click outside it. */
+   The site menu brings its own small script (inc/menus.php). */
 (function () {
 	'use strict';
 	var root = document.documentElement;
@@ -28,14 +28,5 @@
 			label();
 		});
 		if (media && media.addEventListener) media.addEventListener('change', label);
-	});
-
-	var menus = document.querySelectorAll('.scrim-menu-more');
-	document.addEventListener('click', function (e) {
-		menus.forEach(function (d) { if (d.open && !d.contains(e.target)) d.open = false; });
-	});
-	document.addEventListener('keydown', function (e) {
-		if (e.key !== 'Escape') return;
-		menus.forEach(function (d) { if (d.open) { d.open = false; d.querySelector('summary').focus(); } });
 	});
 })();

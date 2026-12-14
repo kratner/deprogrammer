@@ -50,7 +50,8 @@ $proj_now = (int) round( ( $proj['total']['central'] ?? 0 ) * $frac );
 
 <?php
 // The site's shared parts (logo, menu, footer credit), when the Scrim theme provides them (#110).
-$site_menu = (string) apply_filters( 'scrim_site_menu', '' );
+$site_menu    = (string) apply_filters( 'scrim_site_menu', '' );
+$site_section = apply_filters( 'scrim_site_section', null ); // [ label, url ]: where this page sits in the site's menu.
 $site_logo = apply_filters( 'scrim_site_logo', null );
 $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_logo : [
 	'light' => ACT_URL . 'assets/logo/logo-light.svg',
@@ -67,7 +68,11 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 				<img class="act-logo-mark" src="<?php echo esc_url( $site_logo['mark'] ?: $site_logo['light'] ); ?>" alt="" aria-hidden="true" width="34" height="34">
 			</a>
 			<span class="act-brand-sep" aria-hidden="true">/</span>
-			<span class="act-crumb"><?php esc_html_e( 'Tracker', 'aid-cuts-tracker' ); ?></span>
+			<?php if ( is_array( $site_section ) && ! empty( $site_section['label'] ) ) : ?>
+				<a class="act-crumb" href="<?php echo esc_url( $site_section['url'] ); ?>"><?php echo esc_html( $site_section['label'] ); ?></a>
+			<?php else : ?>
+				<span class="act-crumb"><?php esc_html_e( 'Tracker', 'aid-cuts-tracker' ); ?></span>
+			<?php endif; ?>
 		</div>
 		<div class="act-top-actions">
 			<?php echo $site_menu; // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped by the theme. ?>
