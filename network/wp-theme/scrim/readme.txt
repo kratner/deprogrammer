@@ -3,7 +3,7 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.1
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,19 @@ engine's settings (Footer credit) or remove it in the Site Editor.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.0 =
+* The whole site takes the video wall's look: Inter (bundled), the wall's light and
+  dark colors, its rounded buttons and chips, and its light/dark toggle (the same
+  saved choice as the wall's, so the two always match).
+* New header: logo, the site's menu (from the Navigation menu, or the top-level
+  pages when there is none) and the light/dark toggle. On phones the menu folds
+  into a button and the logo becomes the small mark.
+* New footer: site name, Privacy and Support links, and the Scrim credit.
+* Blog lists show excerpts; posts keep the text column for the byline and the
+  previous/next links. A post with no author shows only its categories.
+* Sites that saved the old 0.3 Deprogrammer styles move to the new ones once;
+  the old styles are kept in the option scrim_styles_before_040.
 
 = 0.3.1 =
 * Brand logos can be SVG files (WordPress keeps no image sizes for them, so the
@@ -81,21 +94,11 @@ License: SIL Open Font License, 1.1, https://opensource.org/licenses/OFL-1.1
 Reference: https://github.com/tonsky/FiraCode
 Source: https://fonts.google.com/specimen/Fira+Code
 
-Manrope Font
-Copyright (c) 2018 The Manrope Project Authors
+Inter Font
+Copyright (c) 2016 The Inter Project Authors
 License: SIL Open Font License, 1.1, https://opensource.org/licenses/OFL-1.1
-Reference: https://github.com/sharanda/manrope
-Source: https://fonts.google.com/specimen/Manrope
-
-Platypi Font
-License: SIL Open Font License, 1.1, https://opensource.org/licenses/OFL-1.1
-Reference: https://github.com/d-sargent/platypi
-Source: https://fonts.google.com/specimen/Platypi
-
-Ysabeau Office Font
-License: SIL Open Font License, 1.1, https://opensource.org/licenses/OFL-1.1
-Reference: https://github.com/CatharsisFonts/Ysabeau
-Source: https://fonts.google.com/specimen/Ysabeau+Office
+Reference: https://github.com/rsms/inter
+Source: the @fontsource-variable/inter package (latin and latin-ext subsets, variable weight)
 
 === Images ===
 

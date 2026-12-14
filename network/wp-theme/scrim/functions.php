@@ -237,3 +237,9 @@ add_action( 'admin_notices', 'scrim_theme_engine_notice' );
 
 /* Brand settings for the video wall: Appearance → Customize → Brand (0.3.0). */
 require_once get_template_directory() . '/inc/brand.php';
+
+/* The video wall's look for the whole site: tokens, light/dark, header and footer (0.4.0, #110). */
+require_once get_template_directory() . '/inc/chrome.php';
+
+/* One-time steps when the theme updates (0.4.0: the old Deprogrammer preset → the new one). */
+require_once get_template_directory() . '/inc/upgrade.php';

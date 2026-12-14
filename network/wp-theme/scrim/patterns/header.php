@@ -4,7 +4,10 @@
  * Slug: scrim/header
  * Categories: header
  * Block Types: core/template-part/header
- * Description: Site header with the logo (or the site title when there is no logo) and navigation.
+ * Description: The video wall's top bar: logo, the site menu and the light/dark toggle.
+ *
+ * 0.4.0 (kratner/planning #110): the same bar as the wall page, so every page looks like it.
+ * The menu is edited in Appearance → Editor → Navigation.
  *
  * @package WordPress
  * @subpackage Scrim
@@ -12,20 +15,13 @@
  */
 
 ?>
-<!-- wp:group {"align":"full","layout":{"type":"default"}} -->
-<div class="wp-block-group alignfull">
-	<!-- wp:group {"layout":{"type":"constrained"}} -->
-	<div class="wp-block-group">
-		<!-- wp:group {"align":"wide","style":{"spacing":{"padding":{"top":"var:preset|spacing|30","bottom":"var:preset|spacing|30"}}},"layout":{"type":"flex","flexWrap":"nowrap","justifyContent":"space-between"}} -->
-		<div class="wp-block-group alignwide" style="padding-top:var(--wp--preset--spacing--30);padding-bottom:var(--wp--preset--spacing--30)">
-			<!-- wp:site-logo {"width":300} /-->
-			<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|10"}},"layout":{"type":"flex","flexWrap":"nowrap","justifyContent":"right"}} -->
-			<div class="wp-block-group">
-				<!-- wp:navigation {"overlayBackgroundColor":"base","overlayTextColor":"contrast","layout":{"type":"flex","justifyContent":"right","flexWrap":"wrap"}} /-->
-			</div>
-			<!-- /wp:group -->
-		</div>
-		<!-- /wp:group -->
+<!-- wp:group {"align":"full","className":"scrim-top","layout":{"type":"default"}} -->
+<div class="wp-block-group alignfull scrim-top">
+	<!-- wp:group {"className":"scrim-top-row","layout":{"type":"default"}} -->
+	<div class="wp-block-group scrim-top-row">
+		<!-- wp:scrim/logo /-->
+		<!-- wp:scrim/site-menu /-->
+		<!-- wp:scrim/theme-toggle /-->
 	</div>
 	<!-- /wp:group -->
 </div>
