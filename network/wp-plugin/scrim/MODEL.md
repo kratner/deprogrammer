@@ -413,3 +413,18 @@ Themes (#84).
   domain.
 - Deploy: classes moved between the plugins, so `deploy.sh` stages both plugins and the
   theme on the server and swaps all folders in one command.
+
+## Brand settings in the theme (Scrim 1.24.0 + theme 0.3.0, #98)
+
+- The engine reads `scrim_wall_brand` (`accent`, `accent_dark`; hex) and prints the wall's
+  accent as CSS variables after `network.css`: `--cn-accent`, `--cn-accent-soft` and
+  `--cn-accent-ink` (white or near-black, whichever reads better on the accent), for light
+  and dark mode, plus the hero/player overlay accent (`--scrim-accent`, `--scrim-glow`).
+  No filter value means the Deprogrammer greens, unchanged.
+- The Scrim theme adds Appearance → Customize → Brand (`inc/brand.php`): the wall's name,
+  the two accent colors and three logos (light, dark, small mark). It hooks
+  `scrim_wall_name`, `scrim_wall_brand` and `scrim_wall_logo` at priority 20, so a set value
+  wins over a host plugin's (channel-network); an empty field leaves the host's value.
+- What it doesn't change: colors saved inside panes and stages (a text pane's color is the
+  pane's own and is edited in Studio), Studio's own interface green, and the page title next
+  to the logo (that's the WordPress page's title).
