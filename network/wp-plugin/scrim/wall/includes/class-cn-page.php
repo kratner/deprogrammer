@@ -72,6 +72,7 @@ final class CN_Page {
 		}
 		wp_enqueue_style( 'channel-network-inter', 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap', [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style( 'channel-network', CN_URL . 'assets/network.css', [ 'channel-network-inter' ], CN_VERSION );
+		wp_add_inline_style( 'channel-network', self::brand_css() ); // the site's brand colors (scrim_wall_brand)
 		if ( CN_History::is_view() ) {
 			// The history view is its own small app: no members, forms or feeds code.
 			wp_enqueue_style( 'channel-network-history', CN_URL . 'assets/history.css', [ 'channel-network' ], CN_VERSION );
@@ -323,6 +324,7 @@ final class CN_Page {
 <link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim.css?ver=' . $v ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim-panes.css?ver=' . $v ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( $scrim . 'canvas.css?ver=' . $v ); ?>">
+<style><?php echo self::brand_css(); // phpcs:ignore WordPress.Security.EscapeOutput -- built from validated hex colors. ?></style>
 </head><body class="cn scrim-canvas">
 <header class="cn-top">
 	<div class="cn-wrap cn-top-row">
@@ -342,6 +344,45 @@ final class CN_Page {
 <script src="<?php echo esc_url( $scrim . 'scrim-panes.js?ver=' . $v ); ?>"></script>
 </body></html>
 		<?php
+	}
+
+	/**
+	 * Brand colors (#98, 1.24.0): the 'scrim_wall_brand' filter gives [ 'accent' => light-mode
+	 * accent, 'accent_dark' => dark-mode and overlay accent ] as #rgb/#rrggbb; the Scrim theme
+	 * fills it from Appearance → Customize → Brand. Missing or invalid values keep network.css
+	 * and scrim.css's own greens. Returns CSS for after network.css ('' when nothing is set).
+	 */
+	public static function brand_css() {
+		$b    = (array) apply_filters( 'scrim_wall_brand', [] );
+		$hex  = static fn( $c ) => is_string( $c ) && preg_match( '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $c ) ? strtolower( $c ) : '';
+		$lite = $hex( $b['accent'] ?? '' );
+		$dark = $hex( $b['accent_dark'] ?? '' );
+		if ( '' === $lite && '' === $dark ) {
+			return '';
+		}
+		$lite = '' !== $lite ? $lite : $dark;
+		$dark = '' !== $dark ? $dark : $lite;
+		// Text on the accent: white or near-black, whichever has more contrast (WCAG ratio).
+		$ink = static function ( $c ) {
+			$c = ltrim( $c, '#' );
+			if ( 3 === strlen( $c ) ) {
+				$c = $c[0] . $c[0] . $c[1] . $c[1] . $c[2] . $c[2];
+			}
+			$l = 0;
+			foreach ( [ 0.2126, 0.7152, 0.0722 ] as $i => $w ) {
+				$v  = hexdec( substr( $c, $i * 2, 2 ) ) / 255;
+				$l += $w * ( $v <= 0.03928 ? $v / 12.92 : ( ( $v + 0.055 ) / 1.055 ) ** 2.4 );
+			}
+			// Higher contrast ratio wins: white (L 1) or #12151a (L ~0.0075).
+			return ( 1.05 / ( $l + 0.05 ) ) >= ( ( $l + 0.05 ) / 0.0575 ) ? '#ffffff' : '#12151a';
+		};
+		$soft = static fn( $c, $pct ) => 'color-mix(in srgb, ' . $c . ' ' . $pct . '%, transparent)';
+		$dk   = '--cn-accent:' . $dark . ';--cn-accent-soft:' . $soft( $dark, 18 ) . ';--cn-accent-ink:' . $ink( $dark ) . ';';
+		return ':root{--cn-accent:' . $lite . ';--cn-accent-soft:' . $soft( $dark, 18 ) . ';--cn-accent-ink:' . $ink( $lite ) . ';}'
+			. '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){' . $dk . '}}'
+			. ':root[data-theme="dark"]{' . $dk . '}'
+			// Overlays sit on video (always dark), so they take the dark-mode accent.
+			. 'html .scrim-hero,html .cn-player-scrim,html .cn-player-band{--scrim-accent:' . $dark . ';--scrim-accent-deep:' . $lite . ';--scrim-glow:' . $soft( $dark, 35 ) . ';}';
 	}
 
 	/**

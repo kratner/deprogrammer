@@ -3,7 +3,7 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,11 @@ engine's settings (Footer credit) or remove it in the Site Editor.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.3.0 =
+* Appearance → Customize → Brand: the video wall's name, accent colors (light mode;
+  dark mode and overlays) and logo (light, dark, small mark). Defaults keep the
+  Deprogrammer greens. Colors saved inside panes keep their own values.
 
 = 0.2.0 =
 * The engine is now its own plugin, Scrim (split out of Channel Network). The notice

@@ -234,3 +234,6 @@ function scrim_theme_engine_notice() {
 	);
 }
 add_action( 'admin_notices', 'scrim_theme_engine_notice' );
+
+/* Brand settings for the video wall: Appearance → Customize → Brand (0.3.0). */
+require_once get_template_directory() . '/inc/brand.php';
