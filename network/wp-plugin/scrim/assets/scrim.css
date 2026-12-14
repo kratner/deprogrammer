@@ -629,10 +629,24 @@ body.admin-bar .scrim-hero.is-framed { height: auto; }
 .scrim-hero.is-framed .scrim-stage > .scrim-pane--info.is-placed { flex: 0 1 calc(var(--w, 40) * 1%); max-width: none; min-width: min(100%, 260px); }
 .scrim-hero.is-framed .scrim-hero-controls { right: var(--scrim-inset, 16px); bottom: 14px; }
 @media (min-width: 1440px) and (min-aspect-ratio: 3 / 2) {
-	/* Two columns: the hero column scrolls with its content instead of pinning a full-height frame. */
-	.cn-layout--hero .scrim-hero.is-framed { position: relative; top: auto; height: auto; }
-	body.admin-bar .cn-layout--hero .scrim-hero.is-framed { top: auto; height: auto; }
-	.cn-layout--hero .scrim-hero.is-framed .scrim-hero-media { width: 100%; }
+	/* Two columns (1.24.1): the framed hero stays pinned in its column like any hero. Keith,
+	   2026-12-13: scrolling it away left 2/3 of the screen empty below the hero. The video
+	   shrinks so the band under it (measured by scrim.js as --scrim-band-h) fits on screen;
+	   a band too tall even for a small video scrolls inside the column. */
+	.cn-layout--hero .scrim-hero.is-framed {
+		position: sticky;
+		top: var(--cn-top-h, 106px);
+		height: calc(100svh - var(--cn-top-h, 106px));
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+	}
+	body.admin-bar .cn-layout--hero .scrim-hero.is-framed { top: calc(var(--cn-top-h, 106px) + 32px); height: calc(100svh - var(--cn-top-h, 106px) - 32px); }
+	.cn-layout--hero .scrim-hero.is-framed .scrim-hero-media {
+		width: min(100%, calc((100svh - var(--cn-top-h, 106px) - var(--scrim-band-h, 150px)) * 16 / 9));
+		min-width: min(100%, 400px);
+	}
+	body.admin-bar .cn-layout--hero .scrim-hero.is-framed .scrim-hero-media { width: min(100%, calc((100svh - var(--cn-top-h, 106px) - 32px - var(--scrim-band-h, 150px)) * 16 / 9)); }
 }
 
 /* A Scrim video in the hero (1.18.0): our own <video>, cover-fitted like the poster. */

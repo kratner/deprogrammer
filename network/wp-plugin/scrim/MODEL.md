@@ -428,3 +428,16 @@ Themes (#84).
 - What it doesn't change: colors saved inside panes and stages (a text pane's color is the
   pane's own and is edited in Studio), Studio's own interface green, and the page title next
   to the logo (that's the WordPress page's title).
+
+## Framed hero stays pinned in two columns (1.24.1)
+
+- Keith, 2026-12-13 (1919×921): with a YouTube (framed) hero in the two-column layout, the
+  hero scrolled away with the page and left 2/3 of the screen empty beside the right column.
+  "We should prevent this on all screen resolutions and layouts."
+- Now the framed hero is pinned like a Scrim-video hero: sticky under the top bar (and the
+  admin bar), exactly the screen's height. `scrim.js` measures the band under the video
+  (`--scrim-band-h`, ResizeObserver), and the video's width is set so video + band fit:
+  `min(100%, (100svh - top bar - band) × 16/9)`, never under 400px. A band too tall for that
+  scrolls inside the hero column (`overflow-y: auto`), so the column is never empty.
+- One-column layouts (under 1440px wide, or narrower than 3:2) are unchanged: the hero sits
+  above the page there, so nothing is left beside it.
