@@ -58,6 +58,7 @@ $cn_fmt = static function ( $ymd, $fmt = 'M j, Y' ) {
 			<h1 class="cn-title"><?php esc_html_e( 'Watch history', 'channel-network' ); ?></h1>
 		</div>
 		<div class="cn-top-actions">
+			<?php echo CN_Page::site_menu(); // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped by the theme. ?>
 			<a class="cn-back-link" href="<?php echo esc_url( $cn_home ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span><?php esc_html_e( 'Back to the network', 'channel-network' ); ?></span></a>
 			<button type="button" class="cn-theme" aria-label="<?php esc_attr_e( 'Switch between light and dark mode', 'channel-network' ); ?>" hidden>
 				<svg class="cn-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>

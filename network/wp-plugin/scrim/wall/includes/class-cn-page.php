@@ -66,6 +66,15 @@ final class CN_Page {
 		return ! is_wp_error( $r );
 	}
 
+	/**
+	 * The site's menu for the top bar, from the theme (the Scrim theme hooks it; 1.28.0).
+	 * Empty when the active theme adds none. The theme builds and escapes the markup.
+	 */
+	public static function site_menu() {
+		$html = apply_filters( 'scrim_wall_site_menu', '' );
+		return is_string( $html ) ? $html : '';
+	}
+
 	public static function support_url() {
 		return (string) CN_Settings::get( 'support_url' );
 	}

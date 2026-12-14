@@ -79,6 +79,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 			<h1 class="cn-title"><?php echo esc_html( get_the_title( $cn_page ) ); ?></h1>
 		</div>
 		<div class="cn-top-actions">
+			<?php echo CN_Page::site_menu(); // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped by the theme. ?>
 			<?php if ( CN_Page::support_url() ) : ?>
 				<a class="cn-support-link" href="<?php echo esc_url( CN_Page::support_url() ); ?>" target="_blank" rel="noopener" data-support="topbar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><?php esc_html_e( 'Support', 'channel-network' ); ?></a>
 			<?php endif; ?>

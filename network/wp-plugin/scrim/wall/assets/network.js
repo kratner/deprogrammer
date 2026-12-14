@@ -57,6 +57,16 @@
 	var hlImg = document.querySelector('.cn-hl-feature img[data-hi]');
 	if (hlImg) upgradeLead(hlImg.closest('.cn-hl-feature'));
 
+	/* ---- Site menu panel (1.28.0): close on a click outside it and on Escape ---- */
+	(function () {
+		var more = document.querySelector('.scrim-menu-more');
+		if (!more) return;
+		document.addEventListener('click', function (e) { if (more.open && !more.contains(e.target)) more.open = false; });
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' && more.open) { more.open = false; var s = more.querySelector('summary'); if (s) s.focus(); }
+		});
+	})();
+
 	/* ---- Light/dark toggle ----
 	   The page follows the system setting until the visitor picks one; the choice is kept
 	   in localStorage and applied by an inline script in <head> before first paint. The

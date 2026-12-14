@@ -569,4 +569,14 @@
 	if (endNote) endNote.hidden = false;
 	// Web fonts can change the bar's height after first layout.
 	if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { var a = anchor(); measure(); buildLabels(); if (a && startDay) restore(a); updateThumb(); render(); });
+
+	/* ---- Site menu panel (1.28.0): close on a click outside it and on Escape ---- */
+	(function () {
+		var more = document.querySelector('.scrim-menu-more');
+		if (!more) return;
+		document.addEventListener('click', function (e) { if (more.open && !more.contains(e.target)) more.open = false; });
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' && more.open) { more.open = false; var s = more.querySelector('summary'); if (s) s.focus(); }
+		});
+	})();
 })();
