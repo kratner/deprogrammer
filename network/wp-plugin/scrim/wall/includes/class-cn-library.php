@@ -24,7 +24,9 @@
  *
  *   Videos may also be Vimeo (1.29.0): "provider": "vimeo", "id": "76979871" (or a vimeo.com
  *   "url"), with "thumb" and "channel_url" (its picture and author page; looked up from
- *   Vimeo when missing). Vimeo channels in "channels" are a later step of #98.
+ *   Vimeo when missing). Channels may be Vimeo too (1.30.0): "provider": "vimeo",
+ *   "id": "staff" (a person) or "channels/staffpicks" (a Vimeo channel), or a vimeo.com "url"
+ *   (a link to one of its videos works too, looked up on import). "also" is YouTube only.
  *
  * - Matching: categories on key, channels and videos on provider + id. A row that matches
  *   and differs is updated; a new one is added; anything not in the file is left alone.
@@ -33,8 +35,7 @@
  *   (a fresh install, the test-bed sub-site) gets its whole lineup from an import. Videos
  *   become Highlights (cn_highlights), keeping their added time, pin and archive state so the
  *   wall ages them the same way. New videos go after the existing ones, in file order.
- * - Providers: only YouTube for now. Other providers' rows are listed as skipped until the
- *   provider step of #98 lands.
+ * - Providers: YouTube and Vimeo. Other providers' rows are listed as skipped.
  * - A row given by URL is resolved on import (a channel @handle needs a YouTube lookup);
  *   a dry run reports it as "looked up on import".
  * - Not in the file: Scrim stages, panes and videos (scrim/export bundles carry those), the
@@ -128,9 +129,10 @@ final class CN_Library {
 			'source'     => home_url( '/' ),
 			'categories' => array_map( static fn( $c ) => [ 'key' => (string) $c['key'], 'label' => (string) $c['label'] ], CN_Lineup::categories() ),
 			'channels'   => array_map( static function ( $c ) {
-				$row = [
-					'provider' => 'youtube',
-					'id'       => (string) $c['channelId'],
+				$prov = Scrim_Providers::channel_provider( (string) $c['channelId'] );
+				$row  = [
+					'provider' => $prov,
+					'id'       => 'youtube' === $prov ? (string) $c['channelId'] : preg_replace( '~^[a-z]+:~', '', (string) $c['channelId'] ),
 					'name'     => (string) $c['name'],
 					'url'      => (string) $c['url'],
 					'category' => (string) $c['category'],
@@ -239,7 +241,7 @@ final class CN_Library {
 				continue;
 			}
 			$prov = strtolower( (string) ( $c['provider'] ?? 'youtube' ) );
-			if ( 'youtube' !== $prov ) {
+			if ( ! in_array( $prov, [ 'youtube', 'vimeo' ], true ) ) {
 				$skip( sprintf( 'provider "%s" isn\'t supported yet', $prov ) );
 				continue;
 			}
@@ -248,10 +250,19 @@ final class CN_Library {
 				$skip( '' === $cat ? 'needs a category' : sprintf( 'category "%s" isn\'t on this site or in the file', $cat ) );
 				continue;
 			}
-			$cid = preg_match( '/^UC[\w-]{22}$/', (string) ( $c['id'] ?? '' ) ) ? (string) $c['id']
-				: ( preg_match( '~youtube\.com/channel/(UC[\w-]{22})~', (string) ( $c['url'] ?? '' ), $m ) ? $m[1] : '' );
 			$name = mb_substr( trim( sanitize_text_field( (string) ( $c['name'] ?? '' ) ) ), 0, 120 );
 			$url  = esc_url_raw( (string) ( $c['url'] ?? '' ) );
+			if ( 'vimeo' === $prov ) { // 1.30.0: id "staff" or "channels/staffpicks", or a vimeo.com link
+				$cid = '' !== (string) ( $c['id'] ?? '' ) ? Scrim_Providers::channel_id( 'vimeo:' . preg_replace( '~^vimeo:~', '', (string) $c['id'] ) ) : '';
+				$cid = '' !== $cid ? $cid : Scrim_Providers::channel_id( $url );
+				if ( '' === $cid && ( '' === $url || ! Scrim_Providers::parse( $url ) ) ) {
+					$skip( 'needs a Vimeo channel id or link' );
+					continue;
+				}
+			} else {
+				$cid = preg_match( '/^UC[\w-]{22}$/', (string) ( $c['id'] ?? '' ) ) ? (string) $c['id']
+					: ( preg_match( '~youtube\.com/channel/(UC[\w-]{22})~', (string) ( $c['url'] ?? '' ), $m ) ? $m[1] : '' );
+			}
 			if ( '' === $cid && preg_match( '~youtube\.com/(@[^/?#]+)~i', $url, $m ) ) {
 				$cid = $handles[ strtolower( rawurldecode( $m[1] ) ) ] ?? '';
 			}
@@ -260,7 +271,7 @@ final class CN_Library {
 					$skip( 'needs a channel id (UC…) or url' );
 					continue;
 				}
-				if ( $dry_run ) { // resolving a handle is a YouTube request: leave it for the real import
+				if ( $dry_run ) { // resolving a handle or a video's channel is a request: leave it for the real import
 					$r['added'][] = ( '' !== $name ? $name : $url ) . ' (looked up on import)';
 					continue;
 				}
@@ -273,6 +284,14 @@ final class CN_Library {
 				$name = '' !== $name ? $name : $found['name'];
 				$url  = $found['url'];
 			}
+			if ( 'vimeo' === $prov && ! isset( $have[ $cid ] ) && ! isset( $seen[ $cid ] ) && ! $dry_run ) {
+				$found = CN_Lineup_Admin::resolve_vimeo( $cid ); // a new Vimeo channel: check its feed is there, and take its name
+				if ( is_wp_error( $found ) ) {
+					$skip( $found->get_error_message() );
+					continue;
+				}
+				$name = '' !== $name ? $name : $found['name'];
+			}
 			if ( isset( $seen[ $cid ] ) ) {
 				$skip( 'listed twice in the file' );
 				continue;
@@ -281,7 +300,7 @@ final class CN_Library {
 			$cur          = $have[ $cid ] ?? null;
 			$row          = [
 				'name'      => '' !== $name ? $name : (string) ( $cur['name'] ?? $cid ),
-				'url'       => '' !== $url ? $url : (string) ( $cur['url'] ?? 'https://www.youtube.com/channel/' . $cid ),
+				'url'       => '' !== $url ? $url : (string) ( $cur['url'] ?? Scrim_Providers::channel_url( $cid ) ),
 				'channelId' => $cid,
 				'category'  => $cat,
 				'weight'    => isset( $c['weight'] ) ? max( 1, min( 100, (int) $c['weight'] ) ) : ( $cur ? CN_Lineup::weight( $cur ) : max( 1, (int) $median ) ),
@@ -289,7 +308,7 @@ final class CN_Library {
 			if ( ! empty( $c['network'] ) ) {
 				$row['network'] = mb_substr( sanitize_text_field( (string) $c['network'] ), 0, 120 );
 			}
-			$also = array_values( array_filter( (array) ( $c['also'] ?? [] ), static fn( $x ) => is_string( $x ) && preg_match( '/^UC[\w-]{22}$/', $x ) ) );
+			$also = 'vimeo' === $prov ? [] : array_values( array_filter( (array) ( $c['also'] ?? [] ), static fn( $x ) => is_string( $x ) && preg_match( '/^UC[\w-]{22}$/', $x ) ) );
 			if ( $also ) {
 				$row['mergedFanChannels'] = array_map( static fn( $x ) => [ 'channelId' => $x ], $also );
 			}

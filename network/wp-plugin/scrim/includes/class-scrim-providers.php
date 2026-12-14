@@ -19,8 +19,9 @@
  * framed like YouTube: its API terms (§3.4 Player Integrity) forbid anything over its
  * player, so its panes go around the video (Scrim_Model::overlays_ok).
  *
- * Vimeo: public videos by numeric id. Unlisted videos (a link with a privacy hash) and
- * Vimeo channels in the lineup are later steps of #98.
+ * Vimeo: public videos by numeric id. Unlisted videos (a link with a privacy hash) are a
+ * later step of #98. Vimeo channels can be in the lineup (1.30.0): channel_id() and
+ * channel_feed() below, read by CN_Feeds.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -199,6 +200,57 @@ final class Scrim_Providers {
 	 *
 	 * @return array{title:string,channel:string,channel_url:string,thumb:string,duration:int}|null
 	 */
+	/** First path parts on vimeo.com that are site pages, not people. */
+	const VIMEO_NOT_USERS = [ 'about', 'album', 'api', 'apps', 'blog', 'business', 'categories', 'channels', 'cookie_policy', 'create', 'embed', 'enterprise', 'event', 'events', 'explore', 'features', 'groups', 'help', 'home', 'integrations', 'jobs', 'join', 'live', 'log_in', 'manage', 'ondemand', 'partners', 'people', 'plans', 'pricing', 'privacy', 'search', 'settings', 'showcase', 'site_map', 'solutions', 'stock', 'terms', 'upgrade', 'upload', 'video', 'watch', 'webinars' ];
+
+	/**
+	 * A channel on another host (1.30.0, #98): its lineup id from a link, or ''. YouTube
+	 * channels keep their UC… ids and are resolved by CN_Lineup_Admin.
+	 *   vimeo.com/<user>            → vimeo:<user>
+	 *   vimeo.com/channels/<name>   → vimeo:channels/<name>
+	 * A Vimeo video link isn't a channel: look the video up first (lookup() gives channel_url).
+	 */
+	public static function channel_id( $input ) {
+		$s = trim( (string) $input );
+		if ( self::is_channel_id( $s ) ) {
+			return strtolower( $s );
+		}
+		$url   = preg_match( '~^https?://~i', $s ) ? $s : 'https://' . $s;
+		$parts = wp_parse_url( $url );
+		if ( ! preg_match( '~^(www\.)?vimeo\.com$~', strtolower( (string) ( $parts['host'] ?? '' ) ) ) ) {
+			return '';
+		}
+		$seg = array_values( array_filter( explode( '/', (string) ( $parts['path'] ?? '' ) ), 'strlen' ) );
+		if ( 'channels' === strtolower( $seg[0] ?? '' ) && preg_match( '~^[A-Za-z0-9_-]{2,64}$~', $seg[1] ?? '' ) ) {
+			return 'vimeo:channels/' . strtolower( $seg[1] );
+		}
+		$u = strtolower( $seg[0] ?? '' );
+		if ( preg_match( '~^[a-z0-9_-]{2,64}$~', $u ) && ! ctype_digit( $u ) && ! in_array( $u, self::VIMEO_NOT_USERS, true ) ) {
+			return 'vimeo:' . $u;
+		}
+		return '';
+	}
+
+	/** Is this a lineup id for a channel on another host? */
+	public static function is_channel_id( $id ) {
+		return (bool) preg_match( '~^vimeo:(channels/)?[A-Za-z0-9_-]{2,64}$~', (string) $id );
+	}
+
+	/** The host of a lineup channel id: YouTube's UC… ids have no prefix. */
+	public static function channel_provider( $channel_id ) {
+		return self::is_channel_id( $channel_id ) ? 'vimeo' : 'youtube';
+	}
+
+	/** The channel's page on its host. */
+	public static function channel_url( $channel_id ) {
+		return self::is_channel_id( $channel_id ) ? 'https://vimeo.com/' . substr( $channel_id, 6 ) : 'https://www.youtube.com/channel/' . $channel_id;
+	}
+
+	/** The channel's public feed (Vimeo: RSS 2.0 with Media RSS, about the last 10-20 uploads). */
+	public static function channel_feed( $channel_id ) {
+		return self::is_channel_id( $channel_id ) ? self::channel_url( $channel_id ) . '/videos/rss' : '';
+	}
+
 	public static function lookup( $provider, $id ) {
 		if ( 'vimeo' !== $provider || ! self::is_id( 'vimeo', $id ) ) {
 			return null;
