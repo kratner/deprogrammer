@@ -37,7 +37,7 @@ defined( 'ABSPATH' ) || exit;
 	<div class="cn-player-inner">
 		<div class="cn-player-bar">
 			<p class="cn-player-title"></p>
-			<a class="cn-player-yt" href="#" target="_blank" rel="noopener"><?php esc_html_e( 'Open on YouTube', 'channel-network' ); ?></a>
+			<a class="cn-player-yt" href="#" target="_blank" rel="noopener" data-label-vimeo="<?php esc_attr_e( 'Open on Vimeo', 'channel-network' ); ?>"><?php esc_html_e( 'Open on YouTube', 'channel-network' ); ?></a>
 			<button type="button" class="cn-player-close" aria-label="<?php esc_attr_e( 'Close', 'channel-network' ); ?>">×</button>
 		</div>
 		<div class="cn-player-frame"></div>

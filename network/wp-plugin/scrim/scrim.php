@@ -27,6 +27,7 @@ define( 'SCRIM_VERSION', '1.28.1' );
 define( 'SCRIM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SCRIM_URL', plugin_dir_url( __FILE__ ) );
 
+require_once SCRIM_DIR . 'includes/class-scrim-providers.php'; // video hosts (#98, 1.29.0)
 require_once SCRIM_DIR . 'includes/class-scrim-model.php';     // overlay model (#81)
 require_once SCRIM_DIR . 'includes/class-scrim-sync.php';      // import/export bundles
 require_once SCRIM_DIR . 'includes/class-scrim-starter.php';   // starter pane set (#83)

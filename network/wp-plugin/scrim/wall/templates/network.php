@@ -26,7 +26,7 @@ $cn_hl_more  = $cn_hl ? CN_Highlights::archive( $cn_hl ) : []; // "See all highl
 // screen under the top bar. When it's the first highlight, the Highlighted section starts at
 // the second one (its feature card is skipped). In Studio's canvas (1.16.0), the video being edited.
 $cn_hero     = CN_Page::hero();
-$cn_hero_hl  = $cn_hero && 'youtube' === $cn_hero['provider'] && $cn_hl && $cn_hl[0]['id'] === $cn_hero['id'];
+$cn_hero_hl  = $cn_hero && 'file' !== $cn_hero['provider'] && $cn_hl && $cn_hl[0]['id'] === $cn_hero['id'];
 $cn_hl_shown = $cn_hl && ( ! $cn_hero_hl || count( $cn_hl ) > 1 || $cn_hl_more || CN_Members::enabled() );
 $cn_show     = CN_Showcase::cards();
 // Sections "Edit this page" can reorder and hide (keys match CN_Members::sanitize_layout()).
@@ -227,6 +227,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 	<?php if ( $cn_hl_shown ) :
 		$cn_f   = CN_Highlights::card( $cn_hl[0], 0 );
 		$cn_fimg = 'https://i.ytimg.com/vi/' . $cn_f['id'];
+		$cn_f_yt = 'youtube' === $cn_f['provider']; // a Vimeo highlight (1.29.0) has one picture, from Vimeo
 		?>
 	<section class="cn-wrap cn-section cn-highlights" id="cn-highlights" data-section="highlights" aria-labelledby="cn-hl-h">
 		<div class="cn-stream-head">
@@ -261,11 +262,11 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 		<?php if ( ! $cn_hero_hl ) : ?>
 		<article class="cn-card cn-hl-feature" data-cat="<?php echo esc_attr( $cn_f['cat'] ); ?>" data-ch="<?php echo esc_attr( $cn_f['channel_id'] ); ?>" data-ts="0">
 			<a class="cn-thumb" href="<?php echo esc_url( CN_Highlights::watch_url( $cn_f['id'] ) ); ?>" data-video="<?php echo esc_attr( $cn_f['id'] ); ?>" data-title="<?php echo esc_attr( $cn_f['title'] ); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-				<img src="<?php echo esc_url( $cn_fimg . '/hqdefault.jpg' ); ?>" srcset="<?php echo esc_attr( $cn_fimg . '/mqdefault.jpg 320w, ' . $cn_fimg . '/hqdefault.jpg 480w, ' . $cn_fimg . '/sddefault.jpg 640w' ); ?>" sizes="(max-width: 759px) 100vw, 60vw" alt="" width="480" height="270" loading="eager" fetchpriority="high" decoding="async" data-hi>
+				<?php if ( $cn_f_yt ) : ?><img src="<?php echo esc_url( $cn_fimg . '/hqdefault.jpg' ); ?>" srcset="<?php echo esc_attr( $cn_fimg . '/mqdefault.jpg 320w, ' . $cn_fimg . '/hqdefault.jpg 480w, ' . $cn_fimg . '/sddefault.jpg 640w' ); ?>"<?php else : ?><img src="<?php echo esc_url( Scrim_Providers::thumbs( $cn_f['provider'], $cn_f['video'], $cn_f['thumb'] )[1] ); ?>"<?php endif; ?> sizes="(max-width: 759px) 100vw, 60vw" alt="" width="480" height="270" loading="eager" fetchpriority="high" decoding="async" data-hi>
 				<span class="cn-tag"><?php echo esc_html( $cn_f['cat_label'] ); ?></span>
 				<span class="cn-play" aria-hidden="true"></span>
 			</a>
-			<?php if ( CN_Members::enabled() ) : ?>
+			<?php if ( CN_Members::enabled() && $cn_f_yt ) : ?>
 				<button type="button" class="cn-save" aria-pressed="false" aria-label="<?php esc_attr_e( 'Save for later', 'channel-network' ); ?>" data-video="<?php echo esc_attr( $cn_f['id'] ); ?>" data-title="<?php echo esc_attr( $cn_f['title'] ); ?>" data-channel-id="<?php echo esc_attr( $cn_f['channel_id'] ); ?>" data-channel="<?php echo esc_attr( $cn_f['channel_name'] ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></button>
 			<?php endif; ?>
 			<div class="cn-hl-body">

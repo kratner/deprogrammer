@@ -7,10 +7,11 @@
      stages and cues work the same for any source: play(), pause(), mute(), unmute(),
      isMuted(), time(), seek(t), duration(), state(), on(ev, fn) with events 'ready',
      'playing', 'paused', 'ended', 'error', plus captions(on) and captionsShowing().
-     youtube: the IFrame API. file (1.18.0): a Scrim video, a file the site plays in its own
+     youtube: the IFrame API. vimeo (1.29.0): Vimeo's Player.js. file (1.18.0): a Scrim video, a file the site plays in its own
      <video> element. Scrim.overlays[provider] says whether panes may sit on top of that
      provider's player: YouTube's terms forbid it (Required Minimum Functionality,
-     "Overlays and frames"), so YouTube stages are framed, with panes around the video.
+     "Overlays and frames"), and Vimeo's do too, so their stages are framed, with panes
+     around the video.
    - Captions (Scrim.captions): the hero keeps captions readable. While they show, the
      video is framed so the caption area is never cropped, and anything marked
      data-scrim-guard (panes, controls) moves clear of it unless the creator chose
@@ -142,6 +143,126 @@
 						onError: function (e) { em.emit('error', e && e.data); }
 					}
 				});
+			}, function (err) { em.emit('error', err); });
+			return ctl;
+		}
+	};
+
+	/* ---------- Vimeo adapter (1.29.0, #98: "provider interface, Vimeo first") ----------
+	   Vimeo's Player.js. Its calls answer with promises, so the clock is kept from its
+	   timeupdate events (time() must answer at once, for the panes). Vimeo, like YouTube,
+	   forbids anything over its player (Scrim.overlays.vimeo is false): its panes are framed.
+	   A background player asks for no controls; Vimeo honors that only on its paid plans,
+	   so on a free account's video the controls may show. dnt: no Vimeo tracking cookies. */
+	var vimeoReady = null;
+	function loadVimeo() {
+		if (vimeoReady) return vimeoReady;
+		vimeoReady = new Promise(function (resolve, reject) {
+			if (window.Vimeo && window.Vimeo.Player) { resolve(window.Vimeo); return; }
+			var s = document.createElement('script');
+			s.src = 'https://player.vimeo.com/api/player.js';
+			s.async = true;
+			s.onload = function () { window.Vimeo && window.Vimeo.Player ? resolve(window.Vimeo) : reject(new Error('Vimeo API missing')); };
+			s.onerror = function () { reject(new Error('Vimeo API failed to load')); };
+			document.head.appendChild(s);
+		});
+		return vimeoReady;
+	}
+	Scrim.loadVimeo = loadVimeo;
+
+	Scrim.providers.vimeo = {
+		create: function (mount, id, opts) {
+			opts = opts || {};
+			var full = !!opts.player;
+			var em = emitter(), player = null, ready = false, muted = !full, wantPlay = !!opts.autoplay, wantCC = opts.captions;
+			var now = 0, dur = 0, st = 'loading', ccOn = false, gone = false, pending = false;
+			function quiet(p) { if (p && p.catch) p.catch(function () { /* refused or gone */ }); }
+			var ctl = {
+				on: em.on,
+				play: function () {
+					wantPlay = true;
+					/* One play at a time: a second play() while the first is starting leaves Vimeo
+					   stuck at 0:00 (found 2026-12-14), and the hero calls play() on every
+					   visibility change. */
+					if (!ready || pending || st === 'playing' || st === 'buffering') return;
+					pending = true;
+					var p = player.play();
+					var done = function () { pending = false; };
+					setTimeout(done, 5000); /* never wait for good on a promise Vimeo doesn't answer */
+					/* Autoplay with sound can be refused: fall back to muted, as a background video is. */
+					if (p && p.then) p.then(done, function () { done(); if (!muted) { muted = true; quiet(player.setMuted(true)); ctl.play(); } });
+					else done();
+				},
+				pause: function () { wantPlay = false; if (ready) quiet(player.pause()); },
+				mute: function () { muted = true; if (ready) quiet(player.setMuted(true)); },
+				unmute: function () { muted = false; if (ready) { quiet(player.setMuted(false)); quiet(player.setVolume(1)); } },
+				isMuted: function () { return muted; },
+				/* Captions: Vimeo draws them in its frame; on/off only, like YouTube. */
+				captions: function (on) {
+					wantCC = on;
+					if (!ready) return;
+					if (on === false) { ccOn = false; quiet(player.disableTextTrack()); return; }
+					player.getTextTracks().then(function (tracks) {
+						if (!tracks || !tracks.length) return;
+						var lang = opts.lang || 'en';
+						var t = tracks.filter(function (x) { return (x.language || '').toLowerCase().indexOf(lang) === 0; })[0] || tracks[0];
+						return player.enableTextTrack(t.language, t.kind).then(function () { ccOn = true; });
+					}).catch(function () { /* no captions */ });
+				},
+				captionsShowing: function () { return ready && wantCC !== false && ccOn; },
+				destroy: function () { wantPlay = false; gone = true; try { if (player) quiet(player.destroy()); } catch (e) { /* gone */ } player = null; ready = false; },
+				time: function () { return now; },
+				seek: function (t) { now = Math.max(0, t); if (ready) quiet(player.setCurrentTime(now)); },
+				duration: function () { return dur; },
+				state: function () { return ready ? st : 'loading'; }
+			};
+			loadVimeo().then(function (V) {
+				if (gone) return;
+				var el = document.createElement('div');
+				el.className = 'scrim-vimeo';
+				mount.appendChild(el);
+				var vo = {
+					id: Number(id),
+					/* Never autoplay here: autoplay plus the play() at ready leaves Vimeo stuck at 0:00
+					   (found 2026-12-14). ready starts it instead, once. */
+					autoplay: false, muted: !full, loop: !full && opts.loop !== false,
+					controls: full, keyboard: full, pip: full,
+					playsinline: true, dnt: true, title: false, byline: false, portrait: false
+				};
+				if (wantCC === true) vo.texttrack = opts.lang || 'en'; /* only when asked: false would be sent as text */
+				player = new V.Player(el, vo);
+				player.ready().then(function () {
+					if (gone) return;
+					ready = true;
+					var f = el.querySelector('iframe');
+					if (f) {
+						if (full) {
+							f.title = opts.title || 'Vimeo video';
+							f.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
+							f.setAttribute('allowfullscreen', '');
+						} else {
+							f.setAttribute('tabindex', '-1');
+							f.setAttribute('aria-hidden', 'true');
+							f.title = opts.title || 'Background video';
+						}
+					}
+					quiet(player.getDuration().then(function (d) { dur = d || 0; }));
+					if (muted) quiet(player.setMuted(true));
+					if (wantCC === false) ctl.captions(false); else if (wantCC === true) ctl.captions(true);
+					st = 'cued';
+					if (wantPlay) ctl.play();
+					em.emit('ready');
+				}, function (err) { em.emit('error', err); });
+				player.on('timeupdate', function (d) { now = d.seconds || 0; if (d.duration) dur = d.duration; });
+				player.on('seeked', function (d) { now = d.seconds || 0; });
+				player.on('bufferstart', function () { if (st === 'playing') st = 'buffering'; });
+				player.on('bufferend', function () { if (st === 'buffering') st = 'playing'; });
+				player.on('play', function () { st = 'playing'; });
+				player.on('playing', function () { st = 'playing'; em.emit('playing'); });
+				player.on('pause', function () { if (st !== 'ended') { st = 'paused'; em.emit('paused'); } });
+				player.on('ended', function () { st = 'ended'; em.emit('ended'); });
+				player.on('texttrackchange', function (d) { ccOn = !!(d && d.language); });
+				player.on('error', function (e) { em.emit('error', e && e.name); });
 			}, function (err) { em.emit('error', err); });
 			return ctl;
 		}

@@ -157,6 +157,7 @@ final class CN_Wall {
 				'note'    => (string) ( $h['note'] ?? '' ),
 				'pinned'  => ! empty( $h['pinned'] ),
 				'flag'    => $flag,
+				'poster'  => 'youtube' === $card['provider'] ? '' : Scrim_Providers::thumbs( $card['provider'], $card['video'], $card['thumb'] )[0], // Vimeo (1.29.0)
 			];
 		}
 		$watched = CN_Lineup::watched();
@@ -222,7 +223,10 @@ final class CN_Wall {
 				'label'     => 'Earlier highlights',
 				'sub'       => 'Behind "See all highlights" on the page, newest first.',
 				'collapsed' => true,
-				'items'     => array_map( static fn( $h ) => [ 'id' => $h['id'], 'title' => $h['title'], 'channel' => CN_Highlights::card( $h, 0 )['channel_name'] ], array_slice( $archive, 0, 60 ) ),
+				'items'     => array_map( static function ( $h ) {
+					$c = CN_Highlights::card( $h, 0 );
+					return [ 'id' => $h['id'], 'title' => $h['title'], 'channel' => $c['channel_name'], 'poster' => 'youtube' === $c['provider'] ? '' : Scrim_Providers::thumbs( $c['provider'], $c['video'], $c['thumb'] )[0] ];
+				}, array_slice( $archive, 0, 60 ) ),
 			],
 		];
 	}

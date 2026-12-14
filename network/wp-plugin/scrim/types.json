@@ -72,7 +72,7 @@
     }
   },
   "stageVideo": {
-    "provider": { "kind": "enum", "options": ["youtube", "file"], "default": "youtube", "label": "Source: youtube (panes go around the video) or file (a Scrim video: panes may sit on top)" },
+    "provider": { "kind": "enum", "options": ["youtube", "vimeo", "file"], "default": "youtube", "label": "Source: youtube or vimeo (panes go around the video) or file (a Scrim video: panes may sit on top)" },
     "id":       { "kind": "video", "default": "" }
   },
   "source": {

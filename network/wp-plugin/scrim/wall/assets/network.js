@@ -236,22 +236,23 @@
 			}
 			if (!a || e.defaultPrevented || e.button !== 0) return;
 			var id = a.getAttribute('data-video');
-			if (!/^[\w-]{11}$/.test(id)) return;
+			var v = videoOf(id);
+			if (!v) return;
 			e.preventDefault();
 			opener = a;
 			var scrim = hasScrim(id);
-			if (scrim) playScrim(id, a.getAttribute('data-title') || 'YouTube video');
+			if (scrim) playScrim(id, a.getAttribute('data-title') || v.label);
 			else {
 				var iframe = document.createElement('iframe');
-				iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1';
-				iframe.title = a.getAttribute('data-title') || 'YouTube video';
+				iframe.src = v.embed;
+				iframe.title = a.getAttribute('data-title') || v.label;
 				iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
 				frame.replaceChildren(iframe);
 			}
 			title.textContent = a.getAttribute('data-title') || '';
 			yt.hidden = false;
-			yt.textContent = ytLabel;
-			yt.href = 'https://www.youtube.com/watch?v=' + id;
+			yt.textContent = v.provider === 'vimeo' ? (yt.getAttribute('data-label-vimeo') || 'Open on Vimeo') : ytLabel;
+			yt.href = v.watch;
 			dlg.showModal();
 			openInfo = cardInfo(a); openedAt = Date.now();
 			if (scrim) openInfo.scrim = true;
@@ -268,11 +269,19 @@
 		function qs(url, params) {
 			return url + (url.indexOf('?') === -1 ? '?' : '&') + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
 		}
-		function hasScrim(id) {
-			var S = window.Scrim;
-			return !!(scrimSet[id] && S && S.providers && S.providers.youtube && typeof S.stage === 'function' && window.fetch);
+		/* A card's video (1.29.0): a YouTube id, or "vimeo:ID" for a Vimeo highlight. */
+		function videoOf(key) {
+			var m = /^vimeo:(\d{3,12})$/.exec(key || '');
+			if (m) return { provider: 'vimeo', id: m[1], label: 'Vimeo video', embed: 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1&dnt=1', watch: 'https://vimeo.com/' + m[1] };
+			if (/^[\w-]{11}$/.test(key || '')) return { provider: 'youtube', id: key, label: 'YouTube video', embed: 'https://www.youtube-nocookie.com/embed/' + key + '?autoplay=1&rel=0&modestbranding=1', watch: 'https://www.youtube.com/watch?v=' + key };
+			return null;
 		}
-		function playScrim(id, label) {
+		function hasScrim(key) {
+			var S = window.Scrim, v = videoOf(key);
+			return !!(v && scrimSet[key] && S && S.providers && S.providers[v.provider] && typeof S.stage === 'function' && window.fetch);
+		}
+		function playScrim(key, label) {
+			var v = videoOf(key), id = v.id;
 			var box = document.createElement('div'), mount = document.createElement('div'), stage = document.createElement('div');
 			box.className = 'cn-player-scrim';
 			mount.className = 'cn-player-mount';
@@ -282,14 +291,14 @@
 			box.appendChild(mount);
 			box.appendChild(stage);
 			frame.replaceChildren(box);
-			var ctl = window.Scrim.providers.youtube.create(mount, id, { player: true, autoplay: true, title: label });
+			var ctl = window.Scrim.providers[v.provider].create(mount, id, { player: true, autoplay: true, title: label });
 			/* Phones: cues go in a band under the video, as on the hero (1.15.0). */
 			var band = document.createElement('div');
 			band.className = 'cn-player-band scrim-cues-flow';
 			band.hidden = true;
 			frame.parentNode.insertBefore(band, frame.nextSibling);
 			var p = playing = { ctl: ctl, entry: null, band: band };
-			fetch(scrimCfg.stage + (scrimCfg.stage.indexOf('?') === -1 ? '?' : '&') + 'id=' + encodeURIComponent(id), { credentials: 'omit' })
+			fetch(qs(scrimCfg.stage, v.provider === 'youtube' ? { id: id } : { provider: v.provider, id: id }), { credentials: 'omit' })
 				.then(function (r) { return r.ok ? r.json() : null; })
 				.then(function (doc) {
 					if (!doc || playing !== p) return;

@@ -127,7 +127,7 @@ class Scrim_Studio {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( 'Not allowed.', 403 );
 		}
-		$video = isset( $_GET['video'] ) ? preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_GET['video'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		$video = isset( $_GET['video'] ) ? preg_replace( '/[^A-Za-z0-9_:-]/', '', wp_unslash( $_GET['video'] ) ) : ''; // "vimeo:ID" too (1.29.0) // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
 		$cc    = isset( $_GET['captions'] ) ? sanitize_key( wp_unslash( $_GET['captions'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( '' === $video ) {
 			wp_die( 'No video.', 400 );
@@ -183,16 +183,21 @@ class Scrim_Studio {
 		register_rest_route( 'scrim/v1', '/studio/video', [
 			'methods'             => 'GET',
 			'permission_callback' => static fn() => current_user_can( 'manage_options' ),
-			'args'                => [ 'id' => [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,40}$', 'required' => true ] ],
+			'args'                => [ 'id' => [ 'type' => 'string', 'pattern' => '^([a-z]+:)?[A-Za-z0-9_-]{3,40}$', 'required' => true ] ],
 			'callback'            => static function ( $r ) {
-				$id   = (string) $r['id'];
-				$prov = preg_match( '/^[0-9a-f]{8}-[0-9a-f-]{27}$/', $id ) ? 'file' : 'youtube';
+				// A video key (1.29.0): a YouTube id, a Scrim video uid, or "vimeo:ID".
+				$k    = Scrim_Providers::split( (string) $r['id'] );
+				[ $prov, $id ] = $k ?? [ 'youtube', (string) $r['id'] ];
 				$st   = Scrim_Model::stage_for( $prov, $id );
 				$q    = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => [ 'publish', 'draft' ], 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => $prov . ':' . $id ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
 				$base = [ 'id' => $id, 'provider' => $prov, 'stage' => $q ? (int) $q[0] : null, 'live' => (bool) $st, 'overlays' => Scrim_Model::overlays_ok( $prov ) ];
 				if ( 'file' === $prov ) {
 					$src = Scrim_Model::source( $id, true );
 					return $base + [ 'title' => $src['title'] ?? '', 'description' => $src['description'] ?? '', 'poster' => $src['poster'] ?? '', 'src' => $src['src'] ?? '', 'credit' => $src['credit'] ?? '' ];
+				}
+				if ( 'youtube' !== $prov ) {
+					$m = Scrim_Providers::lookup( $prov, $id ) ?? [];
+					return $base + [ 'title' => $m['title'] ?? '', 'description' => '', 'summary' => '', 'channel' => $m['channel'] ?? '', 'channel_id' => '', 'duration' => (int) ( $m['duration'] ?? 0 ), 'poster' => Scrim_Providers::thumbs( $prov, $id, $m['thumb'] ?? '' )[1] ];
 				}
 				return $base + Scrim_Model::video_meta( $id );
 			},

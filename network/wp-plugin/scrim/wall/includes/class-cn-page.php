@@ -145,6 +145,13 @@ final class CN_Page {
 		// runtime loads whenever any video has a live stage (1.14.0).
 		$scrim_on = CN_Plugin::has_scrim(); // the Scrim plugin (1.22.0): without it, no hero or overlays
 		$scrimmed = $scrim_on ? Scrim_Model::live_videos( 'youtube' ) : [];
+		if ( $scrim_on ) { // other hosts' scrims, by their card key ("vimeo:ID"), 1.29.0
+			foreach ( array_diff( Scrim_Providers::hosted(), [ 'youtube' ] ) as $p ) {
+				foreach ( Scrim_Model::live_videos( $p ) as $v ) {
+					$scrimmed[] = Scrim_Providers::key( $p, $v );
+				}
+			}
+		}
 		$sa       = $scrim_on ? SCRIM_URL . 'assets/' : '';
 		$sv       = $scrim_on ? SCRIM_VERSION : '';
 		$canvas   = '' !== self::$canvas_video;
@@ -252,7 +259,7 @@ final class CN_Page {
 	 */
 	public static function hero_ref() {
 		if ( '' !== self::$canvas_video ) {
-			return [ 'provider' => self::$canvas_provider, 'id' => self::$canvas_video ];
+			return [ 'provider' => self::$canvas_provider, 'id' => self::canvas_player_id() ];
 		}
 		if ( ! CN_Settings::get( 'hero' ) || ! CN_Plugin::has_scrim() ) { // the hero is Scrim's (1.22.0)
 			return null;
@@ -262,7 +269,11 @@ final class CN_Page {
 			return [ 'provider' => $c['provider'], 'id' => $c['id'] ];
 		}
 		$cur = CN_Highlights::current();
-		return $cur ? [ 'provider' => 'youtube', 'id' => $cur[0]['id'] ] : null;
+		if ( ! $cur ) {
+			return null;
+		}
+		[ $prov, $vid ] = CN_Highlights::provider_of( $cur[0]['id'] ); // "vimeo:ID" since 1.29.0
+		return [ 'provider' => $prov, 'id' => $vid ];
 	}
 
 	/**
@@ -281,8 +292,9 @@ final class CN_Page {
 			}
 			$c += [ 'note' => '', 'cat' => '', 'cat_label' => '' ];
 		} else {
-			$c             = self::hero_card( $ref['id'] );
-			$c['provider'] = 'youtube';
+			$c             = self::hero_card( Scrim_Providers::key( $ref['provider'], $ref['id'] ) );
+			$c['provider'] = $ref['provider'];
+			$c['video']    = $ref['id'];
 		}
 		if ( '' !== self::$canvas_video ) {
 			$c['captions'] = self::$canvas_cc;
@@ -321,14 +333,14 @@ final class CN_Page {
 		if ( ! isset( $_GET['scrim_canvas'] ) || ! current_user_can( 'manage_options' ) || ! CN_Plugin::has_scrim() ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
-		$video = preg_replace( '/[^A-Za-z0-9_-]/', '', wp_unslash( $_GET['scrim_canvas'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		$video = preg_replace( '/[^A-Za-z0-9_:-]/', '', wp_unslash( $_GET['scrim_canvas'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
 		if ( '' === $video ) {
 			return;
 		}
 		$cc                 = isset( $_GET['scrim_cc'] ) ? sanitize_key( wp_unslash( $_GET['scrim_cc'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		self::$canvas          = true;
 		self::$canvas_video    = $video;
-		self::$canvas_provider = preg_match( '/^[0-9a-f-]{36}$/', $video ) ? 'file' : 'youtube'; // a Scrim video's uid
+		self::$canvas_provider = self::canvas_provider_of( $video ); // a Scrim video's uid, "vimeo:ID", or a YouTube id
 		self::$canvas_cc    = in_array( $cc, [ 'on', 'viewer', 'off' ], true ) ? $cc : 'on';
 		add_filter( 'show_admin_bar', '__return_false' );
 		add_filter( 'body_class', static fn( $c ) => array_merge( $c, [ 'scrim-canvas' ] ) );
@@ -339,6 +351,21 @@ final class CN_Page {
 				header( 'X-Frame-Options: SAMEORIGIN' );
 			}
 		);
+	}
+
+	/** The canvas video's host: 'file' for a Scrim video uid, else by its key (1.29.0). */
+	private static function canvas_provider_of( $video ) {
+		if ( preg_match( '/^[0-9a-f-]{36}$/', $video ) ) {
+			return 'file';
+		}
+		$k = Scrim_Providers::split( $video );
+		return $k ? $k[0] : 'youtube';
+	}
+
+	/** The canvas video's id as its player wants it ("vimeo:ID" → ID). */
+	private static function canvas_player_id() {
+		$k = Scrim_Providers::split( self::$canvas_video );
+		return $k && 'file' !== $k[0] ? $k[1] : self::$canvas_video;
 	}
 
 	/** In canvas mode, the hero card for the video being edited; else null. */
@@ -352,6 +379,11 @@ final class CN_Page {
 			if ( $x['id'] === $video ) {
 				return CN_Highlights::card( $x, $i );
 			}
+		}
+		[ $prov, $vid ] = CN_Highlights::provider_of( $video );
+		if ( 'youtube' !== $prov ) {
+			$m = Scrim_Providers::lookup( $prov, $vid ) ?? [];
+			return CN_Highlights::card( [ 'id' => $video, 'title' => $m['title'] ?? $vid, 'channel' => $m['channel'] ?? '', 'channel_url' => $m['channel_url'] ?? '', 'thumb' => $m['thumb'] ?? '' ], 0 );
 		}
 		$m = Scrim_Model::video_meta( $video );
 		return CN_Highlights::card( [ 'id' => $video, 'title' => '' !== $m['title'] ? $m['title'] : $video, 'channel' => $m['channel'] ?? '', 'channel_id' => $m['channel_id'] ?? '' ], 0 );
@@ -369,8 +401,8 @@ final class CN_Page {
 			exit;
 		}
 		self::$canvas          = true;
-		self::$canvas_video    = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $video );
-		self::$canvas_provider = preg_match( '/^[0-9a-f-]{36}$/', self::$canvas_video ) ? 'file' : 'youtube';
+		self::$canvas_video    = preg_replace( '/[^A-Za-z0-9_:-]/', '', (string) $video );
+		self::$canvas_provider = self::canvas_provider_of( self::$canvas_video );
 		self::$canvas_cc       = (string) $captions;
 		$cn_hero               = self::hero();
 		$v                   = SCRIM_VERSION; // Studio only calls this when Scrim is active

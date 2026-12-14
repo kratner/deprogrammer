@@ -51,6 +51,12 @@ class Scrim_Abilities {
 		return wp_register_ability( $name, $args );
 	}
 
+	/** A video key ("abc…" YouTube, a Scrim uid, or "vimeo:ID", 1.29.0) as the stage index stores it: "provider:id". */
+	public static function video_meta_key( $key ) {
+		$k = Scrim_Providers::split( $key );
+		return $k ? $k[0] . ':' . $k[1] : 'youtube:' . $key;
+	}
+
 	public static function req( array $schema, array $required ) {
 		return [ 'type' => 'object', 'properties' => $schema, 'required' => $required, 'additionalProperties' => false ];
 	}
@@ -60,7 +66,7 @@ class Scrim_Abilities {
 		$id  = [ 'type' => 'integer', 'minimum' => 1, 'description' => 'Post id.' ];
 		$doc = [ 'type' => 'object', 'description' => 'The document (see scrim/MODEL.md and scrim-pane-types).', 'additionalProperties' => true ];
 		$st  = [ 'type' => 'string', 'enum' => [ 'publish', 'draft' ], 'description' => 'publish = used on the site; draft = saved but not used.' ];
-		$vid = [ 'type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{6,40}$', 'description' => 'YouTube video id, or a Scrim video uid.' ];
+		$vid = [ 'type' => 'string', 'pattern' => '^([a-z]+:)?[A-Za-z0-9_-]{3,40}$', 'description' => 'YouTube video id, a Scrim video uid, or vimeo:ID.' ];
 		$by_id   = self::req( [ 'id' => $id ], [ 'id' ] );
 		$save    = self::req( [ 'id' => $id, 'title' => [ 'type' => 'string' ], 'status' => $st, 'doc' => $doc ], [ 'doc' ] );
 
@@ -93,11 +99,11 @@ class Scrim_Abilities {
 				if ( ! empty( $in['id'] ) ) {
 					return self::get( Scrim_Model::STAGE, (int) $in['id'] );
 				}
-				$q = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => ( preg_match( '/^[0-9a-f-]{36}$/', (string) ( $in['video'] ?? '' ) ) ? 'file:' : 'youtube:' ) . ( $in['video'] ?? '' ) ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+				$q = get_posts( [ 'post_type' => Scrim_Model::STAGE, 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_scrim_video', 'meta_value' => self::video_meta_key( (string) ( $in['video'] ?? '' ) ) ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
 				return $q ? self::get( Scrim_Model::STAGE, (int) $q[0] ) : new WP_Error( 'scrim_none', 'No published stage for that video.' );
 			}, self::req( [ 'id' => $id, 'video' => $vid ], [] ), $ro );
 
-		self::add( 'scrim/save-stage', 'Create or update a stage', 'Saves a stage: {"video": {"provider": "youtube"|"file", "id": ...}, "cues": [...]}. provider "file" = a Scrim video (its uid): panes play on top. provider "youtube": panes always play around the video, never on it (YouTube forbids overlays). A cue\'s "pane" is a saved pane id or an inline pane. One published stage per video is used on the page (the most recently changed).',
+		self::add( 'scrim/save-stage', 'Create or update a stage', 'Saves a stage: {"video": {"provider": "youtube"|"vimeo"|"file", "id": ...}, "cues": [...]}. provider "file" = a Scrim video (its uid): panes play on top. provider "youtube" or "vimeo" (its numeric id): panes always play around the video, never on it (both forbid overlays). A cue\'s "pane" is a saved pane id or an inline pane. One published stage per video is used on the page (the most recently changed).',
 			static fn( $in ) => self::save( Scrim_Model::STAGE, $in ), $save );
 
 		self::add( 'scrim/delete-stage', 'Delete a stage', 'Moves a stage to the trash; its video shows no cues.',
@@ -119,7 +125,7 @@ class Scrim_Abilities {
 			static fn( $in ) => self::delete( Scrim_Model::SOURCE, (int) $in['id'] ), $by_id, [ 'destructive' => true, 'idempotent' => true ] );
 
 		self::add( 'scrim/export', 'Export a bundle', 'Scrim videos, panes and stages as a bundle with permanent uids, for importing on another site. With "video" (a YouTube id, or a Scrim video\'s uid), only that video\'s stage, the panes it uses and, for a Scrim video, the video itself (as its file URL; on import, a Scrim video already on the site is kept as it is).',
-			static fn( $in = null ) => Scrim_Sync::export( ! empty( $in['video'] ) ? ( preg_match( '/^[0-9a-f]{8}-[0-9a-f-]{27}$/', (string) $in['video'] ) ? 'file:' : 'youtube:' ) . $in['video'] : '' ), self::req( [ 'video' => $vid ], [] ), $ro );
+			static fn( $in = null ) => Scrim_Sync::export( ! empty( $in['video'] ) ? self::video_meta_key( (string) $in['video'] ) : '' ), self::req( [ 'video' => $vid ], [] ), $ro );
 
 		self::add( 'scrim/import', 'Import a bundle', 'Applies a bundle from scrim/export: creates new documents, updates changed ones (matched by uid), deletes nothing. Use dry_run first to see what would change.',
 			static fn( $in ) => Scrim_Sync::import( $in['bundle'] ?? null, ! empty( $in['dry_run'] ) ), self::req( [ 'bundle' => [ 'type' => 'object', 'additionalProperties' => true, 'description' => 'A bundle from scrim/export.' ], 'dry_run' => [ 'type' => 'boolean', 'default' => false ] ], [ 'bundle' ] ), [ 'idempotent' => true ] );

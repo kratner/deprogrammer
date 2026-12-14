@@ -15,7 +15,7 @@ services:
   wordpress:
     image: wordpress:php8.2-apache
     depends_on: [db]
-    ports: ["8088:80"]
+    ports: ["${CN_DEV_PORT:-8088}:80"]
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_USER: wp
