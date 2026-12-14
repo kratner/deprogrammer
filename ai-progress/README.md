@@ -54,3 +54,7 @@ Same as the Aid Cuts Tracker: the page sends its own Open Graph and Twitter card
 removes Yoast's; the share row offers the phone's share sheet, Copy link, Facebook, X,
 Bluesky, Substack and Image for Instagram. GA4 `share` events carry `item_id: ai-progress`,
 and `kofi_click` events carry `page: ai-progress`.
+
+## With the Scrim theme (plugin 1.1.0, kratner/planning#110)
+
+When deprogrammer.org runs the Scrim theme, this page's top bar takes the site's shared parts from it: the logo (Scrim settings, else Channel Network's), the site menu, the accent colors (Site Editor palette), and the footer's Privacy link and "Made with Scrim" credit. The bar then runs full width like the video wall's and every other page's. The page keeps its own crumb and its Video wall, Tip and Share buttons. Under any other theme the filters (`scrim_site_menu`, `scrim_site_logo`, `scrim_site_brand`, `scrim_site_credit`, `scrim_site_privacy_url`) return nothing and the page looks as before.

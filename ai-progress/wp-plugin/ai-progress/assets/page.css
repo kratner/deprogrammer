@@ -322,3 +322,52 @@ a.act-crumb:hover { text-decoration: underline; }
 	.aip-chart { min-height: 340px; }
 	.aip-scen li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* ---- The site's shared bar parts (#110) ----
+   With the Scrim theme on, the header carries the site's menu (.scrim-menu from the theme) and
+   lines up with the theme's and the video wall's bars: full width, 58px. The page's own crumb
+   and pills stay. Without the theme none of this applies. */
+.act-top--site .act-top-row { max-width: none; height: 58px; padding: 0 clamp(16px, 3.5vw, 40px); gap: 12px; }
+.act-top--site .act-top-actions { min-width: 0; }
+.act-top .scrim-menu { position: relative; display: flex; align-items: center; }
+.act-top .scrim-menu ul { list-style: none; margin: 0; padding: 0; }
+.act-top .scrim-menu-list { display: flex; align-items: center; gap: 2px; }
+.act-top .scrim-menu a {
+	display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px;
+	font: 600 13px/1.2 var(--act-sans); color: var(--act-ink-2); text-decoration: none; white-space: nowrap;
+}
+.act-top .scrim-menu a:hover, .act-top .scrim-menu a[aria-current="page"] { background: var(--act-chip); color: var(--act-ink); }
+.act-top .scrim-menu-more { display: none; position: relative; }
+.act-top .scrim-menu-more > summary {
+	list-style: none; cursor: pointer; width: 36px; height: 36px; border-radius: 999px;
+	background: var(--act-chip); color: var(--act-ink); display: grid; place-items: center;
+}
+.act-top .scrim-menu-more > summary::-webkit-details-marker { display: none; }
+.act-top .scrim-menu-more > summary svg { width: 18px; height: 18px; }
+.act-top .scrim-menu-more > ul {
+	position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 220px; max-width: calc(100vw - 32px);
+	padding: 6px; display: grid; gap: 2px; background: var(--act-surface); border: 1px solid var(--act-line);
+	border-radius: var(--act-r); box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+.act-top .scrim-menu-more > ul a { display: flex; width: 100%; border-radius: 8px; min-height: 40px; white-space: normal; }
+@media (max-width: 1399px) {
+	.act-top .scrim-menu-list { display: none; }
+	.act-top .scrim-menu-more { display: block; }
+}
+/* The toggle shows the mode it switches to: a moon on a light page, a sun on a dark one. */
+.act-theme .act-sun { display: none; }
+:root[data-theme="dark"] .act-theme .act-sun { display: block; }
+:root[data-theme="dark"] .act-theme .act-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .act-theme .act-sun { display: block; }
+	:root:not([data-theme="light"]) .act-theme .act-moon { display: none; }
+}
+/* Footer credit from the theme. */
+.act-foot .scrim-endorse { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--act-muted); }
+.act-foot .scrim-endorse a { display: inline-flex; align-items: center; gap: 6px; color: inherit; }
+@media (max-width: 599px) { .act-top--site .act-top-row { height: 52px; padding: 0 16px; gap: 8px; } .act-top--site .act-top-actions { gap: 6px; } }
+/* The menu button sits left of the pills, so its panel hangs from the bar's right edge, not the button's. */
+.act-top--site .act-top-row { position: relative; }
+.act-top--site .scrim-menu, .act-top--site .scrim-menu-more { position: static; }
+.act-top--site .scrim-menu-more > ul { right: clamp(16px, 3.5vw, 40px); top: calc(100% - 2px); }
+@media (max-width: 599px) { .act-top--site .scrim-menu-more > ul { right: 16px; } }

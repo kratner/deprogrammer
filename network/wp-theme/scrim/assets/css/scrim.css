@@ -102,7 +102,7 @@ body.admin-bar .wp-site-blocks > header.wp-block-template-part:has(.scrim-top) {
 }
 .scrim-top-row {
 	display: flex !important; align-items: center; gap: 12px;
-	width: 100%; max-width: 1280px; min-height: 58px; margin: 0 auto !important;
+	width: 100%; max-width: none; min-height: 58px; margin: 0 !important; /* full width, like the wall's bar */
 	padding: 0 clamp(16px, 3.5vw, 40px);
 	box-sizing: border-box;
 }
@@ -214,3 +214,6 @@ body.admin-bar .wp-site-blocks > header.wp-block-template-part:has(.scrim-top) {
 @media (max-width: 599px) {
 	.scrim-post-nav .wp-block-post-navigation-link { max-width: 100%; }
 }
+
+/* Phones: the same bar height as the wall's (52px). */
+@media (max-width: 599px) { .scrim-top-row { min-height: 52px; } }

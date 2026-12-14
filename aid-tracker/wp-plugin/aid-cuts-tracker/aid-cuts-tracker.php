@@ -5,7 +5,7 @@
  *
  * Plugin Name: Aid Cuts Tracker
  * Description: Projected vs estimated deaths from the 2025 US foreign-aid cuts (Lancet 2025 projection, independent estimates, counted deaths), with a timeline to 2030 and a world heat map. Renders any page with post meta _act_page = 1.
- * Version:     1.1.2
+ * Version:     1.2.0
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: aid-cuts-tracker
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACT_VERSION', '1.1.2' );
+define( 'ACT_VERSION', '1.2.0' );
 define( 'ACT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ACT_URL', plugin_dir_url( __FILE__ ) );
 
@@ -163,6 +163,14 @@ final class ACT_Page {
 		}
 		wp_enqueue_style( 'act-inter', 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap', [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style( 'aid-cuts-tracker', ACT_URL . 'assets/tracker.css', [ 'act-inter' ], ACT_VERSION );
+		// The site's accent colors, when the Scrim theme provides them (Site Editor palette, #110).
+		$brand = (array) apply_filters( 'scrim_site_brand', [] );
+		$hex   = static fn( $c ) => is_string( $c ) && preg_match( '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $c ) ? $c : '';
+		$lite  = $hex( $brand['accent'] ?? '' );
+		$dark  = $hex( $brand['accent_dark'] ?? '' ) ?: $lite;
+		if ( '' !== $lite ) {
+			wp_add_inline_style( 'aid-cuts-tracker', ':root{--act-accent:' . $lite . ';}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--act-accent:' . $dark . ';}}:root[data-theme="dark"]{--act-accent:' . $dark . ';}' );
+		}
 		wp_enqueue_script( 'act-d3', ACT_URL . 'assets/vendor/d3.min.js', [], '7.9.0', [ 'strategy' => 'defer', 'in_footer' => true ] );
 		wp_enqueue_script( 'act-topojson', ACT_URL . 'assets/vendor/topojson-client.min.js', [ 'act-d3' ], '3.1.0', [ 'strategy' => 'defer', 'in_footer' => true ] );
 		wp_enqueue_script( 'aid-cuts-tracker', ACT_URL . 'assets/tracker.js', [ 'act-d3', 'act-topojson' ], ACT_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );

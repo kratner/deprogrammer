@@ -5,7 +5,7 @@
  *
  * Plugin Name: AI Progress to 2030
  * Description: Anthropic's capability index (AECI) over time, from its published chart, with the fitted trend projected month by month to 2030 under three scenarios. Renders any page with post meta _aip_page = 1. Same look as the Aid Cuts Tracker.
- * Version:     1.0.0
+ * Version:     1.1.0
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: ai-progress
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AIP_VERSION', '1.0.0' );
+define( 'AIP_VERSION', '1.1.0' );
 define( 'AIP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AIP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -150,6 +150,14 @@ final class AIP_Page {
 		}
 		wp_enqueue_style( 'aip-inter', 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap', [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style( 'ai-progress', AIP_URL . 'assets/page.css', [ 'aip-inter' ], AIP_VERSION );
+		// The site's accent colors, when the Scrim theme provides them (Site Editor palette, #110).
+		$brand = (array) apply_filters( 'scrim_site_brand', [] );
+		$hex   = static fn( $c ) => is_string( $c ) && preg_match( '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $c ) ? $c : '';
+		$lite  = $hex( $brand['accent'] ?? '' );
+		$dark  = $hex( $brand['accent_dark'] ?? '' ) ?: $lite;
+		if ( '' !== $lite ) {
+			wp_add_inline_style( 'ai-progress', ':root{--act-accent:' . $lite . ';}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--act-accent:' . $dark . ';}}:root[data-theme="dark"]{--act-accent:' . $dark . ';}' );
+		}
 		wp_enqueue_script( 'ai-progress', AIP_URL . 'assets/page.js', [], AIP_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		wp_localize_script(
 			'ai-progress',

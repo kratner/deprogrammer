@@ -190,7 +190,7 @@ function scrim_render_site_menu() {
 		. '</nav>';
 }
 
-/* The wall prints the same menu in its top bar (Scrim plugin 1.28.0). */
+/* The wall prints the same menu in its top bar (Scrim plugin 1.28.0); other pages use scrim_site_menu. */
 add_filter( 'scrim_wall_site_menu', static fn() => scrim_render_site_menu() );
 
 /* ---------- Toggle ---------- */
@@ -213,20 +213,50 @@ function scrim_render_theme_toggle() {
  */
 function scrim_render_footer() {
 	$links = [ '<a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( get_bloginfo( 'name' ) ) . '</a>' ];
-	$pp    = class_exists( 'CN_Page' ) ? CN_Page::privacy_url() : get_privacy_policy_url();
+	$pp    = scrim_privacy_url();
 	if ( $pp ) {
 		$links[] = '<a href="' . esc_url( $pp ) . '">' . esc_html__( 'Privacy', 'scrim' ) . '</a>';
 	}
 	if ( class_exists( 'CN_Page' ) && CN_Page::support_url() ) {
 		$links[] = '<a href="' . esc_url( CN_Page::support_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Support', 'scrim' ) . '</a>';
 	}
-	$out = '<div class="scrim-footer-wrap"><p>' . implode( ' · ', $links ) . '</p>';
-	if ( ! class_exists( 'CN_Settings' ) || CN_Settings::get( 'credit' ) ) {
-		$out .= '<p class="scrim-endorse"><span>' . esc_html__( 'Made with Scrim', 'scrim' ) . '</span><span aria-hidden="true">·</span>'
-			. '<a href="https://fourounces.live/" target="_blank" rel="noopener">' . scrim_four_ounces_mark() . esc_html__( 'A Four Ounces project', 'scrim' ) . '</a></p>';
-	}
+	$out = '<div class="scrim-footer-wrap"><p>' . implode( ' · ', $links ) . '</p>' . scrim_credit_html();
 	return '<div class="wp-block-scrim-footer">' . $out . '</div></div>';
 }
+
+/** The privacy page's address: the Scrim plugin's choice, else WordPress's. */
+function scrim_privacy_url() {
+	return class_exists( 'CN_Page' ) ? (string) CN_Page::privacy_url() : (string) get_privacy_policy_url();
+}
+
+/** "Made with Scrim · A Four Ounces project", or '' when the plugin's Footer credit is off. */
+function scrim_credit_html() {
+	if ( class_exists( 'CN_Settings' ) && ! CN_Settings::get( 'credit' ) ) {
+		return '';
+	}
+	return '<p class="scrim-endorse"><span>' . esc_html__( 'Made with Scrim', 'scrim' ) . '</span><span aria-hidden="true">·</span>'
+		. '<a href="https://fourounces.live/" target="_blank" rel="noopener">' . scrim_four_ounces_mark() . esc_html__( 'A Four Ounces project', 'scrim' ) . '</a></p>';
+}
+
+/*
+ * The site's shared parts, for pages that print their own document and top bar: the video
+ * wall, the aid-cuts tracker, AI Progress (#110). Each keeps its own crumb and actions; these
+ * give every bar the same logo, menu, accents and footer credit. Without this theme the
+ * filters return their defaults and those pages look as they always have.
+ */
+add_filter( 'scrim_site_menu', static fn() => scrim_render_site_menu() );
+add_filter( 'scrim_site_logo', static fn() => scrim_logo_set() );
+add_filter( 'scrim_site_credit', static fn() => scrim_credit_html() );
+add_filter( 'scrim_site_privacy_url', static fn() => scrim_privacy_url() );
+add_filter(
+	'scrim_site_brand',
+	static fn() => array_filter(
+		[
+			'accent'      => scrim_palette_color( 'accent' ),
+			'accent_dark' => scrim_palette_color( 'accent-dark' ),
+		]
+	)
+);
 
 /** The Four Ounces endorsement mark in one quiet color (kratner/four-ounces-brand). */
 function scrim_four_ounces_mark() {
