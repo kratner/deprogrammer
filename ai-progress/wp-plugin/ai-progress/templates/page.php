@@ -323,6 +323,10 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 
 <footer class="act-foot">
 	<div class="act-wrap">
+		<a class="act-foot-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home"><?php // The site's logo above the links (Keith, 2026-12-14). ?>
+			<img class="act-logo-light" src="<?php echo esc_url( $site_logo['light'] ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="281" height="70" loading="lazy">
+			<img class="act-logo-dark" src="<?php echo esc_url( $site_logo['dark'] ?: $site_logo['light'] ); ?>" alt="" aria-hidden="true" width="281" height="70" loading="lazy">
+		</a>
 		<a href="<?php echo esc_url( home_url( '/network/' ) ); ?>"><?php esc_html_e( 'Deprogramming network', 'ai-progress' ); ?></a>
 		<span class="act-foot-sep" aria-hidden="true">&middot;</span> <a href="<?php echo esc_url( home_url( '/aid-cuts/' ) ); ?>"><?php esc_html_e( 'The Cost of the Aid Cuts', 'ai-progress' ); ?></a>
 		<span class="act-foot-sep" aria-hidden="true">&middot;</span> <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></a>

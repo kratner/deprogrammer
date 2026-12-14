@@ -10,6 +10,17 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <footer class="cn-footer">
 	<div class="cn-wrap">
+		<?php
+		// The site's logo above the links, as large as the theme's footer (1.29.1, Keith 2026-12-14:
+		// "add the logo to the wall and data page footers too").
+		$cn_f_logo = CN_Plugin::logo();
+		if ( ! empty( $cn_f_logo['light'] ) ) :
+			?>
+		<a class="cn-foot-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
+			<img class="cn-logo-light" src="<?php echo esc_url( $cn_f_logo['light'] ); ?>" alt="<?php echo esc_attr( CN_Plugin::name() ); ?>" width="281" height="70" loading="lazy">
+			<img class="cn-logo-dark" src="<?php echo esc_url( $cn_f_logo['dark'] ?: $cn_f_logo['light'] ); ?>" alt="" aria-hidden="true" width="281" height="70" loading="lazy">
+		</a>
+		<?php endif; ?>
 		<p>
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a>
 			<?php if ( CN_Page::privacy_url() ) : ?>

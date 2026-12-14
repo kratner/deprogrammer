@@ -800,3 +800,13 @@ body.admin-bar .cn-top { top: 32px; }
 @media (orientation: landscape) and (max-height: 520px) {
 	.cn-top-row .scrim-menu-more > ul { right: clamp(12px, 2.5vw, 24px); }
 }
+/* The site's logo in the footer (1.29.1), as large as the theme's footer logo; light or dark. */
+.cn-footer .cn-foot-logo { display: inline-block; margin: 0 0 18px; line-height: 0; }
+.cn-footer .cn-foot-logo img { width: min(281px, 70vw); height: auto; }
+.cn-footer .cn-foot-logo .cn-logo-dark { display: none; }
+:root[data-theme="dark"] .cn-footer .cn-foot-logo .cn-logo-light { display: none; }
+:root[data-theme="dark"] .cn-footer .cn-foot-logo .cn-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .cn-footer .cn-foot-logo .cn-logo-light { display: none; }
+	:root:not([data-theme="light"]) .cn-footer .cn-foot-logo .cn-logo-dark { display: block; }
+}

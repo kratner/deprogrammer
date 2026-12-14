@@ -5,7 +5,7 @@
  *
  * Plugin Name: AI Progress to 2030
  * Description: Anthropic's capability index (AECI) over time, from its published chart, with the fitted trend projected month by month to 2030 under three scenarios. Renders any page with post meta _aip_page = 1. Same look as the Aid Cuts Tracker.
- * Version:     1.1.0
+ * Version:     1.1.1
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: ai-progress
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AIP_VERSION', '1.1.0' );
+define( 'AIP_VERSION', '1.1.1' );
 define( 'AIP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AIP_URL', plugin_dir_url( __FILE__ ) );
 
