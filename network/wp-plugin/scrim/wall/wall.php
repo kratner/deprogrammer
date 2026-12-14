@@ -29,6 +29,7 @@ define( 'CN_URL', SCRIM_URL . 'wall/' );
 
 require_once CN_DIR . 'includes/class-cn-lineup.php';
 require_once CN_DIR . 'includes/class-cn-lineup-admin.php';
+require_once CN_DIR . 'includes/class-cn-library.php'; // scrim-library.json import/export (1.25.0)
 require_once CN_DIR . 'includes/class-cn-settings.php';
 require_once CN_DIR . 'includes/class-cn-feeds.php';
 require_once CN_DIR . 'includes/class-cn-suggestions.php';
@@ -39,6 +40,7 @@ require_once CN_DIR . 'includes/class-cn-showcase.php'; // Showcase row: overlay
 require_once CN_DIR . 'includes/class-cn-wall.php'; // the page as a wall: order + pins (Scrim Studio home)
 require_once CN_DIR . 'includes/class-cn-members.php';
 require_once CN_DIR . 'includes/class-cn-admin.php';
+require_once CN_DIR . 'includes/class-cn-library-admin.php';
 require_once CN_DIR . 'includes/class-cn-abilities.php';
 
 final class CN_Plugin {
@@ -126,6 +128,7 @@ final class CN_Plugin {
 		add_action( 'init', [ __CLASS__, 'schedule' ] );
 
 		CN_Lineup_Admin::init(); // before anything reads the lineup
+		CN_Library::init();
 		CN_Suggestions::init();
 		CN_Highlights::init();
 		CN_Members::init();
@@ -134,6 +137,7 @@ final class CN_Plugin {
 		self::studio();
 		if ( is_admin() ) {
 			CN_Admin::init();
+			CN_Library_Admin::init();
 		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			require_once CN_DIR . 'includes/class-cn-cli.php';

@@ -124,6 +124,7 @@ final class CN_Admin {
 			'suggestions' => 'Channel suggestions' . ( $ch_new ? " ($ch_new new)" : '' ),
 			'feedback'    => 'Suggestion box' . ( $fb_new ? " ($fb_new new)" : '' ),
 			'feeds'       => 'Feeds',
+			'library'     => 'Import / export',
 			'settings'    => 'Settings',
 		];
 		echo '<div class="wrap"><h1>Channel Network</h1>';
@@ -142,6 +143,8 @@ final class CN_Admin {
 			self::render_feedback();
 		} elseif ( 'feeds' === $tab ) {
 			self::render_feeds();
+		} elseif ( 'library' === $tab ) {
+			CN_Library_Admin::render();
 		} elseif ( 'settings' === $tab ) {
 			self::render_settings();
 		} else {

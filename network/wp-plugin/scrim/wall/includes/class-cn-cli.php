@@ -274,4 +274,68 @@ class CN_CLI {
 		$rows = array_map( static fn( $c ) => [ 'name' => $c['name'], 'channelId' => $c['channelId'], 'url' => $c['url'], 'category' => $c['category'], 'added' => gmdate( 'Y-m-d', (int) $c['added'] ) ], CN_Lineup_Admin::all() );
 		WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $rows, [ 'name', 'channelId', 'url', 'category', 'added' ] );
 	}
+
+	/**
+	 * Export or import the library: categories, channels and highlighted videos as one
+	 * scrim-library.json file (#98). Import adds and updates, never deletes.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : export or import.
+	 *
+	 * [<file>]
+	 * : For import: the file to read. For export: where to write it (default: print it).
+	 *
+	 * [--dry-run]
+	 * : For import: show what would change, change nothing.
+	 *
+	 * [--format=<format>]
+	 * : For import: summary (default) or json (every added, updated and skipped row).
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp channel-network library export scrim-library.json
+	 *     wp channel-network library import scrim-library.json --dry-run
+	 *     wp channel-network library import scrim-library.json
+	 */
+	public function library( $args, $assoc ) {
+		$action = $args[0] ?? '';
+		$file   = $args[1] ?? '';
+		if ( 'export' === $action ) {
+			$json = wp_json_encode( CN_Library::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n";
+			if ( '' === $file ) {
+				WP_CLI::line( $json );
+				return;
+			}
+			false === file_put_contents( $file, $json ) ? WP_CLI::error( "Couldn't write $file." ) : WP_CLI::success( "Wrote $file." ); // phpcs:ignore
+			return;
+		}
+		if ( 'import' !== $action ) {
+			WP_CLI::error( 'Use: wp channel-network library export [<file>] | import <file> [--dry-run]' );
+		}
+		if ( '' === $file || ! is_readable( $file ) ) {
+			WP_CLI::error( 'Give a readable scrim-library.json file.' );
+		}
+		$res = CN_Library::import( (string) file_get_contents( $file ), ! empty( $assoc['dry-run'] ) ); // phpcs:ignore
+		if ( is_wp_error( $res ) ) {
+			WP_CLI::error( $res->get_error_message() );
+		}
+		if ( 'json' === ( $assoc['format'] ?? 'summary' ) ) {
+			WP_CLI::line( wp_json_encode( $res, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+			return;
+		}
+		foreach ( CN_Library::summary( $res ) as $line ) {
+			WP_CLI::line( $line );
+		}
+		foreach ( [ 'categories', 'channels', 'videos' ] as $k ) {
+			foreach ( $res[ $k ]['skipped'] as $sk ) {
+				WP_CLI::warning( sprintf( '%s row %d%s skipped: %s', $k, $sk['row'], isset( $sk['name'] ) && '' !== $sk['name'] ? ' (' . $sk['name'] . ')' : '', $sk['reason'] ) );
+			}
+		}
+		if ( ! empty( $res['next'] ) ) {
+			WP_CLI::line( $res['next'] );
+		}
+		$res['dry_run'] ? WP_CLI::success( 'Dry run: nothing changed.' ) : WP_CLI::success( 'Imported.' );
+	}
 }

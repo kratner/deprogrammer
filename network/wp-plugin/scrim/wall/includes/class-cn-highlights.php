@@ -71,6 +71,11 @@ final class CN_Highlights {
 		update_option( self::OPTION, $list, false );
 	}
 
+	/** Replace the whole list (the library import, CN_Library). Same cap as every save. */
+	public static function put( array $list ) {
+		self::save( array_values( array_filter( $list, static fn( $h ) => is_array( $h ) && self::is_video_id( $h['id'] ?? '' ) ) ) );
+	}
+
 	/** When a highlight's up-front time started: when it was added, or last brought back. */
 	public static function fresh_from( array $h ) {
 		return max( (int) ( $h['added'] ?? 0 ), (int) ( $h['fresh_from'] ?? 0 ) );

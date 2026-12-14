@@ -441,3 +441,33 @@ Themes (#84).
   scrolls inside the hero column (`overflow-y: auto`), so the column is never empty.
 - One-column layouts (under 1440px wide, or narrower than 3:2) are unchanged: the hero sits
   above the page there, so nothing is left beside it.
+
+## scrim-library.json import and export (1.25.0, #98)
+
+The wall's library as one portable file: categories, channels and highlighted videos.
+Code: `wall/includes/class-cn-library.php` (format, export, import), `class-cn-library-admin.php`
+(the wp-admin tab). Stored names stay `cn_*` until the rename step (Keith, 2026-12-13).
+
+- **Format** `"format": "scrim-library", "version": 1`, with `categories[]` (`key`, `label`),
+  `channels[]` (`provider`, `id` or `url`, `name`, `url`, `category`, `weight`, `network`, `also`)
+  and `videos[]` (`provider`, `id` or `url`, `title`, `channel`, `channel_id`, `note`, `added`,
+  `fresh_from`, `pinned`, `archived`). Full description in the class header.
+- **Import adds and updates, never deletes.** Categories match on key; channels and videos on
+  provider + id (a channel given by @handle URL matches the lineup's own URL first, else it is
+  looked up on YouTube during the real import). Unchanged rows are counted, not written.
+- **Where it lands:** categories and channels in the option `cn_library`, merged over the host's
+  channels.json by the `cn_lineup` filter (priority 5, before wp-admin additions). A site with no
+  host data gets its whole lineup from an import. Videos become Highlights, keeping their added
+  time, pin and archive state; new ones go after the existing list in file order.
+- **Only YouTube rows** import for now; other providers are reported as skipped.
+- **Dry run first everywhere:** the ability defaults to `dry_run: true`; the CLI takes `--dry-run`;
+  wp-admin uploads to a preview and applies only on Import (the upload waits in a per-user
+  transient for an hour, so Import applies exactly what was previewed).
+- **Entry points:** abilities `channel-network/library-export` and `channel-network/library-import`
+  (so the scrim MCP has `channel_network_library_export` / `_import`),
+  `wp channel-network library export [<file>]` / `import <file> [--dry-run] [--format=json]`,
+  and Channel Network → Import / export in wp-admin.
+- **Not in the file:** Scrim stages, panes and videos (scrim/export bundles), the watch history,
+  settings and suggestions.
+- **Undo an import:** `wp option delete cn_library` removes every imported category and channel
+  (the host's lineup remains). Imported highlights are removed by hand in the Highlights tab.
