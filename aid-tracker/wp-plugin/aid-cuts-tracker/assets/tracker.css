@@ -287,3 +287,13 @@ a.act-crumb:hover { text-decoration: underline; }
 .act-top--site .scrim-menu, .act-top--site .scrim-menu-more { position: static; }
 .act-top--site .scrim-menu-more > ul { right: clamp(16px, 3.5vw, 40px); top: calc(100% - 2px); }
 @media (max-width: 599px) { .act-top--site .scrim-menu-more > ul { right: 16px; } }
+/* The site's logo above the footer links (Keith, 2026-12-14), as large as the site footer's; light or dark. */
+.act-foot .act-foot-logo { flex: 0 0 100%; display: block; margin: 0 0 10px; line-height: 0; }
+.act-foot .act-foot-logo img { width: min(281px, 70vw); height: auto; }
+.act-foot .act-foot-logo .act-logo-dark { display: none; }
+:root[data-theme="dark"] .act-foot .act-foot-logo .act-logo-light { display: none; }
+:root[data-theme="dark"] .act-foot .act-foot-logo .act-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .act-foot .act-foot-logo .act-logo-light { display: none; }
+	:root:not([data-theme="light"]) .act-foot .act-foot-logo .act-logo-dark { display: block; }
+}
