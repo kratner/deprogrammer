@@ -212,3 +212,32 @@ body.admin-bar .wp-site-blocks > header.wp-block-template-part:has(.scrim-top) {
 
 /* Phones: the same bar height as the wall's (52px). */
 @media (max-width: 599px) { .scrim-top-row { min-height: 52px; } }
+
+/* ---------- Full-screen intro (patterns/intro-fullscreen.php, 0.4.2) ----------
+   A Cover block whose picture is the page's featured image. It fills the screen under the top
+   bar; with no picture it shows the wall's dark backdrop with a soft accent glow. */
+.wp-block-cover.scrim-intro {
+	min-height: calc(100svh - 58px) !important;
+	margin-top: 0 !important; margin-bottom: clamp(40px, 6vw, 72px) !important;
+	padding: clamp(28px, 6vw, 72px) clamp(16px, 3.5vw, 40px) !important;
+	background: radial-gradient(70% 60% at 80% 20%, color-mix(in srgb, var(--scrim-accent-dark, #4db748) 22%, transparent), transparent 70%), #05070a;
+	color: #fff;
+}
+body.admin-bar .wp-block-cover.scrim-intro { min-height: calc(100svh - 58px - 32px) !important; }
+@media (max-width: 599px) { .wp-block-cover.scrim-intro { min-height: calc(100svh - 52px) !important; } }
+@media (max-width: 782px) { body.admin-bar .wp-block-cover.scrim-intro { min-height: calc(100svh - 52px - 46px) !important; } }
+.scrim-intro .wp-block-cover__inner-container { width: 100%; max-width: 1280px; }
+.scrim-intro .wp-block-cover__inner-container > * { max-width: 760px; margin-left: 0 !important; }
+.scrim-intro .scrim-intro-kicker {
+	margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+	color: var(--scrim-accent-dark, #4db748);
+}
+.scrim-intro .scrim-intro-title {
+	margin: 0 0 18px; font-size: clamp(36px, 5.6vw, 76px); line-height: 1.04; font-weight: 800; letter-spacing: -.025em; color: #fff;
+	text-wrap: balance;
+}
+.scrim-intro .scrim-intro-lede { margin: 0 0 28px; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.5; color: rgb(255 255 255 / 84%); text-wrap: pretty; }
+.scrim-intro .scrim-intro-actions { gap: 10px; }
+.scrim-intro .wp-block-button.is-style-outline > .wp-block-button__link { color: #fff; border-color: rgb(255 255 255 / 55%); background: rgb(255 255 255 / 6%); }
+.scrim-intro .wp-block-button.is-style-outline > .wp-block-button__link:hover { border-color: #fff; background: rgb(255 255 255 / 12%); }
+.scrim-intro img.wp-block-cover__image-background { object-position: center 35%; }
