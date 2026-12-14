@@ -40,6 +40,11 @@ Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
   previous/next links. A post with no author shows only its categories.
 * Sites that saved the old 0.3 Deprogrammer styles move to the new ones once;
   the old styles are kept in the option scrim_styles_before_040.
+* The brand lives in one place each: colors in Appearance → Editor → Styles → Colors
+  (Accent; Accent (dark mode) for dark pages and the panels over videos), the video
+  wall's page, name and logos in the Scrim plugin's Settings → Wall. Appearance →
+  Customize → Brand is gone; its values move there once (the old ones are kept in
+  the option scrim_brand_before_040).
 
 = 0.3.1 =
 * Brand logos can be SVG files (WordPress keeps no image sizes for them, so the

@@ -235,7 +235,7 @@ function scrim_theme_engine_notice() {
 }
 add_action( 'admin_notices', 'scrim_theme_engine_notice' );
 
-/* Brand settings for the video wall: Appearance → Customize → Brand (0.3.0). */
+/* The video wall takes its accent colors from the Site Editor palette (0.4.0, #110). */
 require_once get_template_directory() . '/inc/brand.php';
 
 /* The video wall's look for the whole site: tokens, light/dark, header and footer (0.4.0, #110). */

@@ -36,6 +36,11 @@ final class CN_Settings {
 			'notify_feedback' => 1,      // … when someone writes in the suggestion box (1.13.2)
 			'support_url'      => '',    // Ko-fi (or other) support page; empty = no support links
 			'google_client_id' => '',    // OAuth client for Google sign-in; empty = Site Kit's Sign in with Google client
+			// 1.28.0 (#110): the wall's brand, moved here from the theme's Customize → Brand.
+			'wall_name'        => '',    // what the wall calls itself; empty = the host's name, else the site title
+			'logo'             => 0,     // attachment ids; empty = the host's logo for that slot, else the Site Logo
+			'logo_dark'        => 0,
+			'logo_mark'        => 0,
 		];
 	}
 
@@ -99,6 +104,18 @@ final class CN_Settings {
 			CN_Page::set_intro( (string) $input['intro'] );
 		}
 		unset( $out['intro'] );
+		$out['wall_name'] = isset( $input['wall_name'] ) ? mb_substr( sanitize_text_field( (string) $input['wall_name'] ), 0, 60 ) : $out['wall_name'];
+		foreach ( [ 'logo', 'logo_dark', 'logo_mark' ] as $k ) {
+			if ( isset( $input[ $k ] ) ) {
+				$id        = absint( $input[ $k ] );
+				$out[ $k ] = $id && wp_attachment_is_image( $id ) ? $id : 0;
+			}
+		}
+		// The wall page is the page carrying the _cn_network_page marker, not an option (1.28.0).
+		if ( isset( $input['wall_page'] ) ) {
+			CN_Page::set_page_id( absint( $input['wall_page'] ) );
+		}
+		unset( $out['wall_page'] );
 		$gid = trim( (string) ( $input['google_client_id'] ?? '' ) );
 		$out['google_client_id'] = preg_match( '/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/', $gid ) ? $gid : '';
 		// An empty key field means "keep the saved key"; a lone "-" clears it.

@@ -74,14 +74,45 @@ final class CN_Plugin {
 
 	/** The page's name in text and emails ("Deprogramming" on deprogrammer.org). */
 	public static function name() {
+		$own = trim( (string) CN_Settings::get( 'wall_name' ) ); // Scrim → Settings → Wall (1.28.0)
+		if ( '' !== $own ) {
+			return $own;
+		}
 		$n = trim( (string) apply_filters( 'scrim_wall_name', '' ) );
 		return '' !== $n ? $n : get_bloginfo( 'name' );
 	}
 
-	/** The top bar's logo images, or null for a text name. */
+	/**
+	 * The top bar's logo images, or null for a text name. Each slot comes from Scrim →
+	 * Settings → Wall when set there (1.28.0), else from the host plugin (scrim_wall_logo),
+	 * else from the Site Logo. A logo set in Settings replaces the host's whole set, so a new
+	 * wordmark never pairs with the host's old dark version. 'mark' may be '' (= the logo).
+	 */
 	public static function logo() {
-		$l = apply_filters( 'scrim_wall_logo', null );
-		return is_array( $l ) && ! empty( $l['light'] ) ? $l + [ 'dark' => $l['light'], 'mark' => '' ] : null;
+		$url  = static function ( $id ) {
+			$id = (int) $id;
+			if ( ! $id ) {
+				return '';
+			}
+			// SVGs get no image sizes, so fall back to the file's own address.
+			return (string) ( wp_get_attachment_image_url( $id, 'full' ) ?: ( 'image/svg+xml' === get_post_mime_type( $id ) ? wp_get_attachment_url( $id ) : '' ) );
+		};
+		$dark = $url( CN_Settings::get( 'logo_dark' ) );
+		$mark = $url( CN_Settings::get( 'logo_mark' ) );
+		$mine = $url( CN_Settings::get( 'logo' ) );
+		if ( '' !== $mine ) {
+			return [ 'light' => $mine, 'dark' => $dark ?: $mine, 'mark' => $mark ];
+		}
+		$host = apply_filters( 'scrim_wall_logo', null );
+		if ( is_array( $host ) && ! empty( $host['light'] ) ) {
+			return [
+				'light' => (string) $host['light'],
+				'dark'  => $dark ?: ( (string) ( $host['dark'] ?? '' ) ?: (string) $host['light'] ),
+				'mark'  => $mark ?: (string) ( $host['mark'] ?? '' ),
+			];
+		}
+		$site = $url( get_theme_mod( 'custom_logo' ) ?: get_option( 'site_logo' ) );
+		return '' !== $site ? [ 'light' => $site, 'dark' => $dark ?: $site, 'mark' => $mark ] : null;
 	}
 
 	/** Studio, the tour and the overlays on this site's page. */

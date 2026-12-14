@@ -107,7 +107,9 @@ function scrim_accent_ink_css() {
  * Scrim plugin's wall, the Site Logo.
  */
 function scrim_logo_set() {
-	$l = apply_filters( 'scrim_wall_logo', null );
+	// The Scrim plugin picks the logo (Settings → Wall, its host, the Site Logo), so the
+	// header and the wall always show the same one.
+	$l = class_exists( 'CN_Plugin' ) ? CN_Plugin::logo() : null;
 	if ( is_array( $l ) && ! empty( $l['light'] ) ) {
 		return [
 			'light' => (string) $l['light'],

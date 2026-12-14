@@ -37,6 +37,26 @@ final class CN_Page {
 		return $page ? (string) get_permalink( $page[0] ) : home_url( '/' );
 	}
 
+	/**
+	 * Make $id the video wall page (Scrim → Settings → Wall, 1.28.0): it gets the
+	 * _cn_network_page marker and every other page loses it. 0 = no wall page.
+	 */
+	public static function set_page_id( $id ) {
+		$id = (int) $id;
+		if ( $id && 'page' !== get_post_type( $id ) ) {
+			return;
+		}
+		$now = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'meta_key' => self::META, 'meta_value' => '1', 'numberposts' => -1, 'fields' => 'ids' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		foreach ( $now as $p ) {
+			if ( (int) $p !== $id ) {
+				delete_post_meta( $p, self::META );
+			}
+		}
+		if ( $id && ! in_array( $id, array_map( 'intval', $now ), true ) ) {
+			update_post_meta( $id, self::META, '1' );
+		}
+	}
+
 	/** The wall page's id, or 0 when there is none yet. */
 	public static function page_id() {
 		$page = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'meta_key' => self::META, 'meta_value' => '1', 'numberposts' => 1, 'fields' => 'ids' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
@@ -387,7 +407,7 @@ final class CN_Page {
 	/**
 	 * Brand colors (#98, 1.24.0): the 'scrim_wall_brand' filter gives [ 'accent' => light-mode
 	 * accent, 'accent_dark' => dark-mode and overlay accent ] as #rgb/#rrggbb; the Scrim theme
-	 * fills it from Appearance → Customize → Brand. Missing or invalid values keep network.css
+	 * fills it from the Site Editor's palette (Accent, Accent (dark mode); theme 0.4.0). Missing or invalid values keep network.css
 	 * and scrim.css's own greens. Returns CSS for after network.css ('' when nothing is set).
 	 */
 	public static function brand_css() {
