@@ -130,6 +130,21 @@ class CN_Abilities {
 				return [ 'pinned' => $on, 'sections' => CN_Wall::sections() ];
 			}, $req( [ 'section' => $sec, 'video' => $vid, 'pinned' => [ 'type' => 'boolean', 'default' => true ] ], [ 'section', 'video' ] ), [ 'idempotent' => true ], $cat );
 
+		// Category configurator (#98, 1.27.0).
+		$a( 'channel-network/list-categories', 'List categories', 'The wall\'s categories in chip order: key, label and how many channels are in each.',
+			static fn() => CN_Categories::all(), null, $ro, $cat );
+
+		$a( 'channel-network/save-categories', 'Save categories', 'Saves the whole category list, in the order given: an existing key renames that category, an empty key adds one, an existing key left out removes it. A removed category with channels needs moves {removed key: key (or new label) to move its channels to}. Keys never change. Returns the categories and what changed.',
+			static fn( $in ) => CN_Categories::save( (array) $in['categories'], (array) ( $in['moves'] ?? [] ) ),
+			$req( [
+				'categories' => [ 'type' => 'array', 'maxItems' => CN_Categories::MAX, 'items' => [ 'type' => 'object', 'properties' => [ 'key' => [ 'type' => 'string', 'default' => '' ], 'label' => [ 'type' => 'string', 'maxLength' => 60 ] ], 'required' => [ 'label' ] ] ],
+				'moves'      => [ 'type' => 'object', 'additionalProperties' => [ 'type' => 'string' ] ],
+			], [ 'categories' ] ), [ 'destructive' => true, 'idempotent' => true ], $cat );
+
+		$a( 'channel-network/set-channel-category', 'Move a channel to a category', 'Puts one channel of the lineup in another category. Returns the channel.',
+			static fn( $in ) => CN_Categories::set_channel( (string) $in['channel'], (string) $in['category'] ),
+			$req( [ 'channel' => [ 'type' => 'string', 'description' => 'Channel id (UC…).' ], 'category' => [ 'type' => 'string', 'description' => 'Category key.' ] ], [ 'channel', 'category' ] ), [ 'idempotent' => true ], $cat );
+
 		// scrim-library.json (#98, 1.25.0): the lineup and highlights as one portable file.
 		$a( 'channel-network/library-export', 'Export the library', 'The wall\'s categories, channels and highlighted videos as a scrim-library file (format "scrim-library", version 1). Import it on another site with channel-network/library-import.',
 			static fn() => CN_Library::export(), null, $ro, $cat );

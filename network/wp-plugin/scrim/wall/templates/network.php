@@ -12,6 +12,8 @@ defined( 'ABSPATH' ) || exit;
 
 $cn_cats     = CN_Lineup::category_labels();
 $cn_channels = CN_Lineup::channels();
+// Filter chips only for categories with channels (1.27.0): a new, still empty category would filter to nothing.
+$cn_chip_cats = array_intersect_key( $cn_cats, array_flip( array_column( $cn_channels, 'category' ) ) );
 $cn_watched  = CN_Lineup::watched();
 // Uploads already shown under "Recently watched" don't repeat in the uploads feed.
 $cn_seen     = array_flip( array_column( $cn_watched['items'], 'id' ) );
@@ -134,7 +136,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 		<?php if ( CN_Members::enabled() ) : ?>
 			<button type="button" class="cn-chip cn-chip-mine" data-filter="mine" aria-pressed="false" hidden><?php esc_html_e( 'My network', 'channel-network' ); ?></button>
 		<?php endif; ?>
-		<?php foreach ( $cn_cats as $key => $label ) : ?>
+		<?php foreach ( $cn_chip_cats as $key => $label ) : ?>
 			<button type="button" class="cn-chip" data-filter="<?php echo esc_attr( $key ); ?>" aria-pressed="false"><?php echo esc_html( $label ); ?></button>
 		<?php endforeach; ?>
 	</nav>
@@ -201,7 +203,7 @@ $cn_intro    = trim( (string) $cn_page->post_content );
 						<?php if ( CN_Members::enabled() ) : ?>
 							<option value="mine" data-members-only><?php esc_html_e( 'My network (channels I follow)', 'channel-network' ); ?></option>
 						<?php endif; ?>
-						<?php foreach ( $cn_cats as $key => $label ) : ?>
+						<?php foreach ( $cn_chip_cats as $key => $label ) : ?>
 							<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
 					</select>

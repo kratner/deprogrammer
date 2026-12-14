@@ -338,4 +338,82 @@ class CN_CLI {
 		}
 		$res['dry_run'] ? WP_CLI::success( 'Dry run: nothing changed.' ) : WP_CLI::success( 'Imported.' );
 	}
+
+	/**
+	 * List or change the wall's categories (#98).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [<action>]
+	 * : list (default), add <label>, rename <key> <label>, order <key,key,…>, remove <key> [--move=<key>], or move <channel-id> <key>.
+	 *
+	 * [<args>...]
+	 * : The action's arguments.
+	 *
+	 * [--move=<key>]
+	 * : For remove: the category to move its channels to.
+	 *
+	 * [--format=<format>]
+	 * : For list: table (default) or json.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp channel-network categories
+	 *     wp channel-network categories add "Science"
+	 *     wp channel-network categories rename law "Law and courts"
+	 *     wp channel-network categories order law,commentary,analysis,late-night,mainstream
+	 *     wp channel-network categories remove late-night --move=commentary
+	 *     wp channel-network categories move UC8DA4o0SyaGfyVaBLbF5EXg law
+	 */
+	public function categories( $args, $assoc ) {
+		$action = array_shift( $args ) ?? 'list';
+		$cats   = CN_Categories::all();
+		$rows   = array_map( static fn( $c ) => [ 'key' => $c['key'], 'label' => $c['label'] ], $cats );
+		$moves  = [];
+		switch ( $action ) {
+			case 'list':
+				WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $cats, [ 'key', 'label', 'channels' ] );
+				return;
+			case 'move':
+				$r = CN_Categories::set_channel( $args[0] ?? '', $args[1] ?? '' );
+				is_wp_error( $r ) ? WP_CLI::error( $r->get_error_message() ) : WP_CLI::success( sprintf( '%s is in %s.', $r['name'], $r['category'] ) );
+				return;
+			case 'add':
+				$rows[] = [ 'key' => '', 'label' => (string) ( $args[0] ?? '' ) ];
+				break;
+			case 'rename':
+				$i = array_search( $args[0] ?? '', array_column( $rows, 'key' ), true );
+				if ( false === $i ) {
+					WP_CLI::error( 'No such category key.' );
+				}
+				$rows[ $i ]['label'] = (string) ( $args[1] ?? '' );
+				break;
+			case 'order':
+				$want = array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $args[0] ?? '' ) ) ) ) );
+				$by   = array_column( $rows, null, 'key' );
+				$rows = [];
+				foreach ( $want as $k ) { // the keys named first, in that order
+					if ( isset( $by[ $k ] ) ) {
+						$rows[] = $by[ $k ];
+						unset( $by[ $k ] );
+					}
+				}
+				$rows = array_merge( $rows, array_values( $by ) ); // then the rest, as they were
+				break;
+			case 'remove':
+				$rows = array_values( array_filter( $rows, static fn( $r ) => $r['key'] !== ( $args[0] ?? '' ) ) );
+				if ( ! empty( $assoc['move'] ) ) {
+					$moves[ (string) $args[0] ] = (string) $assoc['move'];
+				}
+				break;
+			default:
+				WP_CLI::error( 'Unknown action. See: wp help channel-network categories' );
+		}
+		$r = CN_Categories::save( $rows, $moves );
+		if ( is_wp_error( $r ) ) {
+			WP_CLI::error( $r->get_error_message() );
+		}
+		WP_CLI\Utils\format_items( 'table', $r['categories'], [ 'key', 'label', 'channels' ] );
+		WP_CLI::success( sprintf( 'Saved.%s', $r['moved'] ? sprintf( ' %d channels moved.', $r['moved'] ) : '' ) );
+	}
 }

@@ -123,6 +123,7 @@ final class CN_Admin {
 			'highlights'  => 'Highlights' . ( $hl_new ? " ($hl_new new)" : '' ),
 			'suggestions' => 'Channel suggestions' . ( $ch_new ? " ($ch_new new)" : '' ),
 			'feedback'    => 'Suggestion box' . ( $fb_new ? " ($fb_new new)" : '' ),
+			'categories'  => 'Categories',
 			'feeds'       => 'Feeds',
 			'library'     => 'Import / export',
 			'settings'    => 'Settings',
@@ -143,6 +144,8 @@ final class CN_Admin {
 			self::render_feedback();
 		} elseif ( 'feeds' === $tab ) {
 			self::render_feeds();
+		} elseif ( 'categories' === $tab ) {
+			CN_Categories_Admin::render();
 		} elseif ( 'library' === $tab ) {
 			CN_Library_Admin::render();
 		} elseif ( 'settings' === $tab ) {
