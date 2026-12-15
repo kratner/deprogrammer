@@ -110,6 +110,31 @@ class CN_Abilities {
 				return is_wp_error( $r ) ? $r : [ 'added' => $r, 'sections' => CN_Wall::sections() ];
 			}, $req( [ 'provider' => [ 'type' => 'string', 'enum' => [ 'file', 'youtube' ], 'default' => 'file' ], 'id' => [ 'type' => 'string', 'description' => 'Scrim video uid, or YouTube video id or link.' ], 'first' => [ 'type' => 'boolean', 'default' => false ] ], [ 'id' ] ), [ 'idempotent' => true ], $cat );
 
+		// Scrim Studio's "+ Add video" (1.30.4, Keith 2026-12-15: "We should be able to add videos from within Scrim Studio").
+		$a( 'channel-network/add-video', 'Add a video to the page', 'Adds a video to a hand-picked section of the network page. highlights: a YouTube or Vimeo link or id. showcase: a YouTube link or id, or a Scrim video uid. first = put it at the front (the hero, when that section supplies it); otherwise it goes last. Returns the page\'s sections.',
+			static function ( $in ) {
+				$raw   = trim( (string) $in['video'] );
+				$first = ! empty( $in['first'] );
+				if ( 'showcase' === $in['section'] ) {
+					if ( preg_match( '/^[0-9a-f-]{36}$/', $raw ) ) {
+						$r = CN_Showcase::add( 'file', $raw, $first );
+					} else {
+						$id = CN_Highlights::video_id( $raw );
+						if ( '' === $id ) {
+							return new WP_Error( 'cn_video', 'Give a YouTube link or id, or a Scrim video id.' );
+						}
+						[ $prov, $yt ] = CN_Highlights::provider_of( $id );
+						if ( 'youtube' !== $prov ) {
+							return new WP_Error( 'cn_showcase_provider', 'The Showcase takes YouTube videos and Scrim videos. Add this one to Highlighted instead.' );
+						}
+						$r = CN_Showcase::add( 'youtube', $yt, $first );
+					}
+				} else {
+					$r = CN_Highlights::add( $raw, [ 'position' => $first ? 'top' : 'bottom' ] );
+				}
+				return is_wp_error( $r ) ? $r : [ 'added' => $r, 'sections' => CN_Wall::sections() ];
+			}, $req( [ 'section' => [ 'type' => 'string', 'enum' => [ 'highlights', 'showcase' ] ], 'video' => [ 'type' => 'string', 'description' => 'YouTube or Vimeo link or id, or a Scrim video uid (Showcase).' ], 'first' => [ 'type' => 'boolean', 'default' => true ] ], [ 'section', 'video' ] ), [], $cat );
+
 		$a( 'channel-network/showcase-remove', 'Remove from the Showcase', 'Takes a video out of the Showcase (the Scrim video itself is kept). Returns the page\'s sections.',
 			static function ( $in ) {
 				$id = (string) $in['id'];

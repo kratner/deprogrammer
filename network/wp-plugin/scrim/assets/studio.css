@@ -592,3 +592,21 @@ body.sst-pdragging iframe, body.sst-presizing iframe { pointer-events: none; }
 .sst-wc-rm svg { fill: none; }
 .sst-wc-rm:hover { color: #ff8a8a; }
 .sst-framed-note { margin-top: 8px; }
+
+/* "+ Add video" (1.30.4): which section, and whether it goes first. */
+.sst-addto { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.sst-addto > span { color: var(--ink3); font-size: 13px; }
+.sst-addfirst { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 14px; cursor: pointer; }
+.sst-addfirst input { margin-top: 3px; }
+.sst-addfirst span { display: grid; gap: 2px; }
+.sst-addfirst small { color: var(--ink3); font-size: 12px; }
+.sst-addfirst small:empty { display: none; }
+.sst-ws-head .sst-row { margin: 0 0 12px; }
+/* The dialog sits outside Studio's variables, so its chips spell out their colors. */
+.sst-dialog .sst-chips { background: #07090c; border-color: rgb(255 255 255 / 12%); }
+.sst-dialog .sst-chip { color: rgb(238 242 239 / 80%); }
+.sst-dialog .sst-chip span { color: rgb(238 242 239 / 55%); }
+.sst-dialog .sst-chip.is-on { background: #4db748; color: #04120a; }
+.sst-dialog .sst-chip.is-on span { color: rgb(4 18 10 / 70%); }
+.sst-dialog .sst-addto > span, .sst-dialog .sst-addfirst small { color: rgb(238 242 239 / 66%); }
+.sst-dialog .sst-addfirst input { accent-color: #4db748; }

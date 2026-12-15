@@ -132,7 +132,7 @@ final class CN_Plugin {
 			return $out;
 		} );
 		add_filter( 'scrim_studio_wall', [ 'CN_Wall', 'sections' ] );
-		add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos', 'remove' => 'channel-network/showcase-remove' ] );
+		add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos', 'remove' => 'channel-network/showcase-remove', 'add' => 'channel-network/add-video' ] );
 		add_filter( 'scrim_studio_ability_prefixes', static fn( $p ) => array_merge( (array) $p, [ 'channel-network/' ] ) );
 		add_filter( 'scrim_youtube_api_key', static fn() => CN_Settings::api_key() );
 		add_filter( 'scrim_admin_parent', static fn() => CN_Admin::SLUG );

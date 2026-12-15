@@ -173,6 +173,7 @@ final class CN_Wall {
 				'sub'   => $hero ? 'Hand-picked. The first one is the hero. Drag to reorder; a pin keeps one up front past ' . CN_Highlights::FRESH_DAYS . ' days.' : 'Hand-picked. Drag to reorder; a pin keeps one up front past ' . CN_Highlights::FRESH_DAYS . ' days.',
 				'order' => true,
 				'pin'   => true,
+				'add'   => 'A YouTube or Vimeo link.', // Studio: "+ Add" (1.30.4)
 				'items' => $hl,
 			],
 			[
@@ -188,6 +189,7 @@ final class CN_Wall {
 				'order'    => true,
 				'pin'      => false,
 				'remove'   => true, // Studio: a card's × takes it out of the Showcase
+				'add'      => 'A YouTube link or a Scrim video id.', // Studio: "+ Add" (1.30.4)
 				'items'    => array_map( static fn( $c ) => [
 					'id'       => $c['id'],
 					'provider' => $c['provider'],
