@@ -508,15 +508,41 @@
 		return g;
 	}
 	/* New stage: paste a link (or pick a highlight), see the video, then create. */
-	function newStageDialog() {
+	/* New stage, or (1.30.4) "+ Add video": the same link box and preview, then the video goes
+	   into a hand-picked section of the page (Keith, 2026-12-15: "We should be able to add
+	   videos from within Scrim Studio"). o.add = { sections, sec, onAdded(sections, message) }. */
+	function newStageDialog(o) {
+		const add = o && o.add, addSecs = add ? add.sections : [];
+		let addTo = add ? (addSecs.find((x) => x.key === add.sec) || addSecs[0]) : null;
+		const firstBox = add ? h('input', { type: 'checkbox' }) : null;
+		const firstHint = h('small');
+		const secChips = add ? h('div.sst-chips', { role: 'radiogroup', 'aria-label': 'Add it to' }) : null;
 		const input = h('input', { type: 'text', placeholder: 'Paste a YouTube or Vimeo link, or a video id', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'YouTube or Vimeo link, or video id' });
 		const msg = h('p.sst-vp-msg', { role: 'status', 'aria-live': 'polite' });
 		const pv = h('div.sst-vp', { hidden: true });
-		const go = h('button.sst-btn.is-primary', { type: 'button', text: 'Create stage', disabled: true, onclick: () => create() });
+		const goText = () => (add ? 'Add to ' + addTo.label : 'Create stage');
+		const go = h('button.sst-btn.is-primary', { type: 'button', text: goText(), disabled: true, onclick: () => create() });
 		const list = h('div.sst-vidlist');
-		let cur = null, seq = 0;
+		let cur = null, seq = 0, d = null;
 		const say = (t, kind) => { msg.textContent = t || ''; msg.className = 'sst-vp-msg' + (kind ? ' is-' + kind : ''); };
-		function reset() { cur = null; pv.hidden = true; pv.textContent = ''; go.disabled = true; go.textContent = 'Create stage'; }
+		function reset() { cur = null; pv.hidden = true; pv.textContent = ''; go.disabled = true; go.textContent = goText(); }
+		/* Add mode: can this video go into the chosen section? '' = yes, else why not. */
+		function addBlock(id, m) {
+			const p = (m && m.provider) || vsplit(id).provider;
+			if (addTo.key === 'highlights' && p === 'file') return 'Highlighted takes YouTube and Vimeo videos. A Scrim video goes in the Showcase.';
+			if (addTo.key === 'showcase' && p === 'vimeo') return 'The Showcase takes YouTube videos and Scrim videos. Add this one to Highlighted instead.';
+			if (addTo.items.some((x) => x.id === id)) return 'This video is already in ' + addTo.label + '.';
+			return '';
+		}
+		function setTo(sec) {
+			addTo = sec;
+			firstBox.checked = sec.key === 'highlights'; /* new highlights lead; a Showcase pick joins the end */
+			const heroFirst = sec.items[0] && sec.items[0].flag === 'Hero';
+			firstHint.textContent = heroFirst ? 'First place is the hero video at the top of the page.' : '';
+			secChips.textContent = '';
+			addSecs.forEach((x) => secChips.append(h('button.sst-chip' + (x === sec ? '.is-on' : ''), { type: 'button', role: 'radio', 'aria-checked': x === sec ? 'true' : 'false', onclick: () => { setTo(x); if (cur) show(cur.id, cur.m); } }, x.label, h('span', { text: x.items.length }))));
+			go.textContent = goText();
+		}
 		async function check(raw) {
 			const n = ++seq;
 			raw = String(raw || '').trim();
@@ -545,9 +571,15 @@
 				m.summary || m.description ? h('p.sst-vp-desc', { text: m.summary || m.description }) : h('p.sst-vp-desc.is-empty', { text: 'No description available.' })));
 			pv.hidden = false;
 			go.disabled = false;
-			go.textContent = m.stage ? 'Open its stage' : 'Create stage';
-			if (file) { say(m.title ? 'A Scrim video: panes can sit over the picture.' : 'No Scrim video with that id.', m.title ? '' : 'err'); if (!m.title) go.disabled = true; return; }
-			say(m.title ? '' : (PROV_NAME[pv0.provider] || 'The host') + ' did not return this video’s details. It may be private or removed; check the preview before you go on.', m.title ? '' : 'warn');
+			go.textContent = add ? goText() : m.stage ? 'Open its stage' : 'Create stage';
+			if (add) {
+				const why = addBlock(id, m);
+				if (why) { go.disabled = true; say(why, 'err'); }
+				else if (file && !m.title) { go.disabled = true; say('No Scrim video with that id.', 'err'); }
+				else say(m.title || file ? '' : (PROV_NAME[pv0.provider] || 'The host') + ' did not return this video’s details. It may be private or removed; check the preview before you add it.', m.title || file ? '' : 'warn');
+				if (file) return;
+			} else if (file) { say(m.title ? 'A Scrim video: panes can sit over the picture.' : 'No Scrim video with that id.', m.title ? '' : 'err'); if (!m.title) go.disabled = true; return; }
+			if (!add) say(m.title ? '' : (PROV_NAME[pv0.provider] || 'The host') + ' did not return this video’s details. It may be private or removed; check the preview before you go on.', m.title ? '' : 'warn');
 			/* Play a muted preview; its player also gives the length when the server could not. */
 			if (pv0.provider === 'vimeo' && Scrim.providers && Scrim.providers.vimeo) {
 				const mount = h('div');
@@ -570,6 +602,17 @@
 		}
 		function create() {
 			if (!cur) return;
+			if (add) {
+				if (go.disabled) return;
+				go.disabled = true;
+				say('Adding…');
+				const c = cur, first = !!firstBox.checked, to = addTo;
+				ability(WA.add, { section: to.key, video: c.id, first }).then((r) => {
+					d.close();
+					add.onAdded(r && r.sections, '“' + (c.m.title || c.id) + '” added to ' + to.label + (first ? ', first.' : ', last.'));
+				}, (err) => { go.disabled = false; say('Not added: ' + err.message, 'err'); });
+				return;
+			}
 			d.close();
 			if (cur.m.stage) { open('stage', cur.m.stage); return; }
 			const v = vsplit(cur.id);
@@ -585,6 +628,15 @@
 					h('small', {}, pos ? h('b.sst-vid-pos', { text: '#' + pos }) : null, v.flag ? h('span.sst-wc-flag', { text: v.flag }) : null, v.pinned ? h('span.sst-wc-flag', { text: 'Pinned' }) : null, v.channel || v.note || ''),
 					h('span.sst-scrimtag' + (sc ? '.is-' + sc : ''), { text: sc === 'live' ? 'Scrim · live' : sc === 'draft' ? 'Scrim · draft' : 'No scrim yet' })));
 		};
+		if (add) {
+			setTo(addTo);
+			wire(dialog('Add a video', h('div', {},
+				h('p.sst-note', { text: 'Paste a link. The video goes on the page as soon as you add it; open it afterwards to give it a scrim.' }),
+				h('div.sst-addto', {}, h('span', { text: 'Add it to' }), secChips),
+				h('div.sst-row', {}, input, go), msg, pv,
+				h('label.sst-addfirst', {}, firstBox, h('span', {}, 'Put it first', firstHint)))));
+			return;
+		}
 		if (wall.sections.length) {
 			wall.sections.forEach((sec) => {
 				if (!sec.items.length) return;
@@ -592,14 +644,17 @@
 				sec.items.forEach((v, i) => list.append(vidRow(v, sec.key === 'archive' ? 0 : i + 1)));
 			});
 		} else B.videos.forEach((v) => list.append(vidRow(v, 0)));
-		const d = dialog('New stage', h('div', {}, h('p.sst-note', { text: 'A stage holds the overlays for one video. Paste a link, or pick a video from the page below; any video can have a scrim.' }),
+		wire(dialog('New stage', h('div', {}, h('p.sst-note', { text: 'A stage holds the overlays for one video. Paste a link, or pick a video from the page below; any video can have a scrim.' }),
 			h('div.sst-row', {}, input, go), msg, pv,
-			wall.sections.length || B.videos.length ? h('h3', { text: 'Videos on the page, top down' }) : null, list));
-		const later = debounce(() => check(input.value), 350);
-		input.addEventListener('paste', () => setTimeout(() => check(input.value), 120));
-		input.addEventListener('input', later);
-		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (cur && parseVideo(input.value) === cur.id) create(); else check(input.value); } });
-		input.focus();
+			wall.sections.length || B.videos.length ? h('h3', { text: 'Videos on the page, top down' }) : null, list)));
+		function wire(dd) {
+			d = dd;
+			const later = debounce(() => check(input.value), 350);
+			input.addEventListener('paste', () => setTimeout(() => check(input.value), 120));
+			input.addEventListener('input', later);
+			input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (cur && parseVideo(input.value) === cur.id) create(); else check(input.value); } });
+			input.focus();
+		}
 	}
 
 	/* ================= home: the page as a wall (1.14.0) =================
@@ -657,6 +712,7 @@
 			h('span', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3zM14.5 7.5l3 3"/></svg>' }));
 		const chips = h('div.sst-chips', { role: 'group', 'aria-label': 'Show' });
 		setHead(h('span', { text: 'The page · ' + (B.site.name || 'this site') }), [
+			WA.add && wall.sections.some((x) => x.add) ? h('button.sst-btn', { type: 'button', text: '+ Add video', onclick: () => addVideo() }) : null,
 			h('button.sst-btn', { type: 'button', text: '+ New stage', onclick: () => newStageDialog() }),
 			h('button.sst-btn', { type: 'button', text: '+ New pane', onclick: () => newPaneDialog() })]);
 		const body = h('div.sst-wall-body');
@@ -677,6 +733,9 @@
 		if (ro) ro.observe(scroller);
 		let busy = false;
 
+		function addVideo(key) {
+			newStageDialog({ add: { sections: wall.sections.filter((x) => x.add), sec: key, onAdded: (secs, ok) => { if (Array.isArray(secs)) wall.sections = secs; toast(ok); render(); } } });
+		}
 		function clearPreviews() { live.forEach((p) => p.destroy()); live.clear(); if (io) io.disconnect(); }
 		function matches(v) { const sc = scrimState(v.id); return wall.filter === 'all' || (wall.filter === 'scrim' ? !!sc : !sc); }
 		function renderChips() {
@@ -818,7 +877,8 @@
 				const pins = sec.pin ? sec.items.filter((v) => v.pinned).length : 0;
 				const head = h('header.sst-ws-head', {},
 					h('h2', {}, sec.label, h('span.sst-count', { text: wall.filter === 'all' ? sec.items.length : shown.length + ' of ' + sec.items.length })),
-					h('p', { text: (sec.sub || '') + (pins ? ' ' + pins + ' pinned.' : '') }));
+					h('p', { text: (sec.sub || '') + (pins ? ' ' + pins + ' pinned.' : '') }),
+					sec.add && WA.add ? h('div.sst-row', {}, h('button.sst-btn', { type: 'button', text: '+ Add to ' + sec.label, title: sec.add, onclick: () => addVideo(sec.key) })) : null);
 				if (sec.collapsed) {
 					const det = h('details.sst-ws', { open: wall.open[sec.key] ? true : null }, h('summary', {}, head), grid);
 					det.addEventListener('toggle', () => { wall.open[sec.key] = det.open; });

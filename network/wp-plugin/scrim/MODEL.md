@@ -172,7 +172,9 @@ wp-admin → Channel Network → Scrim Studio (`includes/class-scrim-studio.php`
     Clicking any card opens its stage, or a new one seeded for that video.
   - Sections marked `order` / `pin` are dragged into order and pinned through the host's
     abilities (`scrim_studio_wall_actions`: Channel Network's `channel-network/order-videos`,
-    `pin-video`, `page-videos`). Highlighted: the curator's order, the first is the hero.
+    `pin-video`, `page-videos`). Sections marked `add` (Highlighted, Showcase; 1.30.4) take a
+    new video by link through `add-video` (section, video, first), from "+ Add video" in the
+    header or the row's own "+ Add" button. Highlighted: the curator's order, the first is the hero.
     Recently watched: only pinned videos keep a place (the `cn_watched_pins` option, with
     their card data), so they stay at the top after the viewing history updates; dropping a
     video among the pins pins it, dragging one below them unpins it.
