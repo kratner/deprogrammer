@@ -3,7 +3,7 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,10 @@ engine's settings (Footer credit) or remove it in the Site Editor.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.2 =
+* New pattern: Full-screen intro. A picture that fills the screen under the top bar
+  (the page's featured image), with a headline, a line of text and two buttons.
 
 = 0.4.1 =
 * The footer shows the site's logo above its links, as large as the old footer's.
