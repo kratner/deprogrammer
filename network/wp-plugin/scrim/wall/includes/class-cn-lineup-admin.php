@@ -10,7 +10,8 @@
  *
  * - A channel is looked up from anything a visitor might paste: a channel URL, an @handle, a
  *   UC… id, or a link to one of its videos (YouTube Data API when a key is set, else the
- *   channel page / oEmbed).
+ *   channel page / oEmbed). Vimeo (1.30.0): a vimeo.com person or channel link, or a link to
+ *   one of its videos; stored as "vimeo:<user>" or "vimeo:channels/<name>".
  * - New channels get the median habit weight of the shipped lineup.
  * - `wp channel-network lineup-added` lists them, so they can be folded into the private
  *   channels.json at the next weekly review (then removed here; the shipped copy takes over).
@@ -29,7 +30,7 @@ final class CN_Lineup_Admin {
 	/** @return array<int, array> name, url, channelId, category, weight, added, by, suggestion */
 	public static function all() {
 		$list = get_option( self::OPTION, [] );
-		return is_array( $list ) ? array_values( array_filter( $list, static fn( $c ) => is_array( $c ) && preg_match( '/^UC[\w-]{22}$/', $c['channelId'] ?? '' ) ) ) : [];
+		return is_array( $list ) ? array_values( array_filter( $list, static fn( $c ) => is_array( $c ) && CN_Lineup::valid_id( $c['channelId'] ?? '' ) ) ) : [];
 	}
 
 	/** `cn_lineup` filter: append wp-admin additions the shipped file doesn't already have. */
@@ -57,9 +58,12 @@ final class CN_Lineup_Admin {
 	 * @return array{channelId:string,name:string,url:string}|WP_Error
 	 */
 	public static function resolve( $input ) {
+		if ( preg_match( '~^(https?://)?(www\.|player\.)?vimeo\.com/|^vimeo:~i', trim( (string) $input ) ) ) {
+			return self::resolve_vimeo( $input );
+		}
 		$key = CN_Suggestions::channel_key( $input );
 		if ( '' === $key ) {
-			return new WP_Error( 'invalid', 'That isn\'t a YouTube channel link, @handle or video link.' );
+			return new WP_Error( 'invalid', 'That isn\'t a YouTube or Vimeo channel link, @handle or video link.' );
 		}
 		$api = CN_Settings::api_key();
 		$cid = '';
@@ -110,6 +114,40 @@ final class CN_Lineup_Admin {
 			];
 		}
 		return new WP_Error( 'not_found', 'Couldn\'t find that channel on YouTube. Check the link and try again.' );
+	}
+
+	/**
+	 * A Vimeo person or channel (1.30.0, #98), from its link or from a link to one of its
+	 * videos. Checked by reading its public feed, which is also where the name comes from.
+	 *
+	 * @return array{channelId:string,name:string,url:string}|WP_Error
+	 */
+	public static function resolve_vimeo( $input ) {
+		$cid = Scrim_Providers::channel_id( $input );
+		if ( '' === $cid ) {
+			$v = Scrim_Providers::parse( $input );
+			if ( ! $v || 'vimeo' !== $v[0] ) {
+				return new WP_Error( 'invalid', 'That isn\'t a Vimeo channel link or video link.' );
+			}
+			$m   = Scrim_Providers::lookup( 'vimeo', $v[1] );
+			$cid = $m ? Scrim_Providers::channel_id( $m['channel_url'] ) : '';
+			if ( '' === $cid ) {
+				return new WP_Error( 'not_found', 'Vimeo didn\'t return that video\'s channel (private, removed, or the link is wrong).' );
+			}
+		}
+		$r = wp_remote_get( Scrim_Providers::channel_feed( $cid ), [ 'timeout' => 10, 'headers' => [ 'User-Agent' => CN_Feeds::UA ] ] );
+		if ( is_wp_error( $r ) || 200 !== wp_remote_retrieve_response_code( $r ) ) {
+			return new WP_Error( 'not_found', 'Couldn\'t find that channel on Vimeo. Check the link and try again.' );
+		}
+		$feed = CN_Feeds::parse_vimeo( (string) wp_remote_retrieve_body( $r ) );
+		if ( is_wp_error( $feed ) ) {
+			return new WP_Error( 'not_found', 'Vimeo\'s feed for that channel couldn\'t be read.' );
+		}
+		return [
+			'channelId' => $cid,
+			'name'      => '' !== $feed['name'] ? $feed['name'] : preg_replace( '~^vimeo:(channels/)?~', '', $cid ),
+			'url'       => Scrim_Providers::channel_url( $cid ),
+		];
 	}
 
 	/**

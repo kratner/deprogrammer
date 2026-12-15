@@ -143,7 +143,7 @@ class CN_Abilities {
 
 		$a( 'channel-network/set-channel-category', 'Move a channel to a category', 'Puts one channel of the lineup in another category. Returns the channel.',
 			static fn( $in ) => CN_Categories::set_channel( (string) $in['channel'], (string) $in['category'] ),
-			$req( [ 'channel' => [ 'type' => 'string', 'description' => 'Channel id (UC…).' ], 'category' => [ 'type' => 'string', 'description' => 'Category key.' ] ], [ 'channel', 'category' ] ), [ 'idempotent' => true ], $cat );
+			$req( [ 'channel' => [ 'type' => 'string', 'description' => 'Channel id (UC…, or vimeo:<user> / vimeo:channels/<name>).' ], 'category' => [ 'type' => 'string', 'description' => 'Category key.' ] ], [ 'channel', 'category' ] ), [ 'idempotent' => true ], $cat );
 
 		// scrim-library.json (#98, 1.25.0): the lineup and highlights as one portable file.
 		$a( 'channel-network/library-export', 'Export the library', 'The wall\'s categories, channels and highlighted videos as a scrim-library file (format "scrim-library", version 1). Import it on another site with channel-network/library-import.',
@@ -182,13 +182,13 @@ class CN_Abilities {
 				return array_map( static fn( $c ) => [ 'name' => $c['name'] ?? '', 'channelId' => $c['channelId'] ?? '', 'url' => $c['url'] ?? '', 'category' => $c['category'] ?? '', 'added' => in_array( $c['channelId'] ?? '', $added, true ) ], CN_Lineup::channels() );
 			}, null, $ro, $cat );
 
-		$a( 'channel-network/add-channel', 'Add a channel', 'Adds a YouTube channel (URL, @handle or channel id) to the lineup in a category.',
+		$a( 'channel-network/add-channel', 'Add a channel', 'Adds a YouTube channel (URL, @handle or channel id) or a Vimeo person or channel (vimeo.com link, or a link to one of its videos) to the lineup in a category.',
 			static fn( $in ) => CN_Lineup_Admin::add( (string) $in['channel'], (string) ( $in['category'] ?? '' ) ),
 			$req( [ 'channel' => [ 'type' => 'string' ], 'category' => [ 'type' => 'string' ] ], [ 'channel' ] ), [], $cat );
 
 		$a( 'channel-network/remove-channel', 'Remove an added channel', 'Removes a channel that was added in wp-admin (channels in the repo\'s lineup file are changed there).',
 			static fn( $in ) => [ 'removed' => (bool) CN_Lineup_Admin::remove( (string) $in['channel'] ) ],
-			$req( [ 'channel' => [ 'type' => 'string', 'description' => 'Channel id (UC…).' ] ], [ 'channel' ] ), [ 'destructive' => true, 'idempotent' => true ], $cat );
+			$req( [ 'channel' => [ 'type' => 'string', 'description' => 'Channel id (UC…, or vimeo:<user> / vimeo:channels/<name>).' ] ], [ 'channel' ] ), [ 'destructive' => true, 'idempotent' => true ], $cat );
 
 		$a( 'channel-network/get-settings', 'Get settings', 'The network settings. The YouTube API key is never returned: api_key_set says whether one is configured.',
 			static function () {

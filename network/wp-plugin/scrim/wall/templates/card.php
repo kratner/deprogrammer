@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-// Any host (1.29.0): a highlight card carries provider, video and thumb; a stream card is YouTube.
+// Any host (1.29.0): a card with a "vimeo:ID" id carries its thumb (highlights 1.29.0, stream cards from Vimeo channels 1.30.0).
 [ $cn_prov, $cn_vid ] = CN_Highlights::provider_of( $cn_card['id'] );
 $cn_watch = Scrim_Providers::watch_url( $cn_prov, $cn_vid );
 [ $cn_img_sm, $cn_img_lg ] = Scrim_Providers::thumbs( $cn_prov, $cn_vid, $cn_card['thumb'] ?? '' );

@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 <footer class="cn-footer">
 	<div class="cn-wrap">
 		<?php
-		// The site's logo above the links, as large as the theme's footer (1.29.1, Keith 2026-12-14:
+		// The site's logo above the links, as large as the theme's footer (1.30.1, Keith 2026-12-14:
 		// "add the logo to the wall and data page footers too").
 		$cn_f_logo = CN_Plugin::logo();
 		if ( ! empty( $cn_f_logo['light'] ) ) :
