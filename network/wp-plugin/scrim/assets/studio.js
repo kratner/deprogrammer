@@ -609,7 +609,7 @@
 				const c = cur, first = !!firstBox.checked, to = addTo;
 				ability(WA.add, { section: to.key, video: c.id, first }).then((r) => {
 					d.close();
-					add.onAdded(r && r.sections, '“' + (c.m.title || c.id) + '” added to ' + to.label + (first ? ', first.' : ', last.'));
+					add.onAdded(r && r.sections, '“' + (c.m.title || c.id) + '” added to ' + to.label + (first ? ', first.' : ', last.'), c.id, to.key);
 				}, (err) => { go.disabled = false; say('Not added: ' + err.message, 'err'); });
 				return;
 			}
@@ -734,7 +734,22 @@
 		let busy = false;
 
 		function addVideo(key) {
-			newStageDialog({ add: { sections: wall.sections.filter((x) => x.add), sec: key, onAdded: (secs, ok) => { if (Array.isArray(secs)) wall.sections = secs; toast(ok); render(); } } });
+			newStageDialog({ add: { sections: wall.sections.filter((x) => x.add), sec: key, onAdded: (secs, ok, id, to) => {
+				if (Array.isArray(secs)) wall.sections = secs;
+				/* Keith, 2026-12-15: an added video "doesn't show up". The saved Unscrimmed filter hid
+				   it (it already had a stage). Show All when the filter would hide the new card. */
+				const sec = wall.sections.find((x) => x.key === to), v = sec && sec.items.find((x) => x.id === id);
+				if (v && !matches(v)) { wall.filter = 'all'; localStorage.setItem('sst-wall-filter', 'all'); ok += ' Showing All, so you can see it.'; }
+				toast(ok);
+				render();
+				requestAnimationFrame(() => {
+					const li = [...scroller.querySelectorAll('[data-sec="' + to + '"] .sst-wc')].find((x) => x.dataset.id === id);
+					if (!li) return;
+					li.scrollIntoView({ block: 'center', behavior: 'smooth' });
+					li.classList.add('is-new');
+					setTimeout(() => li.classList.remove('is-new'), 2400);
+				});
+			} } });
 		}
 		function clearPreviews() { live.forEach((p) => p.destroy()); live.clear(); if (io) io.disconnect(); }
 		function matches(v) { const sc = scrimState(v.id); return wall.filter === 'all' || (wall.filter === 'scrim' ? !!sc : !sc); }
@@ -878,6 +893,9 @@
 				const head = h('header.sst-ws-head', {},
 					h('h2', {}, sec.label, h('span.sst-count', { text: wall.filter === 'all' ? sec.items.length : shown.length + ' of ' + sec.items.length })),
 					h('p', { text: (sec.sub || '') + (pins ? ' ' + pins + ' pinned.' : '') }),
+					wall.filter !== 'all' && shown.length < sec.items.length ? h('div.sst-ws-hidden', {},
+						h('span', { text: (sec.items.length - shown.length) + ' hidden by the ' + (wall.filter === 'scrim' ? 'Scrimmed' : 'Unscrimmed') + ' filter.' }),
+						h('button.sst-linkbtn', { type: 'button', text: 'Show all', onclick: () => { wall.filter = 'all'; localStorage.setItem('sst-wall-filter', 'all'); render(); } })) : null,
 					sec.add && WA.add ? h('div.sst-row', {}, h('button.sst-btn', { type: 'button', text: '+ Add to ' + sec.label, title: sec.add, onclick: () => addVideo(sec.key) })) : null);
 				if (sec.collapsed) {
 					const det = h('details.sst-ws', { open: wall.open[sec.key] ? true : null }, h('summary', {}, head), grid);
