@@ -3,7 +3,7 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.3
+Stable tag: 0.4.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,12 @@ engine's settings (Footer credit) or remove it in the Site Editor.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.4 =
+* Form fields in the shadcn/ui look: text boxes, menus and the message box get a soft fill, a thin
+  border, rounded corners and a green ring on focus, in light and dark. Contact Form 7 forms get a
+  matching green button, red borders with a short note under a field that needs fixing, and a boxed
+  message after sending.
 
 = 0.4.3 =
 * New Cover block style, "Fixed backdrop": the cover's picture stays put behind the whole page and

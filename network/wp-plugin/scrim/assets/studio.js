@@ -705,7 +705,10 @@
 		}
 		function card(sec, v, i) {
 			const sc = scrimState(v.id), s = stageFor(v.id);
-			const canDrag = !!sec.order && wall.filter === 'all';
+			/* Drag works under any filter (1.30.3, Keith 2026-12-15: the drop separator "is no longer
+			   working"; a saved Scrim/Unscrimmed filter had silently turned dragging off). A card lands
+			   next to the visible card it is dropped beside; hidden cards keep their places. */
+			const canDrag = !!sec.order;
 			const media = h('div.sst-wc-media', {}, h('img', { src: posterOf(v), alt: '', loading: 'lazy' }));
 			const rm = sec.remove && WA.remove ? h('button.sst-wc-pin.sst-wc-rm', {
 				type: 'button', title: 'Take it out of the ' + sec.label + ' (the video itself is kept)', 'aria-label': 'Remove ' + (v.title || v.id) + ' from the ' + sec.label,
@@ -789,7 +792,9 @@
 			const grid = e.currentTarget, spot = dropSpot(grid, e.clientX, e.clientY);
 			if (!spot) return;
 			/* Next to the dragged card itself the order would not change: no separator. */
-			const prev = spot.after ? spot.ref : spot.ref.previousElementSibling, next = spot.after ? spot.ref.nextElementSibling : spot.ref;
+			/* Neighbors among the cards on show (a filter hides some). */
+			const shownSib = (el, dir) => { let n = el && el[dir]; while (n && (!n.classList.contains('sst-wc') || n.classList.contains('is-filtered'))) n = n[dir]; return n; };
+			const prev = spot.after ? spot.ref : shownSib(spot.ref, 'previousElementSibling'), next = spot.after ? shownSib(spot.ref, 'nextElementSibling') : spot.ref;
 			if (spot.ref === drag.li || prev === drag.li || next === drag.li) { drag.to = null; sepHide(); return; }
 			drag.to = { ref: spot.ref, after: spot.after };
 			const gap = parseFloat(getComputedStyle(grid).columnGap) || 16, g = grid.getBoundingClientRect();
@@ -805,7 +810,7 @@
 			if (!wall.sections.length) { body.append(h('p.sst-empty', { text: 'This site does not list its videos. Use New stage to pick one by link.' })); return; }
 			wall.sections.forEach((sec) => {
 				const shown = sec.items.filter(matches);
-				const grid = h('ol.sst-wgrid' + (sec.order && wall.filter === 'all' ? '.is-sortable' : ''), { 'aria-label': sec.label, 'data-sec': sec.key });
+				const grid = h('ol.sst-wgrid' + (sec.order ? '.is-sortable' : ''), { 'aria-label': sec.label, 'data-sec': sec.key });
 				sec.items.forEach((v, i) => grid.append(card(sec, v, i)));
 				grid.addEventListener('dragover', onOver);
 				grid.addEventListener('drop', (e) => { e.preventDefault(); if (drag && drag.li.parentNode === grid) drag.ok = true; });
@@ -813,7 +818,7 @@
 				const pins = sec.pin ? sec.items.filter((v) => v.pinned).length : 0;
 				const head = h('header.sst-ws-head', {},
 					h('h2', {}, sec.label, h('span.sst-count', { text: wall.filter === 'all' ? sec.items.length : shown.length + ' of ' + sec.items.length })),
-					h('p', { text: (sec.sub || '') + (pins ? ' ' + pins + ' pinned.' : '') + (sec.order && wall.filter !== 'all' ? ' Show All to drag.' : '') }));
+					h('p', { text: (sec.sub || '') + (pins ? ' ' + pins + ' pinned.' : '') }));
 				if (sec.collapsed) {
 					const det = h('details.sst-ws', { open: wall.open[sec.key] ? true : null }, h('summary', {}, head), grid);
 					det.addEventListener('toggle', () => { wall.open[sec.key] = det.open; });
