@@ -88,6 +88,16 @@ if ( ! function_exists( 'scrim_block_styles' ) ) :
 				}',
 			)
 		);
+
+		/* A Cover whose picture stays put behind the whole page while the text scrolls
+		   (0.4.3, Keith 2026-12-15). CSS: assets/css/scrim.css, "Fixed backdrop". */
+		register_block_style(
+			'core/cover',
+			array(
+				'name'  => 'scrim-backdrop',
+				'label' => __( 'Fixed backdrop', 'scrim' ),
+			)
+		);
 	}
 endif;
 add_action( 'init', 'scrim_block_styles' );

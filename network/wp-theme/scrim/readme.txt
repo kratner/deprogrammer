@@ -3,7 +3,7 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.2
+Stable tag: 0.4.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,11 @@ engine's settings (Footer credit) or remove it in the Site Editor.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.3 =
+* New Cover block style, "Fixed backdrop": the cover's picture stays put behind the whole page and
+  the text scrolls over it. The page's text after the cover sits in a left column on a shade that
+  follows light and dark; portrait screens shade the full width. For deprogrammer.org's home page.
 
 = 0.4.2 =
 * New pattern: Full-screen intro. A picture that fills the screen under the top bar
