@@ -243,3 +243,69 @@ body.admin-bar .wp-block-cover.scrim-intro { min-height: calc(100svh - 58px - 32
 .scrim-intro img.wp-block-cover__image-background { object-position: center 35%; }
 /* Portrait screens: keep the image's light in view above the text (Keith's hero image has it right of center). */
 @media (max-aspect-ratio: 1/1) { .scrim-intro img.wp-block-cover__image-background { object-position: 78% 30%; } }
+
+/* ---------- Fixed backdrop: a Cover block style (0.4.3) ----------
+   Keith, 2026-12-15, on deprogrammer.org's home page: "the hero image ... should not scroll; only
+   text should scroll. Text starting at 'our mission' should be left-aligned since the hero image
+   occupies the right side of the screen."
+   Pick "Fixed backdrop" in a Cover block's Styles. Its picture (and its own overlay) stay put behind
+   the whole page; the cover's text and everything after it scroll over the picture.
+   - One left edge: the cover's text and the page's text start at --scrim-bd-x, the header logo's
+     margin, at every width (the top bar runs edge to edge, so the text stays with the logo).
+   - The page's text sits in a column (--scrim-bd-col) at the left, over a shade that scrolls up
+     with it (it starts where the cover ends), so the picture shows in full behind the cover and
+     faintly beside the text. The shade is the page color, so it follows light and dark.
+   - Portrait screens (Studio's phone and tablet sizes: under 760px wide, or under 1280px and taller
+     than wide) shade the whole width, since the text covers the picture there.
+   - position:fixed, not background-attachment:fixed, which iOS ignores. Front end only. */
+body:not(.editor-styles-wrapper) {
+	--scrim-bd-x: var(--wp--style--root--padding-left, 40px);
+	--scrim-bd-col: 680px;
+	--scrim-bd-shade: var(--scrim-bg);
+}
+body:not(.editor-styles-wrapper) .wp-block-cover.is-style-scrim-backdrop {
+	overflow: visible; background: none;
+	padding-left: var(--scrim-bd-x) !important; padding-right: var(--scrim-bd-x) !important;
+}
+body:not(.editor-styles-wrapper) .wp-block-cover.is-style-scrim-backdrop > .wp-block-cover__image-background,
+body:not(.editor-styles-wrapper) .wp-block-cover.is-style-scrim-backdrop > .wp-block-cover__video-background {
+	position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; height: 100lvh !important;
+	max-width: none !important; max-height: none !important; z-index: -2 !important;
+}
+body:not(.editor-styles-wrapper) .wp-block-cover.is-style-scrim-backdrop > .wp-block-cover__background {
+	position: fixed !important; inset: 0 !important; height: 100lvh; z-index: -1 !important;
+}
+body:not(.editor-styles-wrapper) .wp-block-cover.is-style-scrim-backdrop > .wp-block-cover__inner-container {
+	width: 100%; max-width: var(--scrim-bd-col); margin-left: 0 !important; margin-right: auto !important;
+	/* Keeps the cover's text legible where it crosses the bright part of the picture (phones). */
+	text-shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 2px 18px rgb(0 0 0 / 55%);
+}
+/* The text after the cover: left column, same edge as the cover's text. */
+body:not(.editor-styles-wrapper) .is-layout-constrained:has(> .is-style-scrim-backdrop) > .is-style-scrim-backdrop ~ :not(.alignfull) {
+	margin-left: calc(var(--scrim-bd-x) - var(--wp--style--root--padding-left, 40px)) !important;
+	margin-right: auto !important; max-width: var(--scrim-bd-col);
+}
+/* The shade behind that text: starts at the cover's bottom edge (with a soft top), scrolls with it. */
+body:not(.editor-styles-wrapper) .is-layout-constrained:has(> .is-style-scrim-backdrop) { position: relative; }
+body:not(.editor-styles-wrapper) .is-layout-constrained:has(> .is-style-scrim-backdrop)::before {
+	content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+	background: linear-gradient(90deg,
+		color-mix(in srgb, var(--scrim-bd-shade) 94%, transparent) 0,
+		color-mix(in srgb, var(--scrim-bd-shade) 90%, transparent) calc(var(--scrim-bd-x) + var(--scrim-bd-col) + 24px),
+		color-mix(in srgb, var(--scrim-bd-shade) 45%, transparent) calc(var(--scrim-bd-x) + var(--scrim-bd-col) + 30vw),
+		color-mix(in srgb, var(--scrim-bd-shade) 30%, transparent) 100%);
+	-webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 70vh, #000 100vh);
+	mask-image: linear-gradient(180deg, transparent 0, transparent 70vh, #000 100vh);
+}
+@media (max-width: 759px), (max-width: 1279px) and (max-aspect-ratio: 1 / 1) {
+	body:not(.editor-styles-wrapper) .is-layout-constrained:has(> .is-style-scrim-backdrop)::before {
+		background: color-mix(in srgb, var(--scrim-bd-shade) 90%, transparent);
+	}
+}
+/* The footer keeps the page color over the picture, and meets the shade with no gap (the space
+   above it moves inside the shade). */
+body:not(.editor-styles-wrapper):has(.is-style-scrim-backdrop) .scrim-footer {
+	background: color-mix(in srgb, var(--scrim-bd-shade) 94%, transparent); margin-top: 0 !important;
+}
+body:not(.editor-styles-wrapper) .is-layout-constrained:has(> .is-style-scrim-backdrop) { padding-bottom: clamp(40px, 6vw, 72px); }
+body:not(.editor-styles-wrapper):has(.is-style-scrim-backdrop) .wp-site-blocks > footer { margin-block-start: 0 !important; }
