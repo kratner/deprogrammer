@@ -116,6 +116,16 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 				</li>
 			<?php endforeach; ?>
 		</ol>
+		<?php $take = $jobs['takeoff'] ?? []; ?>
+		<div class="aip-whatif">
+			<h3><?php esc_html_e( 'What if AI takes off?', 'ai-progress' ); ?> <span><?php esc_html_e( 'A what-if, not a prediction', 'ai-progress' ); ?></span></h3>
+			<div class="aip-whatif-cols">
+				<p><strong><?php echo esc_html( sprintf( /* translators: %s: years */ __( 'At least %s years of work', 'ai-progress' ), $r( $take['years'][0] ?? 0 ) ) ); ?></strong>
+				<?php esc_html_e( 'If AI starts building better AI, then by the end of 2028 it could take on a single job that would keep one person busy that long.', 'ai-progress' ); ?></p>
+				<p><strong><?php echo esc_html( sprintf( /* translators: %s: years */ __( '1 day of AI work = about %s years of yours', 'ai-progress' ), $r( $take['day_years'] ?? 0 ) ) ); ?></strong>
+				<?php echo esc_html( sprintf( /* translators: %s: speed multiple */ __( 'If AI worked %s times faster than a person, around the clock. That speed is our assumption, picked to show what it would mean. It isn\'t a measurement.', 'ai-progress' ), $r( $take['speed'] ?? 0 ) ) ); ?></p>
+			</div>
+		</div>
 		<p class="aip-fine"><?php esc_html_e( 'The bars are squeezed to fit: drawn to true size, the 4-minute bar would be too small to see. For jobs AI gets right 80% of the time, the April 2026 size drops from two workdays to about three hours. METR calls results above 16 hours unreliable with its current set of jobs.', 'ai-progress' ); ?></p>
 	</section>
 
@@ -397,7 +407,7 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 				?>
 			</dd>
 			<dt><?php esc_html_e( 'Job sizes', 'ai-progress' ); ?></dt>
-			<dd><a href="<?php echo esc_url( $jobs['source_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'METR time horizons', 'ai-progress' ); ?></a> (<a href="<?php echo esc_url( $jobs['data_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'data', 'ai-progress' ); ?></a>): <?php esc_html_e( 'Claude 3 Opus, Claude 3.7 Sonnet, Claude Opus 4.5 and an early Claude Mythos Preview (95% range 8.5 to 55 hours), at 50% success. METR stopped updating this chart in September 2026. The projection is ours: from April 2026 the size doubles every 188 days (METR\'s long-run rate) to 129 days (its rate since 2023), with 160 working hours to a month. It is a separate measure from Anthropic\'s score; one can\'t be converted into the other.', 'ai-progress' ); ?></dd>
+			<dd><a href="<?php echo esc_url( $jobs['source_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'METR time horizons', 'ai-progress' ); ?></a> (<a href="<?php echo esc_url( $jobs['data_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'data', 'ai-progress' ); ?></a>): <?php esc_html_e( 'Claude 3 Opus, Claude 3.7 Sonnet, Claude Opus 4.5 and an early Claude Mythos Preview (95% range 8.5 to 55 hours), at 50% success. METR stopped updating this chart in September 2026. The projection is ours: from April 2026 the size doubles every 188 days (METR\'s long-run rate) to 129 days (its rate since 2023), with 160 working hours to a month. If AI takes off: that growth itself doubles every year from January 2027, which gives 8 to 190 years of one person\'s work by the end of 2028; we show the low end. One AI day at 1,000 times human speed is 24,000 hours, or 12.5 work years of 1,920 hours. It is a separate measure from Anthropic\'s score; one can\'t be converted into the other.', 'ai-progress' ); ?></dd>
 			<dt><?php esc_html_e( 'Outside check', 'ai-progress' ); ?></dt>
 			<dd><a href="<?php echo esc_url( $src['metr_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'METR\'s independent assessment of AI R&D acceleration at Anthropic', 'ai-progress' ); ?></a>, <?php esc_html_e( '5 Nov 2026. It covers earlier data, before the December update.', 'ai-progress' ); ?></dd>
 			<dt><?php esc_html_e( 'Projections', 'ai-progress' ); ?></dt>

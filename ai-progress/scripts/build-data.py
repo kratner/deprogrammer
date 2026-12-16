@@ -40,6 +40,18 @@ def jobs():
         want = p.pop("months")
         if any(abs(g - w) > max(0.5, w * 0.06) for g, w in zip(got, want)):
             raise SystemExit(f"jobs.json: {p['label']} is now {got[0]:.1f} to {got[1]:.1f} work months; reword it")
+    # What-if: growth itself doubles every year from January 2027 (the "takes off" rule), and
+    # a speed multiple for how much human work one day of AI work equals. 1,920 hours = a work year.
+    k, start, x = j["takeoff"], year(last["date"]), year(j["takeoff"]["date"]) - 2027
+    years = []
+    for d in (j["doubling_days"]["long_run"], j["doubling_days"]["since_2023"]):
+        rate = 365.25 / d
+        doublings = rate * (2027 - start) + rate / math.log(2) * (2 ** x - 1)
+        years.append(last["minutes"] * 2 ** doublings / 60 / 1920)
+    k["computed_years"] = [round(v, 1) for v in years]
+    day = 24 * k["speed"] / 1920
+    if any(abs(g - w) > w * 0.06 for g, w in zip(years, k["years"])) or abs(day - k["day_years"]) > 0.6:
+        raise SystemExit(f"jobs.json: take-off is now {years} work years, one AI day {day:.1f}; reword it")
     return j
 
 

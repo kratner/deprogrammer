@@ -1,5 +1,5 @@
 {
- "built": "2026-12-16T04:34:36Z",
+ "built": "2026-12-16T04:44:13Z",
  "updated": "2026-12-15",
  "source": {
   "figure": "Figure 2.1.1.A, \"Anthropic Epoch Capabilities Index (AECI) scores of Claude models over time\"",
@@ -910,6 +910,19 @@
     "like": "About 17 working hours"
    }
   ],
+  "takeoff": {
+   "date": "2028-12-31",
+   "years": [
+    8,
+    190
+   ],
+   "speed": 1000,
+   "day_years": 12,
+   "computed_years": [
+    8.3,
+    187.9
+   ]
+  },
   "projected": [
    {
     "date": "2027-12-15",

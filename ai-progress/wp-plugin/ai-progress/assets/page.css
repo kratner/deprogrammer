@@ -407,3 +407,9 @@ a.act-crumb:hover { text-decoration: underline; }
 .aip-next { margin-bottom: 14px; }
 @media (max-width: 640px) { .aip-jobs li { grid-template-columns: 1fr; } }
 .act-section .act-tiles { margin-bottom: 18px; }
+.aip-whatif { margin: 18px 0 14px; padding: 16px 18px; border: 1px solid var(--act-line); border-left: 4px solid var(--aip-take); border-radius: var(--act-r); }
+.aip-whatif h3 { margin: 0 0 12px; font-size: 17px; color: var(--aip-take-ink); }
+.aip-whatif h3 span { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--act-muted); }
+.aip-whatif-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px 28px; }
+.aip-whatif p { margin: 0; font-size: 15px; color: var(--act-ink-2); }
+.aip-whatif p strong { display: block; margin-bottom: 4px; font-size: 22px; line-height: 1.25; color: var(--act-ink); }
