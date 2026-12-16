@@ -1,25 +1,30 @@
-# AI Progress to 2030
+# AI Progress to 2031
 
 A data page on deprogrammer.org, in the same set as the Aid Cuts Tracker. It shows
 Anthropic's capability index (AECI) for its models over time, read off the company's own
 published chart, and carries the report's fitted trend forward month by month to December
-2030 under three scenarios. Started 2026-12-13.
+2031 under four scenarios. Started 2026-12-13; fourth scenario and 2031 added 2026-12-15.
 
-- **Source:** Anthropic report, Figure 2.1.1.A, "Anthropic Epoch Capabilities Index (AECI)
-  scores of Claude models over time" (page 8 of a 49-page PDF), as shown in Matthew Berman's
+- **Source:** Anthropic, [*AI R&D Risk Update: December 2026*](https://assets.claude.com/5138206ba4bff1f425c849a6198b806a4d962ad5.pdf)
+  (10 Dec 2026), Figure 2.1.1.A, page 8. First seen in Matthew Berman's
   video [*Anthropic Is WAY Further Ahead Than We Thought*](https://www.youtube.com/watch?v=ykamGE8Eghg&t=612s) at 10:12.
   Scores and dates are read by eye (about ±1 point, ±2 weeks).
 - **The report's fit:** 15.0 points a year, a breakpoint at October 2025, then 32.6 a year
   (2.17×, 95% range 1.74× to 2.67×).
 - **Our scenarios:** *holds* (32.6 a year continues; band from the 95% range), *fades* (back
-  to 15 a year through 2027), *accelerates* (the 2.17× jump again in Oct 2027 and Oct 2029).
+  to 15 a year through 2027), *accelerates* (the 2.17× jump again in Oct 2027, 2029 and 2031),
+  *takes off* (a recursive self-improvement what-if: the pace doubles every year from Jan 2027,
+  `32.6 × 2^(t − 2027)` points a year).
+- **Outside check:** [METR's assessment](https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/)
+  (5 Nov 2026): 1.9×, 95% range 1.5× to 2.8×.
+- **Chart views:** *Fit all four* (log, the default) and *True height* (linear).
 
 ## Files
 
 | Path | What it is |
 |---|---|
 | `data/eci.json` | **The hand-read figures**: each model's score and date, the fitted trend, scenario wording, source. Edit this when Anthropic publishes new scores. |
-| `scripts/build-data.py` | Computes the trend, the three scenarios month by month, the band and the milestone dates; writes the plugin's `data/progress.json`. Standard library only. |
+| `scripts/build-data.py` | Computes the trend, the four scenarios month by month, the band and the milestone dates; writes the plugin's `data/progress.json`. Standard library only. |
 | `scripts/make-share-images.py` | Renders `assets/share/og.png` (1200×630) and `ig.png` (1080×1350) from `scripts/share-card.html` in headless Chrome. |
 | `wp-plugin/ai-progress/` | The WordPress plugin. Renders any page with post meta `_aip_page = 1`. Works without JavaScript; `page.js` draws the chart (plain SVG). `page.css` starts as a copy of the Aid Cuts Tracker's stylesheet so the pages match. |
 

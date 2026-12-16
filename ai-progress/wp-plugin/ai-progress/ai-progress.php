@@ -3,9 +3,9 @@
  * FILE: ai-progress.php
  * PATH: ai-progress/wp-plugin/ai-progress/ai-progress.php
  *
- * Plugin Name: AI Progress to 2030
- * Description: Anthropic's capability index (AECI) over time, from its published chart, with the fitted trend projected month by month to 2030 under three scenarios. Renders any page with post meta _aip_page = 1. Same look as the Aid Cuts Tracker.
- * Version:     1.1.1
+ * Plugin Name: AI Progress to 2031
+ * Description: Anthropic's capability index (AECI) over time, from its published chart, with the fitted trend projected month by month to 2031 under four scenarios. Renders any page with post meta _aip_page = 1. Same look as the Aid Cuts Tracker.
+ * Version:     1.2.0
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: ai-progress
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AIP_VERSION', '1.1.1' );
+define( 'AIP_VERSION', '1.2.0' );
 define( 'AIP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AIP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -46,20 +46,21 @@ final class AIP_Page {
 	}
 
 	public static function share_title() {
-		return sprintf( 'AI Progress to 2030: if the pace holds, Anthropic\'s capability index reaches %d', self::end( 'hold' ) );
+		return sprintf( 'AI Progress to 2031: if the pace holds, Anthropic\'s capability index reaches %d', self::end( 'hold' ) );
 	}
 
 	public static function description() {
 		return sprintf(
-			'Anthropic\'s own chart shows its AI models improving twice as fast since October 2025. Projected to December 2030: %1$d if that pace holds, %2$d if it fades, %3$d if it speeds up again. Month by month, with the caveats.',
+			'Anthropic\'s own chart shows its AI models improving twice as fast since October 2025. Projected to December 2031: %1$d if that pace holds, %2$d if it fades, %3$d if it speeds up again, %4$d if AI starts building better AI. Month by month, with the caveats.',
 			self::end( 'hold' ),
 			self::end( 'fade' ),
-			self::end( 'accelerate' )
+			self::end( 'accelerate' ),
+			self::end( 'takeoff' )
 		);
 	}
 
 	public static function share_text() {
-		return sprintf( 'Anthropic\'s own chart shows its AI improving twice as fast since Oct 2025. Projected to 2030: %d if the pace holds, %d if it speeds up again:', self::end( 'hold' ), self::end( 'accelerate' ) );
+		return sprintf( 'Anthropic\'s own chart shows its AI improving twice as fast since Oct 2025. Projected to 2031: %d if the pace holds, %d if AI starts building better AI:', self::end( 'hold' ), self::end( 'takeoff' ) );
 	}
 
 	public static function image( $name ) {
@@ -82,7 +83,7 @@ final class AIP_Page {
 		$title = self::share_title();
 		$desc  = self::description();
 		$img   = self::image( 'og' );
-		$alt   = 'Deprogrammer Project: ' . $title . '. Chart of three projected paths to 2030.';
+		$alt   = 'Deprogrammer Project: ' . $title . '. Chart of four projected paths to 2031.';
 		$tags  = [
 			[ 'property', 'og:type', 'article' ],
 			[ 'property', 'og:site_name', get_bloginfo( 'name' ) ],
@@ -188,7 +189,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		 * [--slug=<slug>]
 		 * : Page slug. Default: ai-progress
 		 * [--title=<title>]
-		 * : Page title. Default: AI Progress to 2030
+		 * : Page title. Default: AI Progress to 2031
 		 * [--publish]
 		 * : Publish it straight away.
 		 */
@@ -203,7 +204,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 					'post_type'    => 'page',
 					'post_status'  => isset( $assoc['publish'] ) ? 'publish' : 'draft',
 					'post_name'    => $assoc['slug'] ?? 'ai-progress',
-					'post_title'   => $assoc['title'] ?? 'AI Progress to 2030',
+					'post_title'   => $assoc['title'] ?? 'AI Progress to 2031',
 					'post_content' => '',
 					'meta_input'   => [ AIP_Page::META => '1' ],
 				],

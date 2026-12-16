@@ -24,15 +24,15 @@
 	.brand { display: flex; align-items: center; gap: 14px; font-weight: 600; color: #9099a6; font-size: 22px; }
 	.brand img { height: 40px; }
 	.ig .brand img { height: 64px; }
-	.kicker { margin-top: 28px; font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #338ced; }
+	.kicker { margin-top: 22px; font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #338ced; }
 	.num { font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
-	.og .num { font-size: 112px; margin-top: 10px; }
+	.og .num { font-size: 104px; margin-top: 8px; }
 	.ig .num { font-size: 170px; margin-top: 18px; }
 	.lede { color: #cdd2d9; font-weight: 500; line-height: 1.25; }
 	.og .lede { font-size: 32px; margin-top: 12px; }
 	.ig .lede { font-size: 46px; margin-top: 18px; }
 	.facts { display: grid; gap: 10px; color: #cdd2d9; }
-	.og .facts { margin-top: 24px; font-size: 22px; }
+	.og .facts { margin-top: 18px; font-size: 21px; gap: 6px; }
 	.ig .facts { margin-top: 34px; font-size: 32px; gap: 16px; }
 	.facts b { color: #fff; font-variant-numeric: tabular-nums; }
 	.sw { display: inline-block; width: 1.1em; height: 0; border-top: 4px solid; margin-right: .5em; vertical-align: .3em; }
@@ -55,34 +55,34 @@
 	var size = new URLSearchParams(location.search).get('size') || 'og';
 	var D = await (await fetch('../wp-plugin/ai-progress/data/progress.json')).json();
 	var S = D.scenarios, M = D.months, P = D.models, T = D.trend;
-	var C = { fade: '#d08a20', hold: '#338ced', accelerate: '#e65a88' };
-	var r = Math.round;
-	var W = size === 'og' ? 560 : 936, H = size === 'og' ? 440 : 470;
-	var pl = 34, pr = size === 'og' ? 120 : 170, pt = 16, pb = 34, x0 = 2024, x1 = 2031, y0 = 110, yMax = 600;
+	var C = { fade: '#d08a20', hold: '#338ced', accelerate: '#e65a88', takeoff: '#a646b9' }, INK = { takeoff: '#cf86de' };
+	var r = Math.round, n = function (v) { return r(v).toLocaleString('en-US'); };
+	var W = size === 'og' ? 560 : 936, H = size === 'og' ? 440 : 420;
+	var pl = 34, pr = size === 'og' ? 120 : 170, pt = 16, pb = 34, x0 = 2024, x1 = 2032, y0 = 110, yMax = 1750;
 	var X = function (t) { return pl + (t - x0) / (x1 - x0) * (W - pl - pr); };
 	var Y = function (v) { return pt + (1 - (Math.log(v) - Math.log(y0)) / (Math.log(yMax) - Math.log(y0))) * (H - pt - pb); };
 	var trend = function (t) { return T.value_at_break + (t < T.break_t ? T.slope_before : T.slope_after) * (t - T.break_t); };
 	var tNow = P[P.length - 1].t, start = X(tNow) + ',' + Y(trend(tNow));
 	var s = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
-	[150, 200, 300, 500].forEach(function (v) { s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#1d2129"/><text x="' + (W - pr + 10) + '" y="' + (Y(v) + 6) + '" opacity=".0">' + v + '</text>'; });
-	[2024, 2026, 2028, 2030].forEach(function (y) { s += '<text x="' + X(y) + '" y="' + (H - 6) + '" text-anchor="middle">' + y + '</text>'; });
+	[150, 300, 600, 1200].forEach(function (v) { s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#1d2129"/><text x="' + (W - pr + 10) + '" y="' + (Y(v) + 6) + '" opacity=".0">' + v + '</text>'; });
+	[2024, 2026, 2028, 2030, 2032].forEach(function (y) { s += '<text x="' + X(y) + '" y="' + (H - 6) + '" text-anchor="middle">' + y + '</text>'; });
 	var pts = function (k) { return M.map(function (m) { return X(m.t) + ',' + Y(m[k]); }).join(' '); };
 	s += '<polygon fill="rgb(51 140 237 / 16%)" points="' + start + ' ' + pts('hold_high') + ' ' + M.slice().reverse().map(function (m) { return X(m.t) + ',' + Y(m.hold_low); }).join(' ') + '"/>';
 	s += '<polyline fill="none" stroke="#eef0f3" stroke-width="3" points="' + X(P[0].t) + ',' + Y(trend(P[0].t)) + ' ' + X(T.break_t) + ',' + Y(T.value_at_break) + ' ' + start + '"/>';
-	['fade', 'hold', 'accelerate'].forEach(function (k) {
-		s += '<polyline fill="none" stroke="' + C[k] + '" stroke-width="4" ' + (k === 'hold' ? '' : 'stroke-dasharray="10 7"') + ' points="' + start + ' ' + pts(k) + '"/>';
+	['fade', 'hold', 'accelerate', 'takeoff'].forEach(function (k) {
+		s += '<polyline fill="none" stroke="' + C[k] + '" stroke-width="4" ' + (k === 'hold' || k === 'takeoff' ? '' : 'stroke-dasharray="10 7"') + ' points="' + start + ' ' + pts(k) + '"/>';
 	});
 	P.forEach(function (p) { s += '<circle cx="' + X(p.t) + '" cy="' + Y(p.score) + '" r="5" fill="' + (p.below_frontier ? '#0b0d10' : '#eef0f3') + '" stroke="#eef0f3" stroke-width="2"/>'; });
-	var ends = ['accelerate', 'hold', 'fade'].map(function (k) { return { k: k, y: Y(S[k].end) }; });
+	var ends = ['takeoff', 'accelerate', 'hold', 'fade'].map(function (k) { return { k: k, y: Y(S[k].end) }; });
 	for (var i = 1; i < ends.length; i++) { if (ends[i].y - ends[i - 1].y < 44) { ends[i].y = ends[i - 1].y + 44; } }
-	ends.forEach(function (e) { s += '<text x="' + (W - pr + 10) + '" y="' + (e.y + 8) + '" style="fill:' + C[e.k] + ';font-weight:800;font-size:' + (size === 'og' ? 30 : 40) + 'px">' + r(S[e.k].end) + '</text>'; });
+	ends.forEach(function (e) { s += '<text x="' + (W - pr + 10) + '" y="' + (e.y + 8) + '" style="fill:' + (INK[e.k] || C[e.k]) + ';font-weight:800;font-size:' + (size === 'og' ? 30 : 40) + 'px">' + n(S[e.k].end) + '</text>'; });
 	s += '</svg>';
-	var facts = ['fade', 'hold', 'accelerate'].map(function (k) {
-		return '<div><span class="sw" style="border-color:' + C[k] + '"></span>' + S[k].label + ': <b>' + r(S[k].end) + '</b></div>';
+	var facts = ['fade', 'hold', 'accelerate', 'takeoff'].map(function (k) {
+		return '<div><span class="sw" style="border-color:' + C[k] + '"></span>' + S[k].label + ': <b>' + n(S[k].end) + '</b></div>';
 	}).join('');
 	var brand = '<div class="brand"><img src="../wp-plugin/ai-progress/assets/logo/logo-dark.svg" alt=""><span>/ Data</span></div>';
-	var text = '<div class="kicker">AI progress to 2030</div><div class="num">' + r(S.hold.end) + '</div>' +
-		'<div class="lede">Anthropic\'s capability index by Dec 2030, if its pace since Oct 2025 holds</div>' +
+	var text = '<div class="kicker">AI progress to 2031</div><div class="num">' + r(S.hold.end) + '</div>' +
+		'<div class="lede">Anthropic\'s AI test score by Dec 2031, if its pace since Oct 2025 holds. Today: ' + r(T.now) + '</div>' +
 		'<div class="facts">' + facts + '</div>';
 	var foot = '<div class="foot"><span>From Anthropic\'s own chart, projected month by month</span><span class="url">deprogrammer.org/ai-progress</span></div>';
 	document.getElementById('card').outerHTML = size === 'og'
