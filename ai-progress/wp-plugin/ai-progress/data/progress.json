@@ -1,9 +1,14 @@
 {
- "built": "2026-12-13T23:28:15Z",
- "updated": "2026-12-13",
+ "built": "2026-12-16T04:15:01Z",
+ "updated": "2026-12-15",
  "source": {
   "figure": "Figure 2.1.1.A, \"Anthropic Epoch Capabilities Index (AECI) scores of Claude models over time\"",
-  "document": "Anthropic report (49-page PDF), page 8",
+  "document": "AI R&D Risk Update: December 2026",
+  "publisher": "Anthropic",
+  "date": "2026-12-10",
+  "page": 8,
+  "url": "https://assets.claude.com/5138206ba4bff1f425c849a6198b806a4d962ad5.pdf",
+  "metr_url": "https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/",
   "video_title": "Anthropic Is WAY Further Ahead Than We Thought",
   "video_channel": "Matthew Berman",
   "video_url": "https://www.youtube.com/watch?v=ykamGE8Eghg&t=612s",
@@ -32,31 +37,39 @@
   "fade": {
    "label": "Fades",
    "about": "The speed-up was a one-off burst. The pace eases back from 32.6 to 15 points a year over 2027 and stays there.",
-   "end": 257.0,
+   "end": 272.0,
    "slopes": null
   },
   "hold": {
    "label": "Holds",
    "about": "The pace since October 2025, 32.6 points a year, continues. This is the report's own fitted trend, extended.",
-   "end": 317.9,
+   "end": 350.5,
    "slopes": null,
-   "end_low": 284.0,
-   "end_high": 356.7
+   "end_low": 310.1,
+   "end_high": 396.7
   },
   "accelerate": {
    "label": "Accelerates",
-   "about": "The 2.17× jump happens again every two years: about 71 points a year from October 2027 and 153 a year from October 2029.",
-   "end": 540.5,
+   "about": "The 2.17× jump happens again every two years: about 71 points a year from October 2027, 153 from October 2029 and 333 from October 2031.",
+   "end": 731.8,
    "slopes": [
     32.6,
     70.7,
-    153.5
+    153.5,
+    333.1
    ]
+  },
+  "takeoff": {
+   "label": "Takes off",
+   "about": "The hockey stick. Here AI gets good enough to build better AI, and each new model speeds up the next (\"recursive self-improvement\"). The pace doubles every year from January 2027: 33 points a year at first, about 65 a year later, and over 1,000 a year by the end of 2031.",
+   "end": 1603.9,
+   "slopes": null
   }
  },
  "accelerate_breaks": [
   "2027-10",
-  "2029-10"
+  "2029-10",
+  "2031-10"
  ],
  "models": [
   {
@@ -197,7 +210,8 @@
    "hold": 187.5,
    "hold_low": 179.6,
    "hold_high": 196.5,
-   "accelerate": 187.5
+   "accelerate": 187.5,
+   "takeoff": 187.5
   },
   {
    "month": "2027-01",
@@ -206,7 +220,8 @@
    "hold": 190.2,
    "hold_low": 181.8,
    "hold_high": 199.8,
-   "accelerate": 190.2
+   "accelerate": 190.2,
+   "takeoff": 190.2
   },
   {
    "month": "2027-02",
@@ -215,7 +230,8 @@
    "hold": 192.9,
    "hold_low": 183.9,
    "hold_high": 203.2,
-   "accelerate": 192.9
+   "accelerate": 192.9,
+   "takeoff": 193.1
   },
   {
    "month": "2027-03",
@@ -224,7 +240,8 @@
    "hold": 195.6,
    "hold_low": 186.1,
    "hold_high": 206.5,
-   "accelerate": 195.6
+   "accelerate": 195.6,
+   "takeoff": 196.1
   },
   {
    "month": "2027-04",
@@ -233,7 +250,8 @@
    "hold": 198.3,
    "hold_low": 188.3,
    "hold_high": 209.8,
-   "accelerate": 198.3
+   "accelerate": 198.3,
+   "takeoff": 199.4
   },
   {
    "month": "2027-05",
@@ -242,7 +260,8 @@
    "hold": 201.0,
    "hold_low": 190.5,
    "hold_high": 213.2,
-   "accelerate": 201.0
+   "accelerate": 201.0,
+   "takeoff": 202.8
   },
   {
    "month": "2027-06",
@@ -251,7 +270,8 @@
    "hold": 203.8,
    "hold_low": 192.6,
    "hold_high": 216.5,
-   "accelerate": 203.8
+   "accelerate": 203.8,
+   "takeoff": 206.4
   },
   {
    "month": "2027-07",
@@ -260,7 +280,8 @@
    "hold": 206.5,
    "hold_low": 194.8,
    "hold_high": 219.8,
-   "accelerate": 206.5
+   "accelerate": 206.5,
+   "takeoff": 210.2
   },
   {
    "month": "2027-08",
@@ -269,7 +290,8 @@
    "hold": 209.2,
    "hold_low": 197.0,
    "hold_high": 223.2,
-   "accelerate": 209.2
+   "accelerate": 209.2,
+   "takeoff": 214.3
   },
   {
    "month": "2027-09",
@@ -278,7 +300,8 @@
    "hold": 211.9,
    "hold_low": 199.2,
    "hold_high": 226.5,
-   "accelerate": 211.9
+   "accelerate": 211.9,
+   "takeoff": 218.6
   },
   {
    "month": "2027-10",
@@ -287,7 +310,8 @@
    "hold": 214.6,
    "hold_low": 201.3,
    "hold_high": 229.9,
-   "accelerate": 216.3
+   "accelerate": 216.3,
+   "takeoff": 223.2
   },
   {
    "month": "2027-11",
@@ -296,7 +320,8 @@
    "hold": 217.3,
    "hold_low": 203.5,
    "hold_high": 233.2,
-   "accelerate": 222.2
+   "accelerate": 222.2,
+   "takeoff": 228.0
   },
   {
    "month": "2027-12",
@@ -305,7 +330,8 @@
    "hold": 220.1,
    "hold_low": 205.7,
    "hold_high": 236.5,
-   "accelerate": 228.1
+   "accelerate": 228.1,
+   "takeoff": 233.2
   },
   {
    "month": "2028-01",
@@ -314,7 +340,8 @@
    "hold": 222.8,
    "hold_low": 207.9,
    "hold_high": 239.9,
-   "accelerate": 234.0
+   "accelerate": 234.0,
+   "takeoff": 238.6
   },
   {
    "month": "2028-02",
@@ -323,7 +350,8 @@
    "hold": 225.5,
    "hold_low": 210.0,
    "hold_high": 243.2,
-   "accelerate": 239.9
+   "accelerate": 239.9,
+   "takeoff": 244.4
   },
   {
    "month": "2028-03",
@@ -332,7 +360,8 @@
    "hold": 228.2,
    "hold_low": 212.2,
    "hold_high": 246.5,
-   "accelerate": 245.8
+   "accelerate": 245.8,
+   "takeoff": 250.5
   },
   {
    "month": "2028-04",
@@ -341,7 +370,8 @@
    "hold": 230.9,
    "hold_low": 214.4,
    "hold_high": 249.9,
-   "accelerate": 251.7
+   "accelerate": 251.7,
+   "takeoff": 256.9
   },
   {
    "month": "2028-05",
@@ -350,7 +380,8 @@
    "hold": 233.6,
    "hold_low": 216.6,
    "hold_high": 253.2,
-   "accelerate": 257.6
+   "accelerate": 257.6,
+   "takeoff": 263.8
   },
   {
    "month": "2028-06",
@@ -359,7 +390,8 @@
    "hold": 236.4,
    "hold_low": 218.7,
    "hold_high": 256.6,
-   "accelerate": 263.5
+   "accelerate": 263.5,
+   "takeoff": 271.0
   },
   {
    "month": "2028-07",
@@ -368,7 +400,8 @@
    "hold": 239.1,
    "hold_low": 220.9,
    "hold_high": 259.9,
-   "accelerate": 269.3
+   "accelerate": 269.3,
+   "takeoff": 278.7
   },
   {
    "month": "2028-08",
@@ -377,7 +410,8 @@
    "hold": 241.8,
    "hold_low": 223.1,
    "hold_high": 263.2,
-   "accelerate": 275.2
+   "accelerate": 275.2,
+   "takeoff": 286.9
   },
   {
    "month": "2028-09",
@@ -386,7 +420,8 @@
    "hold": 244.5,
    "hold_low": 225.3,
    "hold_high": 266.6,
-   "accelerate": 281.1
+   "accelerate": 281.1,
+   "takeoff": 295.5
   },
   {
    "month": "2028-10",
@@ -395,7 +430,8 @@
    "hold": 247.2,
    "hold_low": 227.4,
    "hold_high": 269.9,
-   "accelerate": 287.0
+   "accelerate": 287.0,
+   "takeoff": 304.6
   },
   {
    "month": "2028-11",
@@ -404,7 +440,8 @@
    "hold": 249.9,
    "hold_low": 229.6,
    "hold_high": 273.2,
-   "accelerate": 292.9
+   "accelerate": 292.9,
+   "takeoff": 314.3
   },
   {
    "month": "2028-12",
@@ -413,7 +450,8 @@
    "hold": 252.7,
    "hold_low": 231.8,
    "hold_high": 276.6,
-   "accelerate": 298.8
+   "accelerate": 298.8,
+   "takeoff": 324.6
   },
   {
    "month": "2029-01",
@@ -422,7 +460,8 @@
    "hold": 255.4,
    "hold_low": 234.0,
    "hold_high": 279.9,
-   "accelerate": 304.7
+   "accelerate": 304.7,
+   "takeoff": 335.4
   },
   {
    "month": "2029-02",
@@ -431,7 +470,8 @@
    "hold": 258.1,
    "hold_low": 236.1,
    "hold_high": 283.3,
-   "accelerate": 310.6
+   "accelerate": 310.6,
+   "takeoff": 346.9
   },
   {
    "month": "2029-03",
@@ -440,7 +480,8 @@
    "hold": 260.8,
    "hold_low": 238.3,
    "hold_high": 286.6,
-   "accelerate": 316.5
+   "accelerate": 316.5,
+   "takeoff": 359.1
   },
   {
    "month": "2029-04",
@@ -449,7 +490,8 @@
    "hold": 263.5,
    "hold_low": 240.5,
    "hold_high": 289.9,
-   "accelerate": 322.4
+   "accelerate": 322.4,
+   "takeoff": 372.1
   },
   {
    "month": "2029-05",
@@ -458,7 +500,8 @@
    "hold": 266.2,
    "hold_low": 242.7,
    "hold_high": 293.3,
-   "accelerate": 328.3
+   "accelerate": 328.3,
+   "takeoff": 385.8
   },
   {
    "month": "2029-06",
@@ -467,7 +510,8 @@
    "hold": 269.0,
    "hold_low": 244.8,
    "hold_high": 296.6,
-   "accelerate": 334.2
+   "accelerate": 334.2,
+   "takeoff": 400.3
   },
   {
    "month": "2029-07",
@@ -476,7 +520,8 @@
    "hold": 271.7,
    "hold_low": 247.0,
    "hold_high": 299.9,
-   "accelerate": 340.1
+   "accelerate": 340.1,
+   "takeoff": 415.6
   },
   {
    "month": "2029-08",
@@ -485,7 +530,8 @@
    "hold": 274.4,
    "hold_low": 249.2,
    "hold_high": 303.3,
-   "accelerate": 346.0
+   "accelerate": 346.0,
+   "takeoff": 431.9
   },
   {
    "month": "2029-09",
@@ -494,7 +540,8 @@
    "hold": 277.1,
    "hold_low": 251.4,
    "hold_high": 306.6,
-   "accelerate": 351.9
+   "accelerate": 351.9,
+   "takeoff": 449.2
   },
   {
    "month": "2029-10",
@@ -503,7 +550,8 @@
    "hold": 279.8,
    "hold_low": 253.5,
    "hold_high": 310.0,
-   "accelerate": 361.4
+   "accelerate": 361.4,
+   "takeoff": 467.4
   },
   {
    "month": "2029-11",
@@ -512,7 +560,8 @@
    "hold": 282.5,
    "hold_low": 255.7,
    "hold_high": 313.3,
-   "accelerate": 374.2
+   "accelerate": 374.2,
+   "takeoff": 486.8
   },
   {
    "month": "2029-12",
@@ -521,7 +570,8 @@
    "hold": 285.3,
    "hold_low": 257.9,
    "hold_high": 316.6,
-   "accelerate": 387.0
+   "accelerate": 387.0,
+   "takeoff": 507.3
   },
   {
    "month": "2030-01",
@@ -530,7 +580,8 @@
    "hold": 288.0,
    "hold_low": 260.1,
    "hold_high": 320.0,
-   "accelerate": 399.8
+   "accelerate": 399.8,
+   "takeoff": 529.1
   },
   {
    "month": "2030-02",
@@ -539,7 +590,8 @@
    "hold": 290.7,
    "hold_low": 262.2,
    "hold_high": 323.3,
-   "accelerate": 412.6
+   "accelerate": 412.6,
+   "takeoff": 552.1
   },
   {
    "month": "2030-03",
@@ -548,7 +600,8 @@
    "hold": 293.4,
    "hold_low": 264.4,
    "hold_high": 326.6,
-   "accelerate": 425.4
+   "accelerate": 425.4,
+   "takeoff": 576.5
   },
   {
    "month": "2030-04",
@@ -557,7 +610,8 @@
    "hold": 296.1,
    "hold_low": 266.6,
    "hold_high": 330.0,
-   "accelerate": 438.2
+   "accelerate": 438.2,
+   "takeoff": 602.3
   },
   {
    "month": "2030-05",
@@ -566,7 +620,8 @@
    "hold": 298.8,
    "hold_low": 268.8,
    "hold_high": 333.3,
-   "accelerate": 450.9
+   "accelerate": 450.9,
+   "takeoff": 629.7
   },
   {
    "month": "2030-06",
@@ -575,7 +630,8 @@
    "hold": 301.6,
    "hold_low": 270.9,
    "hold_high": 336.7,
-   "accelerate": 463.7
+   "accelerate": 463.7,
+   "takeoff": 658.7
   },
   {
    "month": "2030-07",
@@ -584,7 +640,8 @@
    "hold": 304.3,
    "hold_low": 273.1,
    "hold_high": 340.0,
-   "accelerate": 476.5
+   "accelerate": 476.5,
+   "takeoff": 689.5
   },
   {
    "month": "2030-08",
@@ -593,7 +650,8 @@
    "hold": 307.0,
    "hold_low": 275.3,
    "hold_high": 343.3,
-   "accelerate": 489.3
+   "accelerate": 489.3,
+   "takeoff": 722.0
   },
   {
    "month": "2030-09",
@@ -602,7 +660,8 @@
    "hold": 309.7,
    "hold_low": 277.5,
    "hold_high": 346.7,
-   "accelerate": 502.1
+   "accelerate": 502.1,
+   "takeoff": 756.6
   },
   {
    "month": "2030-10",
@@ -611,7 +670,8 @@
    "hold": 312.4,
    "hold_low": 279.6,
    "hold_high": 350.0,
-   "accelerate": 514.9
+   "accelerate": 514.9,
+   "takeoff": 793.1
   },
   {
    "month": "2030-11",
@@ -620,7 +680,8 @@
    "hold": 315.1,
    "hold_low": 281.8,
    "hold_high": 353.3,
-   "accelerate": 527.7
+   "accelerate": 527.7,
+   "takeoff": 831.8
   },
   {
    "month": "2030-12",
@@ -629,7 +690,128 @@
    "hold": 317.9,
    "hold_low": 284.0,
    "hold_high": 356.7,
-   "accelerate": 540.5
+   "accelerate": 540.5,
+   "takeoff": 872.9
+  },
+  {
+   "month": "2031-01",
+   "t": 2031.0417,
+   "fade": 258.2,
+   "hold": 320.6,
+   "hold_low": 286.2,
+   "hold_high": 360.0,
+   "accelerate": 553.3,
+   "takeoff": 916.3
+  },
+  {
+   "month": "2031-02",
+   "t": 2031.125,
+   "fade": 259.5,
+   "hold": 323.3,
+   "hold_low": 288.3,
+   "hold_high": 363.4,
+   "accelerate": 566.1,
+   "takeoff": 962.4
+  },
+  {
+   "month": "2031-03",
+   "t": 2031.2083,
+   "fade": 260.7,
+   "hold": 326.0,
+   "hold_low": 290.5,
+   "hold_high": 366.7,
+   "accelerate": 578.9,
+   "takeoff": 1011.2
+  },
+  {
+   "month": "2031-04",
+   "t": 2031.2917,
+   "fade": 262.0,
+   "hold": 328.7,
+   "hold_low": 292.7,
+   "hold_high": 370.0,
+   "accelerate": 591.7,
+   "takeoff": 1062.9
+  },
+  {
+   "month": "2031-05",
+   "t": 2031.375,
+   "fade": 263.2,
+   "hold": 331.4,
+   "hold_low": 294.9,
+   "hold_high": 373.4,
+   "accelerate": 604.5,
+   "takeoff": 1117.7
+  },
+  {
+   "month": "2031-06",
+   "t": 2031.4583,
+   "fade": 264.5,
+   "hold": 334.2,
+   "hold_low": 297.0,
+   "hold_high": 376.7,
+   "accelerate": 617.2,
+   "takeoff": 1175.7
+  },
+  {
+   "month": "2031-07",
+   "t": 2031.5417,
+   "fade": 265.7,
+   "hold": 336.9,
+   "hold_low": 299.2,
+   "hold_high": 380.0,
+   "accelerate": 630.0,
+   "takeoff": 1237.2
+  },
+  {
+   "month": "2031-08",
+   "t": 2031.625,
+   "fade": 267.0,
+   "hold": 339.6,
+   "hold_low": 301.4,
+   "hold_high": 383.4,
+   "accelerate": 642.8,
+   "takeoff": 1302.3
+  },
+  {
+   "month": "2031-09",
+   "t": 2031.7083,
+   "fade": 268.2,
+   "hold": 342.3,
+   "hold_low": 303.6,
+   "hold_high": 386.7,
+   "accelerate": 655.6,
+   "takeoff": 1371.3
+  },
+  {
+   "month": "2031-10",
+   "t": 2031.7917,
+   "fade": 269.5,
+   "hold": 345.0,
+   "hold_low": 305.7,
+   "hold_high": 390.1,
+   "accelerate": 676.3,
+   "takeoff": 1444.4
+  },
+  {
+   "month": "2031-11",
+   "t": 2031.875,
+   "fade": 270.7,
+   "hold": 347.7,
+   "hold_low": 307.9,
+   "hold_high": 393.4,
+   "accelerate": 704.0,
+   "takeoff": 1521.9
+  },
+  {
+   "month": "2031-12",
+   "t": 2031.9583,
+   "fade": 272.0,
+   "hold": 350.5,
+   "hold_low": 310.1,
+   "hold_high": 396.7,
+   "accelerate": 731.8,
+   "takeoff": 1604.0
   }
  ],
  "milestones": [
@@ -637,31 +819,57 @@
    "value": 200,
    "fade": "2027-05",
    "hold": "2027-05",
-   "accelerate": "2027-05"
+   "accelerate": "2027-05",
+   "takeoff": "2027-04"
   },
   {
    "value": 250,
    "fade": "2030-06",
    "hold": "2028-11",
-   "accelerate": "2028-04"
+   "accelerate": "2028-04",
+   "takeoff": "2028-03"
   },
   {
    "value": 300,
    "fade": null,
    "hold": "2030-05",
-   "accelerate": "2028-12"
+   "accelerate": "2028-12",
+   "takeoff": "2028-10"
   },
   {
    "value": 400,
    "fade": null,
    "hold": null,
-   "accelerate": "2030-01"
+   "accelerate": "2030-01",
+   "takeoff": "2029-06"
   },
   {
    "value": 500,
    "fade": null,
    "hold": null,
-   "accelerate": "2030-09"
+   "accelerate": "2030-09",
+   "takeoff": "2029-12"
+  },
+  {
+   "value": 750,
+   "fade": null,
+   "hold": null,
+   "accelerate": null,
+   "takeoff": "2030-09"
+  },
+  {
+   "value": 1000,
+   "fade": null,
+   "hold": null,
+   "accelerate": null,
+   "takeoff": "2031-03"
+  },
+  {
+   "value": 1500,
+   "fade": null,
+   "hold": null,
+   "accelerate": null,
+   "takeoff": "2031-11"
   }
  ]
 }
