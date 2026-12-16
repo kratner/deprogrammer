@@ -83,9 +83,94 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 <main id="act-main" class="act-wrap">
 
 	<section class="act-hero">
-		<p class="act-kicker"><?php esc_html_e( 'Anthropic\'s capability index, 2024 to 2031', 'ai-progress' ); ?></p>
+		<p class="act-kicker"><?php esc_html_e( 'What AI can do, 2024 to 2031', 'ai-progress' ); ?></p>
 		<h1 class="act-h1"><?php echo esc_html( get_the_title( $aip_page ) ); ?></h1>
-		<p class="act-lede">
+		<p class="act-lede aip-lead"><?php echo wp_kses( __( 'In 2024, AI could do a task that takes a person <strong>4 minutes</strong>. By 2026, it could do one that takes a person <strong>two workdays</strong>.', 'ai-progress' ), [ 'strong' => [] ] ); ?></p>
+		<p class="aip-fine"><?php esc_html_e( 'Mostly software tasks, finished correctly about half the time. The 2026 figure is a rough estimate. Source: METR, an independent research nonprofit.', 'ai-progress' ); ?></p>
+
+		<?php $aip_share_label = __( 'Share this page', 'ai-progress' ); include AIP_DIR . 'templates/share.php'; ?>
+	</section>
+
+	<?php
+	$jobs = $aip['jobs'] ?? [];
+	$jmax = log10( (float) max( array_merge( [ 10 ], array_map( static fn( $j ) => $j['minutes'][1] ?? 0, $jobs['projected'] ?? [] ) ) ) );
+	$jw   = static fn( $min ) => round( 100 * log10( max( 1.5, (float) $min ) ) / $jmax, 1 );
+	?>
+	<section class="act-section" aria-labelledby="aip-jobs-h">
+		<h2 id="aip-jobs-h"><?php esc_html_e( 'How big a job can AI do?', 'ai-progress' ); ?></h2>
+		<p class="aip-plain"><?php esc_html_e( 'METR gives AI models jobs and times how long the same jobs take skilled people. This is the size of job that one of the top AI models of the day finished about half the time. The time shown is the person\'s, not the AI\'s.', 'ai-progress' ); ?></p>
+		<ol class="aip-jobs">
+			<?php foreach ( $jobs['measured'] ?? [] as $j ) : ?>
+				<li>
+					<span class="aip-job-when"><?php echo esc_html( date_i18n( 'M Y', strtotime( $j['date'] ) ) ); ?></span>
+					<span class="aip-job-size"><strong><?php echo esc_html( $j['size'] ); ?></strong> <span><?php echo esc_html( $j['like'] ); ?></span></span>
+					<span class="aip-job-bar" aria-hidden="true"><i style="width:<?php echo esc_attr( $jw( $j['minutes'] ) ); ?>%"></i></span>
+				</li>
+			<?php endforeach; ?>
+			<li class="aip-job-split"><?php esc_html_e( 'If it keeps growing: our projection', 'ai-progress' ); ?></li>
+			<?php foreach ( $jobs['projected'] ?? [] as $j ) : ?>
+				<li class="is-proj">
+					<span class="aip-job-when"><?php echo esc_html( $j['label'] ); ?></span>
+					<span class="aip-job-size"><strong><?php echo esc_html( $j['size'] ); ?></strong> <span><?php esc_html_e( 'of one person\'s work', 'ai-progress' ); ?></span></span>
+					<span class="aip-job-bar" aria-hidden="true"><i style="width:<?php echo esc_attr( $jw( $j['minutes'][0] ) ); ?>%"></i><i class="hi" style="width:<?php echo esc_attr( $jw( $j['minutes'][1] ) - $jw( $j['minutes'][0] ) ); ?>%"></i></span>
+				</li>
+			<?php endforeach; ?>
+		</ol>
+		<?php $take = $jobs['takeoff'] ?? []; ?>
+		<div class="aip-whatif">
+			<h3><?php esc_html_e( 'What if AI takes off?', 'ai-progress' ); ?> <span><?php esc_html_e( 'A what-if, not a prediction', 'ai-progress' ); ?></span></h3>
+			<div class="aip-whatif-cols">
+				<p><strong><?php echo esc_html( sprintf( /* translators: %s: years */ __( 'At least %s years of work', 'ai-progress' ), $r( $take['years'][0] ?? 0 ) ) ); ?></strong>
+				<?php esc_html_e( 'If AI starts building better AI, then by the end of 2028 it could take on a single job that would keep one person busy that long.', 'ai-progress' ); ?></p>
+				<p><strong><?php echo esc_html( sprintf( /* translators: %s: years */ __( '1 day of AI work = about %s years of yours', 'ai-progress' ), $r( $take['day_years'] ?? 0 ) ) ); ?></strong>
+				<?php echo esc_html( sprintf( /* translators: %s: speed multiple */ __( 'If AI worked %s times faster than a person, around the clock. That speed is our assumption, picked to show what it would mean. It isn\'t a measurement.', 'ai-progress' ), $r( $take['speed'] ?? 0 ) ) ); ?></p>
+			</div>
+		</div>
+		<p class="aip-fine"><?php esc_html_e( 'The bars are squeezed to fit: drawn to true size, the 4-minute bar would be too small to see. For jobs AI gets right 80% of the time, the April 2026 size drops from two workdays to about three hours. METR calls results above 16 hours unreliable with its current set of jobs.', 'ai-progress' ); ?></p>
+	</section>
+
+	<section class="act-section" aria-labelledby="aip-then-h">
+		<h2 id="aip-then-h"><?php esc_html_e( 'Then and now', 'ai-progress' ); ?></h2>
+		<p class="act-sub"><?php esc_html_e( 'Real problems, and how long they took people. Experts set up or checked the work in these cases; none is one person and a chatbot.', 'ai-progress' ); ?></p>
+		<ul class="aip-then">
+			<?php
+			$report_url = $src['url'] ?? '';
+			$cases      = [
+				[ __( 'Working out the shape of a protein', 'ai-progress' ), __( 'Many months or years', 'ai-progress' ), __( 'Seconds', 'ai-progress' ), __( 'Shapes help scientists design medicines. AI predicts them; scientists still check important ones in the lab.', 'ai-progress' ), 'https://deepmind.google/discover/blog/alphafold-reveals-the-structure-of-the-protein-universe/', __( 'Google DeepMind, quoting Eric Topol, 2022', 'ai-progress' ) ],
+				[ __( 'Finding ways around an AI\'s safety filters', 'ai-progress' ), __( 'Weeks to months', 'ai-progress' ), __( '24 to 48 hours', 'ai-progress' ), __( 'People competed for prize money. Anthropic says its AI system beat the best human entry in 23 of 24 matchups and tied the other.', 'ai-progress' ), $report_url, __( 'Anthropic\'s own account, 2026', 'ai-progress' ) ],
+				[ __( 'Spotting a security bug in OpenBSD', 'ai-progress' ), __( 'Missed for 27 years', 'ai-progress' ), __( 'One search, under $20,000', 'ai-progress' ), __( 'OpenBSD is software known for being secure. Anthropic says its AI found the bug after a single instruction, across about 1,000 tries.', 'ai-progress' ), 'https://www.anthropic.com/research/mythos-preview', __( 'Anthropic\'s own account, 2026', 'ai-progress' ) ],
+				[ __( 'Settling a famous math question from 1946', 'ai-progress' ), __( 'Open for 80 years', 'ai-progress' ), __( 'Settled in May 2026', 'ai-progress' ), __( 'An OpenAI model found an example that proves the old guess wrong. We couldn\'t find how long it ran.', 'ai-progress' ), 'https://theconversation.com/an-ai-solution-to-an-80-year-old-problem-has-shocked-mathematicians-283686', __( 'The Conversation, May 2026', 'ai-progress' ) ],
+			];
+			foreach ( $cases as $c ) :
+				?>
+				<li>
+					<h3><?php echo esc_html( $c[0] ); ?></h3>
+					<div class="aip-vs">
+						<p><span><?php esc_html_e( 'People', 'ai-progress' ); ?></span><strong><?php echo esc_html( $c[1] ); ?></strong></p>
+						<p class="ai"><span><?php esc_html_e( 'With AI', 'ai-progress' ); ?></span><strong><?php echo esc_html( $c[2] ); ?></strong></p>
+					</div>
+					<p><?php echo esc_html( $c[3] ); ?></p>
+					<p class="aip-fine"><a href="<?php echo esc_url( $c[4] ); ?>" rel="noopener" target="_blank"><?php echo esc_html( $c[5] ); ?></a></p>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</section>
+
+	<section class="act-section" aria-labelledby="aip-next-h">
+		<h2 id="aip-next-h"><?php esc_html_e( 'What could come next', 'ai-progress' ); ?></h2>
+		<p class="act-sub"><?php esc_html_e( 'What bigger jobs would look like, if the growth continues. These are our examples of job size, not promises.', 'ai-progress' ); ?></p>
+		<ul class="aip-scen aip-next">
+			<li><strong><?php esc_html_e( 'Weeks of work', 'ai-progress' ); ?></strong><span><?php esc_html_e( 'Build and test the software a small business runs on.', 'ai-progress' ); ?></span></li>
+			<li><strong><?php esc_html_e( 'Months of work', 'ai-progress' ); ?></strong><span><?php esc_html_e( 'Read every study on a medical question and check which ones hold up.', 'ai-progress' ); ?></span></li>
+			<li><strong><?php esc_html_e( 'Years of work', 'ai-progress' ); ?></strong><span><?php esc_html_e( 'Carry a research project from first idea to final result.', 'ai-progress' ); ?></span></li>
+		</ul>
+		<p class="aip-plain"><strong><?php esc_html_e( 'What won\'t speed up as much:', 'ai-progress' ); ?></strong> <?php esc_html_e( 'anything that has to happen in the real world. Lab experiments, medical trials, safety approvals and building things still take time, however fast the thinking gets.', 'ai-progress' ); ?></p>
+	</section>
+
+	<section class="act-section" aria-labelledby="aip-chart-h">
+		<h2 id="aip-chart-h"><?php esc_html_e( 'The test score: four paths to 2031', 'ai-progress' ); ?></h2>
+		<p class="aip-plain"><strong><?php esc_html_e( 'What is the score?', 'ai-progress' ); ?></strong> <?php esc_html_e( 'Think of it as a report card for AI. Anthropic gives its AI models about 200 different tests, like science problems, puzzles and general knowledge, and rolls the results into one number. A higher number means the AI can solve harder problems. It isn\'t out of 100, and a score twice as high doesn\'t mean twice as smart.', 'ai-progress' ); ?></p>
+		<p class="aip-plain">
 			<?php if ( $intro ) : ?>
 				<?php echo esc_html( wp_strip_all_tags( $intro ) ); ?>
 			<?php else : ?>
@@ -146,12 +231,6 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 				</p>
 			</div>
 		</div>
-		<?php $aip_share_label = __( 'Share this page', 'ai-progress' ); include AIP_DIR . 'templates/share.php'; ?>
-	</section>
-
-	<section class="act-section" aria-labelledby="aip-chart-h">
-		<h2 id="aip-chart-h"><?php esc_html_e( 'Four paths to 2031', 'ai-progress' ); ?></h2>
-		<p class="aip-plain"><strong><?php esc_html_e( 'What is the score?', 'ai-progress' ); ?></strong> <?php esc_html_e( 'Think of it as a report card for AI. Anthropic gives its AI models about 200 different tests, like science problems, puzzles and general knowledge, and rolls the results into one number. A higher number means the AI can solve harder problems. It isn\'t out of 100, and a score twice as high doesn\'t mean twice as smart.', 'ai-progress' ); ?></p>
 		<div class="aip-view" hidden>
 			<div class="act-seg" role="group" aria-label="<?php esc_attr_e( 'Chart view', 'ai-progress' ); ?>">
 				<button type="button" data-aip-scale="log" aria-pressed="true"><?php esc_html_e( 'Fit all four', 'ai-progress' ); ?></button>
@@ -327,6 +406,8 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 				);
 				?>
 			</dd>
+			<dt><?php esc_html_e( 'Job sizes', 'ai-progress' ); ?></dt>
+			<dd><a href="<?php echo esc_url( $jobs['source_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'METR time horizons', 'ai-progress' ); ?></a> (<a href="<?php echo esc_url( $jobs['data_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'data', 'ai-progress' ); ?></a>): <?php esc_html_e( 'Claude 3 Opus, Claude 3.7 Sonnet, Claude Opus 4.5 and an early Claude Mythos Preview (95% range 8.5 to 55 hours), at 50% success. METR stopped updating this chart in September 2026. The projection is ours: from April 2026 the size doubles every 188 days (METR\'s long-run rate) to 129 days (its rate since 2023), with 160 working hours to a month. If AI takes off: that growth itself doubles every year from January 2027, which gives 8 to 190 years of one person\'s work by the end of 2028; we show the low end. One AI day at 1,000 times human speed is 24,000 hours, or 12.5 work years of 1,920 hours. It is a separate measure from Anthropic\'s score; one can\'t be converted into the other.', 'ai-progress' ); ?></dd>
 			<dt><?php esc_html_e( 'Outside check', 'ai-progress' ); ?></dt>
 			<dd><a href="<?php echo esc_url( $src['metr_url'] ?? '' ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'METR\'s independent assessment of AI R&D acceleration at Anthropic', 'ai-progress' ); ?></a>, <?php esc_html_e( '5 Nov 2026. It covers earlier data, before the December update.', 'ai-progress' ); ?></dd>
 			<dt><?php esc_html_e( 'Projections', 'ai-progress' ); ?></dt>

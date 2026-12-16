@@ -28,6 +28,33 @@ def year(d):
     return d.year + (d - start).days / (date(d.year + 1, 1, 1) - start).days
 
 
+def jobs():
+    """METR's task-size ladder, and the same growth carried forward at its two doubling rates."""
+    j = json.load(open(os.path.join(ROOT, "data", "jobs.json"), encoding="utf-8"))
+    last = j["measured"][-1]
+    for p in j["projected"]:
+        days = (date.fromisoformat(p["date"]) - date.fromisoformat(last["date"])).days
+        p["minutes"] = [round(last["minutes"] * 2 ** (days / j["doubling_days"][k])) for k in ("long_run", "since_2023")]
+        # The wording is written by hand, so stop if the numbers behind it move (160 hours = a work month).
+        got = [m / 60 / 160 for m in p["minutes"]]
+        want = p.pop("months")
+        if any(abs(g - w) > max(0.5, w * 0.06) for g, w in zip(got, want)):
+            raise SystemExit(f"jobs.json: {p['label']} is now {got[0]:.1f} to {got[1]:.1f} work months; reword it")
+    # What-if: growth itself doubles every year from January 2027 (the "takes off" rule), and
+    # a speed multiple for how much human work one day of AI work equals. 1,920 hours = a work year.
+    k, start, x = j["takeoff"], year(last["date"]), year(j["takeoff"]["date"]) - 2027
+    years = []
+    for d in (j["doubling_days"]["long_run"], j["doubling_days"]["since_2023"]):
+        rate = 365.25 / d
+        doublings = rate * (2027 - start) + rate / math.log(2) * (2 ** x - 1)
+        years.append(last["minutes"] * 2 ** doublings / 60 / 1920)
+    k["computed_years"] = [round(v, 1) for v in years]
+    day = 24 * k["speed"] / 1920
+    if any(abs(g - w) > w * 0.06 for g, w in zip(years, k["years"])) or abs(day - k["day_years"]) > 0.6:
+        raise SystemExit(f"jobs.json: take-off is now {years} work years, one AI day {day:.1f}; reword it")
+    return j
+
+
 def main():
     src = json.load(open(SRC, encoding="utf-8"))
     t = src["trend"]
@@ -125,6 +152,7 @@ def main():
     }
     out["scenarios"]["hold"]["end_low"] = months[-1]["hold_low"]
     out["scenarios"]["hold"]["end_high"] = months[-1]["hold_high"]
+    out["jobs"] = jobs()
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)

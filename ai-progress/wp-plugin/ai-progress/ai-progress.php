@@ -5,7 +5,7 @@
  *
  * Plugin Name: AI Progress to 2031
  * Description: Anthropic's capability index (AECI) over time, from its published chart, with the fitted trend projected month by month to 2031 under four scenarios. Renders any page with post meta _aip_page = 1. Same look as the Aid Cuts Tracker.
- * Version:     1.2.0
+ * Version:     1.3.0
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: ai-progress
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AIP_VERSION', '1.2.0' );
+define( 'AIP_VERSION', '1.3.0' );
 define( 'AIP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AIP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -46,21 +46,15 @@ final class AIP_Page {
 	}
 
 	public static function share_title() {
-		return sprintf( 'AI Progress to 2031: if the pace holds, Anthropic\'s capability index reaches %d', self::end( 'hold' ) );
+		return 'AI went from 4-minute tasks to two-workday tasks in two years. What comes next?';
 	}
 
 	public static function description() {
-		return sprintf(
-			'Anthropic\'s own chart shows its AI models improving twice as fast since October 2025. Projected to December 2031: %1$d if that pace holds, %2$d if it fades, %3$d if it speeds up again, %4$d if AI starts building better AI. Month by month, with the caveats.',
-			self::end( 'hold' ),
-			self::end( 'fade' ),
-			self::end( 'accelerate' ),
-			self::end( 'takeoff' )
-		);
+		return 'In 2024, AI could do a task that takes a person 4 minutes. By 2026, one that takes a person two workdays (mostly software, right about half the time). Real examples, four paths to 2031, and the caveats.';
 	}
 
 	public static function share_text() {
-		return sprintf( 'Anthropic\'s own chart shows its AI improving twice as fast since Oct 2025. Projected to 2031: %d if the pace holds, %d if AI starts building better AI:', self::end( 'hold' ), self::end( 'takeoff' ) );
+		return 'In 2024, AI could do a task that takes a person 4 minutes. By 2026, one that takes a person two workdays. What comes next:';
 	}
 
 	public static function image( $name ) {
@@ -83,7 +77,7 @@ final class AIP_Page {
 		$title = self::share_title();
 		$desc  = self::description();
 		$img   = self::image( 'og' );
-		$alt   = 'Deprogrammer Project: ' . $title . '. Chart of four projected paths to 2031.';
+		$alt   = 'Deprogrammer Project: ' . $title . '. Bars showing the size of job AI can do, 2024 to 2029.';
 		$tags  = [
 			[ 'property', 'og:type', 'article' ],
 			[ 'property', 'og:site_name', get_bloginfo( 'name' ) ],
