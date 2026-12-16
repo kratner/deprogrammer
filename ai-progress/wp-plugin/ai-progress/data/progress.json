@@ -1,5 +1,5 @@
 {
- "built": "2026-12-16T04:15:01Z",
+ "built": "2026-12-16T04:34:36Z",
  "updated": "2026-12-15",
  "source": {
   "figure": "Figure 2.1.1.A, \"Anthropic Epoch Capabilities Index (AECI) scores of Claude models over time\"",
@@ -871,5 +871,73 @@
    "accelerate": null,
    "takeoff": "2031-11"
   }
- ]
+ ],
+ "jobs": {
+  "source_url": "https://metr.org/time-horizons/",
+  "data_url": "https://metr.org/assets/benchmark_results_1_1.yaml",
+  "note": "METR 50% time horizon (p50_horizon_length, minutes), Time Horizon 1.1. Task length is how long a skilled person takes, not how long the AI runs.",
+  "doubling_days": {
+   "long_run": 187.778,
+   "since_2023": 128.744
+  },
+  "measured": [
+   {
+    "date": "2024-03-04",
+    "model": "Claude 3 Opus",
+    "minutes": 4.0,
+    "size": "4 minutes",
+    "like": "Answering an email"
+   },
+   {
+    "date": "2025-02-24",
+    "model": "Claude 3.7 Sonnet",
+    "minutes": 60.4,
+    "size": "1 hour",
+    "like": "A homework assignment"
+   },
+   {
+    "date": "2025-11-24",
+    "model": "Claude Opus 4.5",
+    "minutes": 293.0,
+    "size": "5 hours",
+    "like": "Most of a workday"
+   },
+   {
+    "date": "2026-04-07",
+    "model": "Claude Mythos Preview (early)",
+    "minutes": 1044.8,
+    "size": "2 workdays",
+    "like": "About 17 working hours"
+   }
+  ],
+  "projected": [
+   {
+    "date": "2027-12-15",
+    "label": "End of 2027",
+    "size": "1 to 3 months",
+    "minutes": [
+     10190,
+     28954
+    ]
+   },
+   {
+    "date": "2028-12-15",
+    "label": "End of 2028",
+    "size": "4 months to almost 2 years",
+    "minutes": [
+     39346,
+     207725
+    ]
+   },
+   {
+    "date": "2029-12-15",
+    "label": "End of 2029",
+    "size": "More than 1 year to over 10 years",
+    "minutes": [
+     151368,
+     1482296
+    ]
+   }
+  ]
+ }
 }

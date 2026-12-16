@@ -28,6 +28,21 @@ def year(d):
     return d.year + (d - start).days / (date(d.year + 1, 1, 1) - start).days
 
 
+def jobs():
+    """METR's task-size ladder, and the same growth carried forward at its two doubling rates."""
+    j = json.load(open(os.path.join(ROOT, "data", "jobs.json"), encoding="utf-8"))
+    last = j["measured"][-1]
+    for p in j["projected"]:
+        days = (date.fromisoformat(p["date"]) - date.fromisoformat(last["date"])).days
+        p["minutes"] = [round(last["minutes"] * 2 ** (days / j["doubling_days"][k])) for k in ("long_run", "since_2023")]
+        # The wording is written by hand, so stop if the numbers behind it move (160 hours = a work month).
+        got = [m / 60 / 160 for m in p["minutes"]]
+        want = p.pop("months")
+        if any(abs(g - w) > max(0.5, w * 0.06) for g, w in zip(got, want)):
+            raise SystemExit(f"jobs.json: {p['label']} is now {got[0]:.1f} to {got[1]:.1f} work months; reword it")
+    return j
+
+
 def main():
     src = json.load(open(SRC, encoding="utf-8"))
     t = src["trend"]
@@ -125,6 +140,7 @@ def main():
     }
     out["scenarios"]["hold"]["end_low"] = months[-1]["hold_low"]
     out["scenarios"]["hold"]["end_high"] = months[-1]["hold_high"]
+    out["jobs"] = jobs()
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)

@@ -17,6 +17,8 @@ published chart, and carries the report's fitted trend forward month by month to
   `32.6 × 2^(t − 2027)` points a year).
 - **Outside check:** [METR's assessment](https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/)
   (5 Nov 2026): 1.9×, 95% range 1.5× to 2.8×.
+- **Job sizes (1.3.0):** METR's 50% time horizons in `data/jobs.json`, carried forward at its long-run and
+  since-2023 doubling rates. The build stops if the hand-written wording no longer fits the numbers.
 - **Chart views:** *Fit all four* (log, the default) and *True height* (linear).
 
 ## Files
