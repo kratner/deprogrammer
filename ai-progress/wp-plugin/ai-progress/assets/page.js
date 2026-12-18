@@ -4,7 +4,7 @@
  *
  * AI Progress to 2031: theme toggle and sharing (copied from the Aid Cuts Tracker's
  * tracker.js, 2026-12-13) and the chart: model scores, the fitted trend and four projected
- * paths to 2031, on a log scale or at true height, with a crosshair tooltip. Plain SVG, no libraries. Reads
+ * paths to 2031 (removed in 1.4.1; Keith: "We don't need both line charts"). Plain SVG, no libraries. Reads
  * data/progress.json (window.AIP.data). Every figure is also server-rendered in the page.
  */
 (function () {
@@ -104,114 +104,14 @@
 
 
 	/* ---- Chart ---- */
-	var host = document.querySelector('[data-aip-chart]');
 	var leadHost = document.querySelector('[data-aip-lead]');
-	if ((!host && !leadHost) || !window.AIP) { return; }
+	if (!leadHost || !window.AIP) { return; }
 	var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-	var KEYS = ['fade', 'hold', 'accelerate', 'takeoff'];
 	var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-	var ym = function (s) { var p = String(s).split('-'); return MO[+p[1] - 1] + ' ' + p[0]; };
 	var dmy = function (s) { var p = String(s).split('-'); return +p[2] + ' ' + MO[+p[1] - 1] + ' ' + p[0]; };
-	var f1 = function (v) { return (+v).toFixed(1); };
 
 	fetch(window.AIP.data).then(function (r) { return r.json(); }).then(function (D) {
-		if (leadHost) { leadChart(leadHost, D); }
-		if (!host) { return; }
-		var tip = document.createElement('div'); tip.className = 'act-tip'; host.appendChild(tip);
-		var NS = 'http://www.w3.org/2000/svg';
-		var svg = document.createElementNS(NS, 'svg'); host.insertBefore(svg, tip);
-		var T = D.trend, M = D.months, P = D.models;
-		var tEnd = M[M.length - 1].t, tNow = P[P.length - 1].t;
-		var trend = function (t) { return T.value_at_break + (t < T.break_t ? T.slope_before : T.slope_after) * (t - T.break_t); };
-		var x0 = Math.floor(P[0].t), x1 = Math.ceil(tEnd), scale = 'log';
-		var yMax = Math.max.apply(null, M.map(function (m) { return Math.max(m.takeoff, m.hold_high); })) * 1.08;
-
-		function draw() {
-			var W = host.clientWidth, narrow = W < 640;
-			var H = narrow ? 400 : Math.min(560, Math.max(460, W * 0.48));
-			var pl = narrow ? 34 : 44, pr = narrow ? 78 : 104, pt = 52, pb = 30;
-			var log = scale === 'log', y0 = log ? 110 : 0;
-			var X = function (t) { return pl + (t - x0) / (x1 - x0) * (W - pl - pr); };
-			var L = log ? Math.log : function (v) { return v; }, Y = function (v) { return pt + (1 - (L(v) - L(y0)) / (L(yMax) - L(y0))) * (H - pt - pb); };
-			var s = '';
-			// The axis title sits above the numbers, in plain words (Keith: "so a 5th grader could understand").
-			s += '<text class="aip-ytitle" x="0" y="14">AI test score</text>';
-			s += '<text class="aip-ysub" x="0" y="32">▲ Higher = the AI can solve harder problems</text>';
-			(log ? [120, 150, 200, 300, 400, 600, 800, 1200, 1600] : [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600]).forEach(function (v) {
-				if (v > yMax) { return; }
-				s += '<line class="act-gridline" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
-				s += '<text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v.toLocaleString('en-US') + '</text>';
-			});
-			for (var yr = x0; yr <= x1; yr++) {
-				s += '<text x="' + X(yr) + '" y="' + (H - 8) + '" text-anchor="middle">' + (narrow ? "'" + String(yr).slice(2) : yr) + '</text>';
-			}
-			s += '<rect class="aip-future" x="' + X(tNow) + '" y="' + pt + '" width="' + (W - pr - X(tNow)) + '" height="' + (H - pt - pb) + '"/>';
-			s += '<text x="' + (X(tNow) + 6) + '" y="' + (pt + 12) + '">' + 'Our projection' + '</text>';
-			var pts = function (k) { return M.map(function (m) { return X(m.t).toFixed(1) + ',' + Y(m[k]).toFixed(1); }); };
-			var start = X(tNow).toFixed(1) + ',' + Y(trend(tNow)).toFixed(1);
-			s += '<polygon class="aip-band" points="' + start + ' ' + pts('hold_high').join(' ') + ' ' + pts('hold_low').reverse().join(' ') + '"/>';
-			s += '<polyline class="aip-trend" points="' + X(P[0].t - 0.05) + ',' + Y(trend(P[0].t - 0.05)) + ' ' + X(T.break_t) + ',' + Y(T.value_at_break) + ' ' + start + '"/>';
-			KEYS.forEach(function (k) { s += '<polyline class="aip-line aip-line-' + k + '" points="' + start + ' ' + pts(k).join(' ') + '"/>'; });
-			P.forEach(function (p) { s += '<circle class="aip-dot' + (p.below_frontier ? ' below' : '') + '" cx="' + X(p.t) + '" cy="' + Y(p.score) + '" r="4.5"/>'; });
-			// End labels, pushed apart so they never overlap.
-			var ends = KEYS.map(function (k) { var v = M[M.length - 1][k]; return { k: k, v: v, y: Y(v) }; }).sort(function (a, b) { return a.y - b.y; });
-			for (var i = 1; i < ends.length; i++) { if (ends[i].y - ends[i - 1].y < 32) { ends[i].y = ends[i - 1].y + 32; } }
-			ends.forEach(function (e) {
-				s += '<text class="aip-end aip-end-' + e.k + '" x="' + (W - pr + 6) + '" y="' + e.y + '">' + esc(D.scenarios[e.k].label) + '</text>';
-				s += '<text x="' + (W - pr + 6) + '" y="' + (e.y + 15) + '">' + Math.round(e.v).toLocaleString('en-US') + '</text>';
-			});
-			if (!narrow && log) {
-				s += '<text x="' + X(P[0].t + 0.1) + '" y="' + (Y(trend(P[0].t + 0.1)) - 24) + '">+' + T.slope_before + ' points a year</text>';
-				s += '<text x="' + X(T.break_t + 0.35) + '" y="' + (Y(trend(T.break_t + 0.35)) + 34) + '">+' + T.slope_after + ' points a year</text>';
-			}
-			s += '<line class="aip-x" y1="' + pt + '" y2="' + (H - pb) + '" opacity="0"/>';
-			s += '<rect class="aip-hit" x="' + pl + '" y="' + pt + '" width="' + (W - pl - pr) + '" height="' + (H - pt - pb) + '" fill="transparent"/>';
-			svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-			svg.setAttribute('height', H);
-			svg.innerHTML = s;
-
-			var hit = svg.querySelector('.aip-hit'), xl = svg.querySelector('.aip-x');
-			function move(ev) {
-				var b = svg.getBoundingClientRect(), px = ev.clientX - b.left, t = x0 + (px - pl) / (W - pl - pr) * (x1 - x0), h, at;
-				if (t > tNow + 1 / 24) {
-					var m = M.reduce(function (a, c) { return Math.abs(c.t - t) < Math.abs(a.t - t) ? c : a; });
-					at = m.t;
-					h = '<b>' + ym(m.month) + '</b>' + KEYS.map(function (k) {
-						return '<div class="row"><span><i class="k ' + k + '"></i>' + esc(D.scenarios[k].label) + '</span><span>' + f1(m[k]) + '</span></div>';
-					}).join('') + '<div class="row"><span>Holds range</span><span>' + Math.round(m.hold_low) + '–' + Math.round(m.hold_high) + '</span></div>';
-				} else {
-					var p = P.reduce(function (a, c) { return Math.abs(c.t - t) < Math.abs(a.t - t) ? c : a; });
-					at = p.t;
-					h = '<b>' + esc(p.name) + '</b><div class="row"><span><i class="k model"></i>' + dmy(p.date) + '</span><span>' + Math.round(p.score) + '</span></div>' +
-						(p.below_frontier ? '<div class="row"><span>Below the internal frontier</span><span></span></div>' : '') +
-						'<div class="row"><span>Trend then</span><span>' + f1(trend(p.t)) + '</span></div>';
-				}
-				xl.setAttribute('x1', X(at)); xl.setAttribute('x2', X(at)); xl.setAttribute('opacity', 1);
-				tip.innerHTML = h; tip.classList.add('on');
-				var tw = tip.offsetWidth, left = X(at) + 14;
-				if (left + tw > W) { left = X(at) - tw - 14; }
-				tip.style.left = Math.max(0, left) + 'px';
-				tip.style.top = Math.max(0, ev.clientY - b.top - 70) + 'px';
-			}
-			hit.addEventListener('pointermove', move);
-			hit.addEventListener('pointerdown', move);
-			hit.addEventListener('pointerleave', function () { tip.classList.remove('on'); xl.setAttribute('opacity', 0); });
-		}
-		draw();
-		var view = document.querySelector('.aip-view');
-		if (view) {
-			view.hidden = false;
-			view.addEventListener('click', function (ev) {
-				var b = ev.target.closest('[data-aip-scale]'); if (!b) { return; }
-				scale = b.getAttribute('data-aip-scale');
-				view.querySelectorAll('[data-aip-scale]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
-				view.querySelectorAll('[data-aip-note]').forEach(function (n) { n.hidden = n.getAttribute('data-aip-note') !== scale; });
-				tip.classList.remove('on');
-				draw();
-			});
-		}
-		listeners.push(draw);
-		var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
+		leadChart(leadHost, D);
 	}).catch(function (e) { if (window.console) { console.warn('AI Progress:', e); } });
 
 	/*
