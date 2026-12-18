@@ -1,5 +1,5 @@
 {
- "built": "2026-12-16T04:44:13Z",
+ "built": "2026-12-18T00:54:58Z",
  "updated": "2026-12-15",
  "source": {
   "figure": "Figure 2.1.1.A, \"Anthropic Epoch Capabilities Index (AECI) scores of Claude models over time\"",
@@ -124,6 +124,7 @@
    "name": "Mythos Preview early snapshot",
    "date": "2026-02-24",
    "score": 163.6,
+   "internal": true,
    "t": 2026.1479
   },
   {
@@ -142,6 +143,7 @@
    "name": "Model 2 early",
    "date": "2026-07-09",
    "score": 171.3,
+   "internal": true,
    "t": 2026.5178
   },
   {
@@ -155,6 +157,7 @@
    "name": "Model 2",
    "date": "2026-08-03",
    "score": 175.1,
+   "internal": true,
    "t": 2026.5863
   },
   {
@@ -180,6 +183,7 @@
    "name": "Model 4",
    "date": "2026-09-24",
    "score": 181.0,
+   "internal": true,
    "t": 2026.7288
   },
   {
@@ -187,18 +191,21 @@
    "date": "2026-10-19",
    "score": 179.3,
    "below_frontier": true,
+   "internal": true,
    "t": 2026.7973
   },
   {
    "name": "Model 6",
    "date": "2026-11-07",
    "score": 183.0,
+   "internal": true,
    "t": 2026.8493
   },
   {
    "name": "Model 7",
    "date": "2026-11-10",
    "score": 187.0,
+   "internal": true,
    "t": 2026.8575
   }
  ],
