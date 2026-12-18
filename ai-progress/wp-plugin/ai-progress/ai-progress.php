@@ -5,7 +5,7 @@
  *
  * Plugin Name: AI Progress to 2031
  * Description: Anthropic's capability index (AECI) over time, from its published chart, with the fitted trend projected month by month to 2031 under four scenarios. Renders any page with post meta _aip_page = 1. Same look as the Aid Cuts Tracker.
- * Version:     1.4.1
+ * Version:     1.4.2
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: ai-progress
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AIP_VERSION', '1.4.1' );
+define( 'AIP_VERSION', '1.4.2' );
 define( 'AIP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AIP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -45,16 +45,29 @@ final class AIP_Page {
 		return (int) round( self::data()['scenarios'][ $k ]['end'] ?? 0 );
 	}
 
+	/** The hockey-stick figures: [ speed-up ratio as "2.2", points the newest model sits above the old pace ]. */
+	public static function headline() {
+		$d    = self::data();
+		$tr   = $d['trend'] ?? [];
+		$m    = $d['models'] ?? [];
+		$last = $m ? end( $m ) : [];
+		$old  = (float) ( $tr['value_at_break'] ?? 0 ) + (float) ( $tr['slope_before'] ?? 0 ) * ( (float) ( $last['t'] ?? 0 ) - (float) ( $tr['break_t'] ?? 0 ) );
+		return [ number_format( (float) ( $tr['ratio'] ?? 0 ), 1 ), (int) round( (float) ( $last['score'] ?? 0 ) - $old ) ];
+	}
+
 	public static function share_title() {
-		return 'AI went from 4-minute tasks to two-workday tasks in two years. What comes next?';
+		[ $x ] = self::headline();
+		return "Anthropic's AI test scores are climbing {$x} times as fast as they were. Here's the chart.";
 	}
 
 	public static function description() {
-		return 'In 2024, AI could do a task that takes a person 4 minutes. By 2026, one that takes a person two workdays (mostly software, right about half the time). Real examples, four paths to 2031, and the caveats.';
+		[ $x, $gap ] = self::headline();
+		return "Anthropic's own test scores for its AI models rose in a straight line for almost two years. Since late 2025 they have climbed {$x} times as fast, and the newest model is {$gap} points above where the old pace would have put it. The chart, four paths to 2031, and the caveats.";
 	}
 
 	public static function share_text() {
-		return 'In 2024, AI could do a task that takes a person 4 minutes. By 2026, one that takes a person two workdays. What comes next:';
+		[ $x ] = self::headline();
+		return "Anthropic's own AI test scores rose in a straight line for almost two years. Since late 2025 they have climbed {$x} times as fast:";
 	}
 
 	public static function image( $name ) {
@@ -77,7 +90,7 @@ final class AIP_Page {
 		$title = self::share_title();
 		$desc  = self::description();
 		$img   = self::image( 'og' );
-		$alt   = 'Deprogrammer Project: ' . $title . '. Bars showing the size of job AI can do, 2024 to 2029.';
+		$alt   = 'Deprogrammer Project: ' . $title . ' Chart of Anthropic\'s AI test scores, 2024 to 2026: a straight line, then a steeper climb since late 2025.';
 		$tags  = [
 			[ 'property', 'og:type', 'article' ],
 			[ 'property', 'og:site_name', get_bloginfo( 'name' ) ],

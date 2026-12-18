@@ -26,11 +26,11 @@
 	.ig .brand img { height: 64px; }
 	.kicker { margin-top: 22px; font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #338ced; }
 	.num { font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
-	.og .num { font-size: 104px; margin-top: 8px; }
-	.ig .num { font-size: 170px; margin-top: 18px; }
+	.og .num { font-size: 92px; margin-top: 10px; }
+	.ig .num { font-size: 150px; margin-top: 18px; }
 	.lede { color: #cdd2d9; font-weight: 500; line-height: 1.25; }
-	.og .lede { font-size: 32px; margin-top: 12px; }
-	.ig .lede { font-size: 46px; margin-top: 18px; }
+	.og .lede { font-size: 27px; margin-top: 14px; }
+	.ig .lede { font-size: 42px; margin-top: 18px; }
 	.pair { display: grid; gap: 14px; margin-top: 22px; }
 	.pair span { display: block; color: #9099a6; font-weight: 600; font-size: 24px; }
 	.pair b { display: block; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-size: 72px; }
@@ -41,10 +41,14 @@
 	.og .facts { margin-top: 18px; font-size: 21px; gap: 6px; }
 	.ig .facts { margin-top: 34px; font-size: 32px; gap: 16px; }
 	.facts b { color: #fff; font-variant-numeric: tabular-nums; }
-	.sw { display: inline-block; width: 1.1em; height: 0; border-top: 4px solid; margin-right: .5em; vertical-align: .3em; }
+	.sw { display: inline-block; width: 1.3em; margin-right: .45em; vertical-align: .25em; }
+	.sw.dash { height: 0; border-top: 3px dashed #eef0f3; }
+	.sw.gapk { height: .7em; vertical-align: -.05em; background: rgb(166 70 185 / 55%); border-radius: 3px; }
+	.dot { display: inline-block; width: .62em; height: .62em; border-radius: 50%; background: #eef0f3; margin-right: .45em; vertical-align: .02em; }
+	.dot.hollow { background: none; box-shadow: inset 0 0 0 2px #eef0f3; }
 	.chart svg { display: block; width: 100%; height: auto; }
-	.og .chart { align-self: center; }
-	.ig .chart { margin-top: 30px; }
+	.og .chart { align-self: center; margin-bottom: 26px; }
+	.ig .chart { margin-top: 24px; }
 	.chart text { font: 18px Inter, sans-serif; fill: #9099a6; }
 	.ig .chart text { font-size: 24px; }
 	.foot { display: flex; justify-content: space-between; align-items: end; color: #9099a6; }
@@ -60,27 +64,48 @@
 (async function () {
 	var size = new URLSearchParams(location.search).get('size') || 'og';
 	var D = await (await fetch('../wp-plugin/ai-progress/data/progress.json')).json();
-	var J = D.jobs, og = size === 'og', L = Math.log10, max = L(J.projected[J.projected.length - 1].minutes[1]);
-	var W = og ? 560 : 936, row = og ? 62 : 82;
-	var rows = J.measured.map(function (m) { return { y: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.date.slice(5, 7) - 1] + ' ’' + m.date.slice(2, 4), t: m.size, a: m.minutes }; })
-		.concat(J.projected.map(function (m) { return { y: m.date.slice(0, 4), t: m.size, a: m.minutes[0], b: m.minutes[1] }; }));
-	var H = rows.length * row, x0 = og ? 78 : 104, bw = W - x0, X = function (v) { return x0 + bw * L(v) / max; };
-	var s = '<svg viewBox="0 0 ' + W + ' ' + H + '"><defs><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#a646b9"/></pattern></defs>';
-	rows.forEach(function (o, n) {
-		var y = n * row, fs = og ? 20 : 27, by = y + fs + 8, bh = og ? 16 : 20;
-		s += '<text x="0" y="' + (by + bh - 2) + '">' + o.y + '</text>';
-		s += '<text x="' + x0 + '" y="' + (y + fs) + '" style="fill:#eef0f3;font-weight:700;font-size:' + fs + 'px">' + o.t + '</text>';
-		s += '<rect x="' + x0 + '" y="' + by + '" width="' + (X(o.a) - x0) + '" height="' + bh + '" fill="' + (o.b ? '#a646b9' : '#338ced') + '"/>';
-		if (o.b) { s += '<rect x="' + X(o.a) + '" y="' + by + '" width="' + (X(o.b) - X(o.a)) + '" height="' + bh + '" fill="url(#h)"/>'; }
+	var og = size === 'og', T = D.trend, P = D.models, last = P[P.length - 1];
+	var old = function (t) { return T.value_at_break + T.slope_before * (t - T.break_t); };
+	var gapPts = Math.round(last.score - old(last.t)), ratio = (+T.ratio).toFixed(1);
+	var frontier = P.filter(function (p) { return p.t > T.break_t && !p.below_frontier; });
+	// The hockey-stick chart, as on the page (dark theme), sized for the card.
+	var W = og ? 564 : 936, H = og ? 420 : 470, fs = og ? 18 : 24;
+	var pl = og ? 44 : 58, pr = og ? 132 : 160, pt = 16, pb = og ? 30 : 40;
+	var x0 = Math.floor(P[0].t), x1 = Math.max(Math.ceil(last.t), last.t + 0.12);
+	var yLo = 115, yHi = Math.ceil((last.score + 9) / 10) * 10;
+	var X = function (t) { return pl + (t - x0) / (x1 - x0) * (W - pl - pr); };
+	var Y = function (v) { return pt + (1 - (v - yLo) / (yHi - yLo)) * (H - pt - pb); };
+	var s = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+	for (var v = 120; v <= yHi; v += 10) {
+		s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#232831" stroke-width="1"/>';
+		if (v % 20 === 0) { s += '<text x="' + (pl - 8) + '" y="' + (Y(v) + fs / 3) + '" text-anchor="end">' + v + '</text>'; }
+	}
+	for (var yr = x0; yr <= Math.floor(x1); yr++) { s += '<text x="' + X(yr) + '" y="' + (H - 4) + '" text-anchor="middle">' + yr + '</text>'; }
+	var gap = [X(T.break_t) + ',' + Y(T.value_at_break)];
+	frontier.forEach(function (p) { gap.push(X(p.t) + ',' + Y(p.score)); });
+	gap.push(X(last.t) + ',' + Y(old(last.t)));
+	s += '<polygon points="' + gap.join(' ') + '" fill="rgb(166 70 185 / 34%)"/>';
+	s += '<line x1="' + X(P[0].t) + '" y1="' + Y(old(P[0].t)) + '" x2="' + X(T.break_t) + '" y2="' + Y(T.value_at_break) + '" stroke="#eef0f3" stroke-width="2.5"/>';
+	s += '<line x1="' + X(T.break_t) + '" y1="' + Y(T.value_at_break) + '" x2="' + X(last.t) + '" y2="' + Y(old(last.t)) + '" stroke="#eef0f3" stroke-width="2.5" stroke-dasharray="8 6"/>';
+	var gx = X(last.t) + 16, gTop = Y(last.score), gBot = Y(old(last.t)), gm = (gTop + gBot) / 2;
+	s += '<path d="M' + (gx - 5) + ' ' + gTop + 'H' + gx + 'V' + gBot + 'H' + (gx - 5) + '" fill="none" stroke="#cf86de" stroke-width="2.5"/>';
+	s += '<text x="' + (gx + 10) + '" y="' + (gm - fs * 0.3) + '" style="fill:#cf86de;font-weight:800;font-size:' + (fs + 2) + 'px">+' + gapPts + ' points</text>';
+	s += '<text x="' + (gx + 10) + '" y="' + (gm + fs * 0.95) + '">ahead of the</text>';
+	s += '<text x="' + (gx + 10) + '" y="' + (gm + fs * 2.05) + '">old pace</text>';
+	s += '<text x="' + X(T.break_t + 0.55) + '" y="' + (Y(old(T.break_t + 0.55)) + fs + 10) + '">Old pace, continued</text>';
+	P.forEach(function (p) {
+		s += '<circle cx="' + X(p.t) + '" cy="' + Y(p.score) + '" r="' + (og ? 5.5 : 7) + '" fill="' + (p.internal ? '#0b0d10' : '#eef0f3') + '" stroke="' + (p.internal ? '#eef0f3' : '#0b0d10') + '" stroke-width="' + (p.internal ? 2 : 2) + '"/>';
 	});
 	s += '</svg>';
 	var brand = '<div class="brand"><img src="../wp-plugin/ai-progress/assets/logo/logo-dark.svg" alt=""><span>/ Data</span></div>';
-	var text = '<div class="kicker">Jobs AI can do, in human time</div>' +
-		'<div class="pair"><div><span>2024</span><b>4 minutes</b></div><div><span>2026</span><b>2 workdays</b></div></div>' +
-		'<div class="facts"><div>Mostly software tasks, done right about half the time. 2026 is a rough estimate.</div>' +
-		'<div><span class="sw" style="border-color:#338ced"></span>Measured by METR</div><div><span class="sw" style="border-color:#a646b9"></span>Our projection, if growth continues</div></div>';
-	var foot = '<div class="foot"><span>Source: METR. Bars squeezed to fit.</span><span class="url">deprogrammer.org/ai-progress</span></div>';
-	document.getElementById('card').outerHTML = size === 'og'
+	var text = '<div class="kicker">Anthropic’s AI test scores</div>' +
+		'<div class="num">' + ratio + '× faster</div>' +
+		'<div class="lede">Scores rose in a straight line for almost two years. Since late 2025 they’ve climbed ' + ratio + ' times as fast.</div>' +
+		'<div class="facts"><div>The newest model is <b>' + gapPts + ' points above</b> where the old pace would have put it.</div>' +
+		'<div><span class="dot"></span>Released model &nbsp; <span class="dot hollow"></span>Used only inside Anthropic</div>' +
+		'<div><span class="sw dash"></span>The old pace, continued &nbsp; <span class="sw gapk"></span>Ahead of it</div></div>';
+	var foot = '<div class="foot"><span>Source: Anthropic, AI R&amp;D Risk Update, Dec 2026. Scores read off its chart.</span><span class="url">deprogrammer.org/ai-progress</span></div>';
+	document.getElementById('card').outerHTML = og
 		? '<div class="card og"><div>' + brand + text + '</div><div class="chart">' + s + '</div>' + foot + '</div>'
 		: '<div class="card ig">' + brand + '<div>' + text + '</div><div class="chart">' + s + '</div>' + foot + '</div>';
 })();
