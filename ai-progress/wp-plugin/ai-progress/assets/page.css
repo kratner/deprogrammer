@@ -265,12 +265,12 @@ body.act {
    fades = amber, holds = blue, accelerates = magenta. Models = ink dots. */
 :root {
 	--aip-fade: #b36b00; --aip-hold: #1f6fd1; --aip-acc: #b0124f; --aip-take: #741f93; --aip-take-ink: #741f93;
-	--aip-band: rgb(31 111 209 / 12%); --aip-future: rgb(15 18 24 / 3%);
+	--aip-band: rgb(31 111 209 / 12%); --aip-gap: rgb(116 31 147 / 15%); --aip-future: rgb(15 18 24 / 3%);
 }
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) { --aip-fade: #d08a20; --aip-hold: #338ced; --aip-acc: #e65a88; --aip-take: #a646b9; --aip-take-ink: #cf86de; --aip-band: rgb(51 140 237 / 14%); --aip-future: rgb(255 255 255 / 3%); }
+	:root:not([data-theme="light"]) { --aip-fade: #d08a20; --aip-hold: #338ced; --aip-acc: #e65a88; --aip-take: #a646b9; --aip-take-ink: #cf86de; --aip-band: rgb(51 140 237 / 14%); --aip-gap: rgb(166 70 185 / 26%); --aip-future: rgb(255 255 255 / 3%); }
 }
-:root[data-theme="dark"] { --aip-fade: #d08a20; --aip-hold: #338ced; --aip-acc: #e65a88; --aip-take: #a646b9; --aip-take-ink: #cf86de; --aip-band: rgb(51 140 237 / 14%); --aip-future: rgb(255 255 255 / 3%); }
+:root[data-theme="dark"] { --aip-fade: #d08a20; --aip-hold: #338ced; --aip-acc: #e65a88; --aip-take: #a646b9; --aip-take-ink: #cf86de; --aip-band: rgb(51 140 237 / 14%); --aip-gap: rgb(166 70 185 / 26%); --aip-future: rgb(255 255 255 / 3%); }
 
 .aip-tile-fade { border-top-color: var(--aip-fade); }
 .aip-tile-hold { border-top-color: var(--aip-hold); }
@@ -413,3 +413,16 @@ a.act-crumb:hover { text-decoration: underline; }
 .aip-whatif-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px 28px; }
 .aip-whatif p { margin: 0; font-size: 15px; color: var(--act-ink-2); }
 .aip-whatif p strong { display: block; margin-bottom: 4px; font-size: 22px; line-height: 1.25; color: var(--act-ink); }
+
+/* Lead chart: Anthropic's figure redrawn (2026-12-17). */
+.aip-lead-fig { margin: 8px 0 20px; padding: 20px 20px 14px; background: var(--act-surface); border: 1px solid var(--act-line); border-radius: 16px; }
+.aip-lead-fig .aip-key { margin-top: 10px; }
+.aip-lead-fig figcaption { margin: 8px 0 0; }
+.aip-chart .aip-gap { fill: var(--aip-gap); }
+.aip-chart .aip-trend-old { stroke-dasharray: 7 5; }
+.aip-chart .aip-gapmark { fill: none; stroke: var(--aip-take-ink); stroke-width: 2; }
+.aip-chart .aip-gaplbl { font-size: 14px; font-weight: 700; fill: var(--aip-take-ink); }
+.aip-sw-gap { height: 12px; border: 0 !important; background: var(--aip-gap); border-radius: 3px; }
+.aip-dotkey { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--act-ink); vertical-align: -1px; }
+.aip-dotkey.hollow { background: var(--act-surface); box-shadow: inset 0 0 0 1.5px var(--act-ink); }
+@media (max-width: 640px) { .aip-lead-fig { padding: 14px 12px 10px; margin-left: -4px; margin-right: -4px; } }

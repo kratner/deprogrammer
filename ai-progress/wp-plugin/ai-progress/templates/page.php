@@ -85,8 +85,42 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 	<section class="act-hero">
 		<p class="act-kicker"><?php esc_html_e( 'What AI can do, 2024 to 2031', 'ai-progress' ); ?></p>
 		<h1 class="act-h1"><?php echo esc_html( get_the_title( $aip_page ) ); ?></h1>
-		<p class="act-lede aip-lead"><?php echo wp_kses( __( 'In 2024, AI could do a task that takes a person <strong>4 minutes</strong>. By 2026, it could do one that takes a person <strong>two workdays</strong>.', 'ai-progress' ), [ 'strong' => [] ] ); ?></p>
-		<p class="aip-fine"><?php esc_html_e( 'Mostly software tasks, finished correctly about half the time. The 2026 figure is a rough estimate. Source: METR, an independent research nonprofit.', 'ai-progress' ); ?></p>
+		<?php
+		$aip_models = $aip['models'] ?? [];
+		$aip_last   = $aip_models ? end( $aip_models ) : [];
+		$aip_old    = (float) ( $tr['value_at_break'] ?? 0 ) + (float) ( $tr['slope_before'] ?? 0 ) * ( (float) ( $aip_last['t'] ?? 0 ) - (float) ( $tr['break_t'] ?? 0 ) );
+		$aip_gap    = round( (float) ( $aip_last['score'] ?? 0 ) - $aip_old );
+		?>
+		<p class="act-lede aip-lead">
+			<?php
+			printf(
+				/* translators: 1: speed-up ratio, 2: points above the old trend */
+				wp_kses( __( 'Anthropic\'s own test scores for its AI models rose in a straight line for almost two years. Since late 2025 they have climbed <strong>%1$s times as fast</strong>, and the newest model is <strong>%2$s points above</strong> where the old pace would have put it.', 'ai-progress' ), [ 'strong' => [] ] ),
+				esc_html( number_format_i18n( (float) ( $tr['ratio'] ?? 0 ), 1 ) ),
+				esc_html( $r( $aip_gap ) )
+			);
+			?>
+		</p>
+		<figure class="aip-lead-fig">
+			<div class="act-viz aip-chart aip-lead-chart" data-aip-lead aria-hidden="true"></div>
+			<ul class="aip-key">
+				<li><span class="aip-dotkey"></span><?php esc_html_e( 'Released model', 'ai-progress' ); ?></li>
+				<li><span class="aip-dotkey hollow"></span><?php esc_html_e( 'Used only inside Anthropic', 'ai-progress' ); ?></li>
+				<li><span class="aip-sw aip-sw-trend"></span><?php esc_html_e( 'The old pace, continued', 'ai-progress' ); ?></li>
+				<li><span class="aip-sw aip-sw-gap"></span><?php esc_html_e( 'Ahead of the old pace', 'ai-progress' ); ?></li>
+			</ul>
+			<figcaption class="aip-fine">
+				<?php
+				printf(
+					/* translators: 1: link to the report, 2: slope before, 3: slope after */
+					esc_html__( 'Redrawn from %1$s, Figure 2.1.1.A (scores read off the chart, about ±1 point). The index combines about 200 tests into one score; higher means the AI solves harder problems. Old pace: %2$s points a year. Since October 2025: %3$s a year.', 'ai-progress' ),
+					'<a href="' . esc_url( $src['url'] ?? '' ) . '" rel="noopener" target="_blank">' . esc_html( sprintf( '%s, %s', $src['publisher'] ?? '', $src['document'] ?? '' ) ) . '</a>',
+					esc_html( $f1( $tr['slope_before'] ?? 0 ) ),
+					esc_html( $f1( $tr['slope_after'] ?? 0 ) )
+				);
+				?>
+			</figcaption>
+		</figure>
 
 		<?php $aip_share_label = __( 'Share this page', 'ai-progress' ); include AIP_DIR . 'templates/share.php'; ?>
 	</section>
@@ -98,6 +132,8 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 	?>
 	<section class="act-section" aria-labelledby="aip-jobs-h">
 		<h2 id="aip-jobs-h"><?php esc_html_e( 'How big a job can AI do?', 'ai-progress' ); ?></h2>
+		<p class="act-lede aip-lead"><?php echo wp_kses( __( 'In 2024, AI could do a task that takes a person <strong>4 minutes</strong>. By 2026, it could do one that takes a person <strong>two workdays</strong>.', 'ai-progress' ), [ 'strong' => [] ] ); ?></p>
+		<p class="aip-fine"><?php esc_html_e( 'Mostly software tasks, finished correctly about half the time. The 2026 figure is a rough estimate. Source: METR, an independent research nonprofit.', 'ai-progress' ); ?></p>
 		<p class="aip-plain"><?php esc_html_e( 'METR gives AI models jobs and times how long the same jobs take skilled people. This is the size of job that one of the top AI models of the day finished about half the time. The time shown is the person\'s, not the AI\'s.', 'ai-progress' ); ?></p>
 		<ol class="aip-jobs">
 			<?php foreach ( $jobs['measured'] ?? [] as $j ) : ?>

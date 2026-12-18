@@ -105,7 +105,8 @@
 
 	/* ---- Chart ---- */
 	var host = document.querySelector('[data-aip-chart]');
-	if (!host || !window.AIP) { return; }
+	var leadHost = document.querySelector('[data-aip-lead]');
+	if ((!host && !leadHost) || !window.AIP) { return; }
 	var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 	var KEYS = ['fade', 'hold', 'accelerate', 'takeoff'];
 	var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -114,6 +115,8 @@
 	var f1 = function (v) { return (+v).toFixed(1); };
 
 	fetch(window.AIP.data).then(function (r) { return r.json(); }).then(function (D) {
+		if (leadHost) { leadChart(leadHost, D); }
+		if (!host) { return; }
 		var tip = document.createElement('div'); tip.className = 'act-tip'; host.appendChild(tip);
 		var NS = 'http://www.w3.org/2000/svg';
 		var svg = document.createElementNS(NS, 'svg'); host.insertBefore(svg, tip);
@@ -210,4 +213,95 @@
 		listeners.push(draw);
 		var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
 	}).catch(function (e) { if (window.console) { console.warn('AI Progress:', e); } });
+
+	/*
+	 * Lead chart: Anthropic's Figure 2.1.1.A redrawn (Keith, 2026-12-17: "it shows more of the
+	 * hockey stick"). Real models only, no projection: released models filled, internal ones
+	 * hollow, the pre-October-2025 pace continued as a dashed line, and the gap above it shaded.
+	 */
+	function leadChart(el, D) {
+		var NS = 'http://www.w3.org/2000/svg';
+		var tip = document.createElement('div'); tip.className = 'act-tip'; el.appendChild(tip);
+		var svg = document.createElementNS(NS, 'svg'); el.insertBefore(svg, tip);
+		var T = D.trend, P = D.models, last = P[P.length - 1];
+		var old = function (t) { return T.value_at_break + T.slope_before * (t - T.break_t); };
+		var x0 = Math.floor(P[0].t), x1 = Math.max(Math.ceil(last.t), last.t + 0.12);
+		var yLo = 115, yHi = Math.ceil((last.score + 9) / 10) * 10;
+		var frontier = P.filter(function (p) { return p.t > T.break_t && !p.below_frontier; });
+
+		function draw() {
+			var W = el.clientWidth, narrow = W < 640;
+			var H = narrow ? 360 : Math.min(520, Math.max(420, W * 0.44));
+			var pl = narrow ? 34 : 44, pr = narrow ? 16 : 120, pt = 52, pb = 30;
+			var X = function (t) { return pl + (t - x0) / (x1 - x0) * (W - pl - pr); };
+			var Y = function (v) { return pt + (1 - (v - yLo) / (yHi - yLo)) * (H - pt - pb); };
+			var s = '';
+			s += '<text class="aip-ytitle" x="0" y="14">AI test score</text>';
+			s += '<text class="aip-ysub" x="0" y="32">▲ Higher = the AI can solve harder problems</text>';
+			for (var v = 120; v <= yHi; v += 10) {
+				s += '<line class="act-gridline" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+				if (v % 20 === 0) { s += '<text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '</text>'; }
+			}
+			for (var yr = x0; yr <= Math.floor(x1); yr++) {
+				s += '<text x="' + X(yr) + '" y="' + (H - 8) + '" text-anchor="middle">' + (narrow ? "'" + String(yr).slice(2) : yr) + '</text>';
+			}
+			// The gap: from the break, up along the best model so far, back down along the old pace.
+			var gap = [X(T.break_t) + ',' + Y(T.value_at_break)];
+			frontier.forEach(function (p) { gap.push(X(p.t) + ',' + Y(p.score)); });
+			gap.push(X(last.t) + ',' + Y(old(last.t)));
+			s += '<polygon class="aip-gap" points="' + gap.join(' ') + '"/>';
+			s += '<line class="aip-trend" x1="' + X(P[0].t) + '" y1="' + Y(old(P[0].t)) + '" x2="' + X(T.break_t) + '" y2="' + Y(T.value_at_break) + '"/>';
+			s += '<line class="aip-trend aip-trend-old" x1="' + X(T.break_t) + '" y1="' + Y(T.value_at_break) + '" x2="' + X(last.t) + '" y2="' + Y(old(last.t)) + '"/>';
+			// The gap at the newest model, measured.
+			var gx = X(last.t) + 14, gTop = Y(last.score), gBot = Y(old(last.t)), pts = Math.round(last.score - old(last.t));
+			s += '<path class="aip-gapmark" d="M' + (gx - 4) + ' ' + gTop + 'H' + gx + 'V' + gBot + 'H' + (gx - 4) + '"/>';
+			if (!narrow) {
+				s += '<text class="aip-gaplbl" x="' + (gx + 8) + '" y="' + ((gTop + gBot) / 2 - 4) + '">+' + pts + ' points</text>';
+				s += '<text x="' + (gx + 8) + '" y="' + ((gTop + gBot) / 2 + 13) + '">ahead of the</text>';
+				s += '<text x="' + (gx + 8) + '" y="' + ((gTop + gBot) / 2 + 28) + '">old pace</text>';
+				s += '<text x="' + X(P[0].t + 0.15) + '" y="' + (Y(old(P[0].t + 0.15)) - 30) + '">+' + T.slope_before + ' points a year</text>';
+				s += '<text x="' + X(T.break_t + 0.62) + '" y="' + (Y(old(T.break_t + 0.62)) + 24) + '">Old pace, continued</text>';
+				var o46 = frontier[0];
+				if (o46) { s += '<text class="aip-gaplbl" x="' + (X(o46.t) - 12) + '" y="' + (Y(o46.score) - 14) + '" text-anchor="end">Since late 2025: ' + (+T.ratio).toFixed(1) + '× faster</text>'; }
+			} else {
+				var mx = X(T.break_t + 0.5) - 6;
+				s += '<text class="aip-gaplbl" x="' + mx + '" y="' + Y(last.score - 4) + '" text-anchor="end">+' + pts + ' points</text>';
+				s += '<text x="' + mx + '" y="' + (Y(last.score - 4) + 16) + '" text-anchor="end">ahead of the old pace</text>';
+			}
+			P.forEach(function (p) { s += '<circle class="aip-dot' + (p.internal ? ' below' : '') + '" cx="' + X(p.t) + '" cy="' + Y(p.score) + '" r="5"/>'; });
+			var named = narrow ? [P[0]] : [P[0], P.filter(function (p) { return p.name === 'Claude Opus 4.5'; })[0], P.filter(function (p) { return p.name === 'Claude Mythos Preview'; })[0]];
+			named.forEach(function (p) {
+				if (!p) { return; }
+				var up = p.name === 'Claude Mythos Preview';
+				s += '<text class="act-lbl" x="' + (X(p.t) + (up ? -9 : 9)) + '" y="' + (Y(p.score) + (up ? -12 : 18)) + '"' + (up ? ' text-anchor="end"' : '') + '>' + esc(p.name) + '</text>';
+			});
+			s += '<text class="act-lbl" x="' + (X(last.t) - 9) + '" y="' + (Y(last.score) - 12) + '" text-anchor="end">Newest: ' + esc(last.name) + '</text>';
+			s += '<line class="aip-x" y1="' + pt + '" y2="' + (H - pb) + '" opacity="0"/>';
+			s += '<rect class="aip-hit" x="' + pl + '" y="' + pt + '" width="' + (W - pl - pr) + '" height="' + (H - pt - pb) + '" fill="transparent"/>';
+			svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+			svg.setAttribute('height', H);
+			svg.innerHTML = s;
+
+			var hit = svg.querySelector('.aip-hit'), xl = svg.querySelector('.aip-x');
+			function move(ev) {
+				var b = svg.getBoundingClientRect(), t = x0 + (ev.clientX - b.left - pl) / (W - pl - pr) * (x1 - x0);
+				var p = P.reduce(function (a, c) { return Math.abs(c.t - t) < Math.abs(a.t - t) ? c : a; });
+				tip.innerHTML = '<b>' + esc(p.name) + '</b><div class="row"><span><i class="k model"></i>' + dmy(p.date) + '</span><span>' + Math.round(p.score) + '</span></div>' +
+					'<div class="row"><span>' + (p.internal ? 'Used only inside Anthropic' : 'Released') + '</span><span></span></div>' +
+					'<div class="row"><span>Old pace would be</span><span>' + Math.round(old(p.t)) + '</span></div>';
+				xl.setAttribute('x1', X(p.t)); xl.setAttribute('x2', X(p.t)); xl.setAttribute('opacity', 1);
+				tip.classList.add('on');
+				var tw = tip.offsetWidth, left = X(p.t) + 14;
+				if (left + tw > W) { left = X(p.t) - tw - 14; }
+				tip.style.left = Math.max(0, left) + 'px';
+				tip.style.top = Math.max(0, ev.clientY - b.top - 70) + 'px';
+			}
+			hit.addEventListener('pointermove', move);
+			hit.addEventListener('pointerdown', move);
+			hit.addEventListener('pointerleave', function () { tip.classList.remove('on'); xl.setAttribute('opacity', 0); });
+		}
+		draw();
+		listeners.push(draw);
+		var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
+	}
 })();
