@@ -267,23 +267,6 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 				</p>
 			</div>
 		</div>
-		<div class="aip-view" hidden>
-			<div class="act-seg" role="group" aria-label="<?php esc_attr_e( 'Chart view', 'ai-progress' ); ?>">
-				<button type="button" data-aip-scale="log" aria-pressed="true"><?php esc_html_e( 'Fit all four', 'ai-progress' ); ?></button>
-				<button type="button" data-aip-scale="linear" aria-pressed="false"><?php esc_html_e( 'True height', 'ai-progress' ); ?></button>
-			</div>
-			<p class="aip-view-note" data-aip-note="log"><?php esc_html_e( 'This view squeezes the top of the chart so all four lines are easy to see (a log scale).', 'ai-progress' ); ?></p>
-			<p class="aip-view-note" data-aip-note="linear" hidden><?php esc_html_e( 'This view shows the real heights. "Takes off" makes the hockey-stick shape: flat, then almost straight up.', 'ai-progress' ); ?></p>
-		</div>
-		<div class="act-viz aip-chart" data-aip-chart aria-hidden="true"></div>
-		<ul class="aip-key">
-			<li><span class="aip-sw aip-sw-model"></span><?php esc_html_e( 'Model score', 'ai-progress' ); ?></li>
-			<li><span class="aip-sw aip-sw-trend"></span><?php esc_html_e( 'Fitted trend', 'ai-progress' ); ?></li>
-			<?php foreach ( $keys as $k ) : ?>
-				<li><span class="aip-sw aip-sw-<?php echo esc_attr( $k ); ?>"></span><?php echo esc_html( $sc[ $k ]['label'] ?? '' ); ?></li>
-			<?php endforeach; ?>
-		</ul>
-		<p class="act-sub aip-howto"><?php esc_html_e( 'Dots are real models as scored on Anthropic\'s chart (hollow: not its best at the time). The solid line through them is the report\'s fitted trend. Everything after November 2026 is a projection. The shaded band is the range on the "holds" path.', 'ai-progress' ); ?></p>
 	</section>
 
 	<section class="act-section" aria-labelledby="aip-says-h">
