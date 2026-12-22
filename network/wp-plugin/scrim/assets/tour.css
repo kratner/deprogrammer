@@ -37,6 +37,7 @@
 
 .scrim-tour-body { padding: 6px 16px 4px; }
 .scrim-tour-title { margin: 4px 0 6px; padding: 0; color: #fff; font-size: 17px; line-height: 1.3; font-weight: 700; }
+.scrim-tour-title[hidden] { display: none; } /* 1.30.6: a step can hide its heading (admin CSS would show it) */
 .scrim-tour-text { margin: 0 0 8px; color: #c9d4de; }
 .scrim-tour-missing { margin: 0 0 8px; color: #e3b341; font-size: 13px; }
 .scrim-tour-link { margin: 0 0 8px; }
