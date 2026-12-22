@@ -89,6 +89,12 @@ add_action(
 			true
 		);
 		wp_set_script_translations( 'scrim-title-card-editor', 'scrim', get_template_directory() . '/languages' );
+		// The editor's preview of the card (0.4.6) shows the same site line as the page.
+		wp_add_inline_script(
+			'scrim-title-card-editor',
+			'window.scrimTitleCard = ' . wp_json_encode( [ 'site' => scrim_title_card_site() ] ) . ';',
+			'before'
+		);
 	}
 );
 
@@ -171,6 +177,16 @@ function scrim_title_card_main_html( $main, $accent ) {
 }
 
 /**
+ * The site line at the foot of the card: the home address without "www.", else the site name.
+ *
+ * @return string
+ */
+function scrim_title_card_site() {
+	$site = wp_parse_url( home_url(), PHP_URL_HOST );
+	return $site ? preg_replace( '/^www\./', '', $site ) : get_bloginfo( 'name' );
+}
+
+/**
  * The card's HTML for a post.
  *
  * @param int $id Post id.
@@ -184,8 +200,7 @@ function scrim_title_card_html( $id ) {
 	if ( '' === $dek && has_excerpt( $id ) ) {
 		$dek = trim( wp_strip_all_tags( get_the_excerpt( $id ) ) );
 	}
-	$site = wp_parse_url( home_url(), PHP_URL_HOST );
-	$site = $site ? preg_replace( '/^www\./', '', $site ) : get_bloginfo( 'name' );
+	$site = scrim_title_card_site();
 
 	$h1 = '';
 	if ( '' !== $kicker ) {

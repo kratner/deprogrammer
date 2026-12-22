@@ -3,7 +3,7 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.5
+Stable tag: 0.4.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,12 @@ engine's settings (Footer credit) or remove it in the Site Editor.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.6 =
+* Title card preview in the editor: while a post's title card is on, the editor shows the card above
+  the title as it will look on the page (kicker, large title, accent words, line under it), updating
+  as you type. The title itself is still edited as plain text below it. The Title card panel now
+  lists the small line and the large title separately, so the colon split is easy to see.
 
 = 0.4.5 =
 * Title card: a post or page can show its title as a large card in real type, in place of the plain
