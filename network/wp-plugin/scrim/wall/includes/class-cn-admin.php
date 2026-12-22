@@ -100,7 +100,8 @@ final class CN_Admin {
 		add_menu_page( 'Channel Network', 'Channel Network' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 'dashicons-video-alt3', 26 );
 		// The page's own entry, first: without it the top-level link opens the first submenu
 		// (Scrim panes, since 1.10.0) and the queues and settings can't be reached (1.13.2).
-		add_submenu_page( self::SLUG, 'Channel Network', 'Network &amp; queues' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 0 );
+		// Named Settings (1.31.2, Keith): it holds every Channel Network setting, not only the queues.
+		add_submenu_page( self::SLUG, 'Channel Network', 'Settings' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 0 );
 	}
 
 	public static function register_settings() {
@@ -665,24 +666,45 @@ final class CN_Admin {
 		<table class="form-table" role="presentation">
 			<tr data-scrim-tour="wallpage"><th scope="row"><label for="cn-wall-page">Video wall page</label></th><td>
 				<?php
-				wp_dropdown_pages(
-					[
-						'name'              => esc_attr( $o ) . '[wall_page]',
-						'id'                => 'cn-wall-page',
-						'selected'          => CN_Page::page_id(),
-						'show_option_none'  => '— None —',
-						'option_none_value' => '0',
-						'post_status'       => [ 'publish', 'draft', 'private' ],
-					]
-				);
+				/*
+				 * A searchable combobox (1.31.2, Keith 2026-12-21: "so it will scale when there are
+				 * potentially hundreds of pages"): pages come from the REST API as you type, 20 at a
+				 * time, instead of one <select> listing every page on the site.
+				 */
+				$wp_id    = CN_Page::page_id();
+				$wp_title = $wp_id ? ( get_the_title( $wp_id ) ?: '(no title)' ) : '';
+				$wp_state = $wp_id && 'publish' !== get_post_status( $wp_id ) ? get_post_status( $wp_id ) : '';
 				?>
-				<p class="description">This page shows the video wall; the rest of the site keeps the theme's own pages. <?php if ( CN_Page::page_id() ) : ?><a href="<?php echo esc_url( get_permalink( CN_Page::page_id() ) ); ?>">View it</a>.<?php endif; ?></p>
+				<div class="cn-combo" data-rest="<?php echo esc_url( rest_url( 'wp/v2/pages' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+					<input type="hidden" name="<?php echo esc_attr( $o ); ?>[wall_page]" value="<?php echo (int) $wp_id; ?>">
+					<input type="text" id="cn-wall-page" class="regular-text cn-combo-input" role="combobox" aria-expanded="false" aria-controls="cn-wall-page-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search pages…" value="<?php echo esc_attr( $wp_title . ( $wp_state ? ' (' . $wp_state . ')' : '' ) ); ?>">
+					<ul id="cn-wall-page-list" class="cn-combo-list" role="listbox" aria-label="Pages" hidden></ul>
+				</div>
+				<p class="description">This page shows the video wall; the rest of the site keeps the theme's own pages. <a class="cn-combo-view" href="<?php echo esc_url( CN_Page::page_id() ? get_permalink( CN_Page::page_id() ) : '' ); ?>"<?php echo CN_Page::page_id() ? '' : ' hidden'; ?>>View it</a></p>
 			</td></tr>
 			<tr><th scope="row"><label for="cn-wall-name">Name</label></th><td>
 				<input type="text" class="regular-text" id="cn-wall-name" maxlength="60" name="<?php echo esc_attr( $o ); ?>[wall_name]" value="<?php echo esc_attr( $s['wall_name'] ); ?>" placeholder="<?php echo esc_attr( trim( (string) apply_filters( 'scrim_wall_name', '' ) ) ?: get_bloginfo( 'name' ) ); ?>">
 				<p class="description">What the wall calls itself, as in "Sign in to …". Leave empty for the name shown.</p>
 			</td></tr>
 			<?php
+			/*
+			 * Each logo is a clickable thumbnail (1.31.2, Keith 2026-12-21): the image in use, with
+			 * "Replace…" over it, opening the media library. With no image of its own, the slot
+			 * shows what the wall uses instead (as saved) and says where it comes from.
+			 */
+			$wurl = static function ( $id ) {
+				$id = (int) $id;
+				return $id ? (string) ( wp_get_attachment_image_url( $id, 'medium' ) ?: wp_get_attachment_url( $id ) ) : '';
+			};
+			$mine = $wurl( $s['logo'] );
+			$site = $wurl( get_theme_mod( 'custom_logo' ) ?: get_option( 'site_logo' ) );
+			$from = $has_host ? 'the logo your Channel Network plugin supplies' : 'the Site Logo';
+			$hl   = $has_host ? (string) $host_logo['light'] : '';
+			$fall = [
+				'logo'      => [ $has_host ? $hl : $site, $from ],
+				'logo_dark' => '' !== $mine ? [ $mine, 'the logo above' ] : [ $has_host ? ( (string) ( $host_logo['dark'] ?? '' ) ?: $hl ) : $site, $from ],
+				'logo_mark' => '' !== $mine ? [ $mine, 'the logo above' ] : [ $has_host ? ( (string) ( $host_logo['mark'] ?? '' ) ?: $hl ) : $site, $from ],
+			];
 			foreach (
 				[
 					'logo'      => [ 'Logo', 'The wordmark in the top bar, about 137 × 34. ' . ( $has_host ? 'Empty: the logo your Channel Network plugin supplies.' : 'Empty: the Site Logo (Appearance → Editor), else the name as text.' ) ],
@@ -690,36 +712,140 @@ final class CN_Admin {
 					'logo_mark' => [ 'Small logo for phones', 'A square or round mark, about 34 × 34. Empty: ' . ( $has_host ? 'the supplied mark, else the logo above.' : 'the logo above.' ) ],
 				] as $k => [ $label, $desc ]
 			) :
-				$id  = (int) $s[ $k ];
-				$src = $id ? (string) ( wp_get_attachment_image_url( $id, 'medium' ) ?: wp_get_attachment_url( $id ) ) : '';
+				$id              = (int) $s[ $k ];
+				$src             = $wurl( $id );
+				[ $fsrc, $fname ] = $fall[ $k ];
+				$show            = $src ?: $fsrc;
 				?>
-				<tr><th scope="row"><?php echo esc_html( $label ); ?></th><td class="cn-logo-pick">
+				<tr><th scope="row"><?php echo esc_html( $label ); ?></th><td class="cn-logo-pick" data-fallback="<?php echo esc_url( $fsrc ); ?>">
 					<input type="hidden" name="<?php echo esc_attr( $o . '[' . $k . ']' ); ?>" value="<?php echo (int) $id; ?>">
-					<img src="<?php echo esc_url( $src ); ?>" alt="" style="max-height:40px;max-width:200px;margin-right:10px;vertical-align:middle;padding:4px;background:<?php echo 'logo_dark' === $k ? '#1a1d22' : '#f0f0f1'; ?>;<?php echo $src ? '' : 'display:none'; ?>">
-					<button type="button" class="button cn-logo-choose"><?php echo $id ? 'Replace' : 'Choose image'; ?></button>
-					<button type="button" class="button-link cn-logo-clear" style="margin-left:8px;<?php echo $id ? '' : 'display:none'; ?>">Remove</button>
+					<button type="button" class="cn-logo-tile<?php echo 'logo_dark' === $k ? ' is-dark' : ''; ?><?php echo 'logo_mark' === $k ? ' is-mark' : ''; ?><?php echo $show ? '' : ' is-empty'; ?>" aria-label="<?php echo esc_attr( ( $show ? 'Replace: ' : 'Choose an image: ' ) . $label ); ?>">
+						<img src="<?php echo esc_url( $show ); ?>" alt=""<?php echo $show ? '' : ' hidden'; ?>>
+						<span class="cn-logo-tile-label"><?php echo $show ? 'Replace…' : 'Choose image…'; ?></span>
+					</button>
+					<span class="cn-logo-side">
+						<span class="cn-logo-from"<?php echo ( ! $src && $fsrc ) ? '' : ' hidden'; ?>>In use now: <?php echo esc_html( $fname ); ?>.</span>
+						<button type="button" class="button-link cn-logo-clear"<?php echo $id ? '' : ' hidden'; ?>>Remove</button>
+					</span>
 					<p class="description"><?php echo esc_html( $desc ); ?></p>
 				</td></tr>
 			<?php endforeach; ?>
 		</table>
+		<style>
+		.cn-combo { position: relative; display: inline-block; }
+		.cn-combo-input { padding-right: 28px; }
+		.cn-combo::after { content: ""; position: absolute; right: 11px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid #50575e; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+		.cn-combo-list { position: absolute; z-index: 100; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px 0; max-height: 320px; overflow-y: auto; background: #fff; border: 1px solid #8c8f94; border-radius: 4px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15); list-style: none; }
+		.cn-combo-list[hidden] { display: none; }
+		.cn-combo-list li { margin: 0; padding: 7px 12px; cursor: pointer; }
+		.cn-combo-list li[aria-selected="true"] { background: #2271b1; color: #fff; }
+		.cn-combo-list li.is-current { font-weight: 600; }
+		.cn-combo-list li .cn-combo-state { opacity: .7; font-weight: 400; }
+		.cn-combo-list li.cn-combo-note { cursor: default; color: #646970; }
+		</style>
+		<script>
+		(function () {
+			var box = document.querySelector('.cn-combo');
+			if (!box) return;
+			var hidden = box.querySelector('input[type=hidden]'), input = box.querySelector('.cn-combo-input'), list = box.querySelector('.cn-combo-list'),
+				view = document.querySelector('.cn-combo-view'), rest = box.getAttribute('data-rest'), nonce = box.getAttribute('data-nonce'),
+				chosen = input.value, items = [], active = -1, timer, seq = 0;
+			function label(p) { return p.title + (p.status && p.status !== 'publish' ? ' (' + p.status + ')' : ''); }
+			function open(on) { list.hidden = !on; input.setAttribute('aria-expanded', on ? 'true' : 'false'); if (!on) { active = -1; input.removeAttribute('aria-activedescendant'); } }
+			function draw(note) {
+				list.innerHTML = '';
+				items.forEach(function (p, i) {
+					var li = document.createElement('li');
+					li.id = 'cn-wall-opt-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === active ? 'true' : 'false');
+					if (String(p.id) === hidden.value) li.className = 'is-current';
+					li.textContent = p.title;
+					if (p.status && p.status !== 'publish') { var st = document.createElement('span'); st.className = 'cn-combo-state'; st.textContent = ' (' + p.status + ')'; li.appendChild(st); }
+					li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(p); });
+					list.appendChild(li);
+				});
+				if (note) { var n = document.createElement('li'); n.className = 'cn-combo-note'; n.setAttribute('role', 'presentation'); n.textContent = note; list.appendChild(n); }
+				open(true);
+			}
+			function search(q) {
+				var my = ++seq, url = rest + (rest.indexOf('?') < 0 ? '?' : '&') + 'per_page=20&orderby=' + (q ? 'relevance' : 'title') + '&order=asc&status=publish,draft,private,pending,future&_fields=id,title,status,link' + (q ? '&search=' + encodeURIComponent(q) : '');
+				draw('Searching\u2026');
+				fetch(url, { credentials: 'same-origin', headers: { 'X-WP-Nonce': nonce } }).then(function (r) { return r.json().then(function (d) { return { d: d, total: +r.headers.get('X-WP-Total') || 0 }; }); }).then(function (res) {
+					if (my !== seq) return;
+					var pages = Array.isArray(res.d) ? res.d.map(function (p) { return { id: p.id, title: (p.title && p.title.rendered ? p.title.rendered.replace(/<[^>]*>/g, '').replace(/&#8217;/g, '\u2019').replace(/&amp;/g, '&').replace(/&#8211;/g, '\u2013').replace(/&#8220;|&#8221;/g, '"') : '') || '(no title)', status: p.status, link: p.link }; }) : [];
+					items = (q ? [] : [{ id: 0, title: '\u2014 None \u2014' }]).concat(pages);
+					active = -1;
+					draw(!pages.length ? 'No pages match \u201c' + q + '\u201d.' : (res.total > pages.length ? 'Showing ' + pages.length + ' of ' + res.total + '. Type to narrow it down.' : ''));
+				}).catch(function () { if (my === seq) { items = []; draw('Couldn\u2019t load pages. Try again.'); } });
+			}
+			function pick(p) {
+				hidden.value = String(p.id);
+				input.value = chosen = p.id ? label(p) : '';
+				if (view) { if (p.id && p.link) { view.href = p.link; view.hidden = false; } else view.hidden = true; }
+				open(false);
+			}
+			function move(d) {
+				if (list.hidden) { search(input.value === chosen ? '' : input.value.trim()); return; }
+				if (!items.length) return;
+				active = (active + d + items.length) % items.length;
+				[].forEach.call(list.querySelectorAll('[role=option]'), function (li, i) { li.setAttribute('aria-selected', i === active ? 'true' : 'false'); });
+				var li = document.getElementById('cn-wall-opt-' + active);
+				if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+			}
+			input.addEventListener('focus', function () { input.select(); });
+			input.addEventListener('click', function () { if (list.hidden) search(''); });
+			input.addEventListener('input', function () { clearTimeout(timer); var q = input.value.trim(); timer = setTimeout(function () { search(q); }, 200); });
+			input.addEventListener('keydown', function (e) {
+				if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+				else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+				else if (e.key === 'Enter') { if (!list.hidden) { e.preventDefault(); if (active >= 0 && items[active]) pick(items[active]); } }
+				else if (e.key === 'Escape') { if (!list.hidden) { e.preventDefault(); open(false); input.value = chosen; } }
+			});
+			input.addEventListener('blur', function () { setTimeout(function () { open(false); input.value = chosen; }, 0); });
+		}());
+		</script>
+		<style>
+		.cn-logo-pick { display: block; }
+		.cn-logo-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 240px; height: 84px; padding: 10px 14px 26px; margin: 0 12px 0 0; vertical-align: middle; background: #f6f7f7; border: 1px solid #c3c4c7; border-radius: 6px; cursor: pointer; overflow: hidden; }
+		.cn-logo-tile.is-dark { background: #1a1d22; border-color: #1a1d22; }
+		.cn-logo-tile.is-mark { width: 120px; }
+		.cn-logo-tile.is-empty { border-style: dashed; padding-bottom: 10px; }
+		.cn-logo-tile img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+		.cn-logo-tile img[hidden] { display: none; }
+		.cn-logo-tile-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; line-height: 1.4; font-weight: 600; color: #fff; background: rgba(29, 35, 39, .78); transition: background .15s; }
+		.cn-logo-tile.is-empty .cn-logo-tile-label { position: static; padding: 0; color: #2271b1; background: none; font-size: 13px; }
+		.cn-logo-tile:hover, .cn-logo-tile:focus-visible { border-color: #2271b1; }
+		.cn-logo-tile:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+		.cn-logo-tile:hover .cn-logo-tile-label, .cn-logo-tile:focus-visible .cn-logo-tile-label { background: #2271b1; }
+		.cn-logo-tile.is-empty:hover .cn-logo-tile-label, .cn-logo-tile.is-empty:focus-visible .cn-logo-tile-label { background: none; text-decoration: underline; }
+		.cn-logo-side { display: inline-flex; flex-direction: column; gap: 4px; vertical-align: middle; color: #646970; }
+		.cn-logo-side [hidden] { display: none; }
+		.cn-logo-pick .description { margin-top: 8px; }
+		</style>
 		<script>
 		document.querySelectorAll('.cn-logo-pick').forEach(function (cell) {
-			var input = cell.querySelector('input'), img = cell.querySelector('img'), pick = cell.querySelector('.cn-logo-choose'), clear = cell.querySelector('.cn-logo-clear'), frame;
-			pick.addEventListener('click', function () {
+			var input = cell.querySelector('input'), tile = cell.querySelector('.cn-logo-tile'), img = tile.querySelector('img'),
+				label = tile.querySelector('.cn-logo-tile-label'), from = cell.querySelector('.cn-logo-from'),
+				clear = cell.querySelector('.cn-logo-clear'), fallback = cell.getAttribute('data-fallback') || '', name = cell.previousElementSibling.textContent, frame;
+			function show(src, own) {
+				if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+				tile.classList.toggle('is-empty', !src);
+				label.textContent = src ? 'Replace\u2026' : 'Choose image\u2026';
+				tile.setAttribute('aria-label', (src ? 'Replace: ' : 'Choose an image: ') + name);
+				from.hidden = own || !src;
+				clear.hidden = !own;
+			}
+			tile.addEventListener('click', function () {
 				if (!frame) {
 					frame = wp.media({ title: 'Choose a logo', library: { type: 'image' }, multiple: false, button: { text: 'Use this image' } });
 					frame.on('select', function () {
 						var a = frame.state().get('selection').first().toJSON();
 						input.value = a.id;
-						img.src = (a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url);
-						img.style.display = ''; clear.style.display = ''; pick.textContent = 'Replace';
+						show(a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url, true);
 					});
 				}
 				frame.open();
 			});
-			clear.addEventListener('click', function () {
-				input.value = '0'; img.style.display = 'none'; img.removeAttribute('src'); clear.style.display = 'none'; pick.textContent = 'Choose image';
-			});
+			clear.addEventListener('click', function () { input.value = '0'; show(fallback, false); tile.focus(); });
 		});
 		</script>
 		<h2>Videos and features</h2>

@@ -578,3 +578,10 @@ Keith, 2026-12-21: "The timeline needs to fit dynamically based on video length 
 ## The tour starts only from its own buttons (1.31.1)
 
 - `tour.js` started the tour on a click on anything with `data-scrim-tour`. Tour steps use the same attribute to mark their target, so a click anywhere in those Settings rows (Video wall page, Video source, API key, Member sign-in, Featured hero, Hero video, Footer credit…) opened the tour and was cancelled: the wall-page dropdown wouldn't open and those checkboxes couldn't be ticked (Keith, 2026-12-21). Only `start`, `dismiss`, `launch` and the toolbar's Guided tour link start it now.
+
+## Settings menu, wall page search, logo thumbnails (1.31.2)
+
+Keith, 2026-12-21.
+- **Menu:** Channel Network's first submenu item is now "Settings" (was "Network & queues"); it holds every Channel Network setting.
+- **Video wall page** is a searchable combobox instead of a dropdown of every page ("so it will scale when there are potentially hundreds of pages"). Opening it lists the first 20 pages by title, with "— None —"; typing searches through the REST API (`wp/v2/pages`, any status, 20 at a time, with "Showing 20 of N. Type to narrow it down."). Arrow keys, Enter and Esc work; "View it" follows the choice. It still posts `cn_settings[wall_page]`.
+- **Logos:** each slot (Logo, Logo for dark mode, Small logo for phones) is a clickable thumbnail that opens the media library, with "Replace…" over it. With no image of its own, the slot shows what the wall uses instead (as saved) and says where it comes from ("In use now: the logo your Channel Network plugin supplies."). Remove goes back to that.
