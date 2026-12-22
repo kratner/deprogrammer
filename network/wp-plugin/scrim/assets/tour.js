@@ -144,7 +144,7 @@
 		const head = el('div', 'scrim-tour-head');
 		head.append(el('span', 'scrim-tour-icon', { html: B.icon, 'aria-hidden': 'true' }), count, el('button', 'scrim-tour-x', { type: 'button', 'aria-label': T.close, title: T.close, text: '×', onclick: pause }));
 		const body = el('div', 'scrim-tour-body');
-		body.append(el('h2', 'scrim-tour-title', { id: titleId, text: step.title }), el('p', 'scrim-tour-text', { text: step.text }));
+		body.append(el('h2', 'scrim-tour-title', { id: titleId, text: step.title, hidden: step.hide_title ? '' : null }), el('p', 'scrim-tour-text', { text: step.text }));
 		if (step.target && !target) body.append(el('p', 'scrim-tour-missing', { text: T.missing }));
 		if (step.link) body.append(el('p', 'scrim-tour-link', {}).appendChild(el('a', '', { href: step.link[1], text: step.link[0] + ' ↗', target: '_blank', rel: 'noopener' })).parentNode);
 		const foot = el('div', 'scrim-tour-foot');

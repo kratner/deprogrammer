@@ -73,8 +73,10 @@ final class Scrim_Tour {
 			[
 				'id'     => 'finish',
 				'order'  => 1000,
-				'title'  => __( 'That’s the tour', 'scrim' ),
-				'text'   => __( 'Open your page to see it as visitors do. You can take the tour again, or jump to any step, from the walking figure in the toolbar.', 'scrim' ),
+				// The heading is hidden on this step; the title still names it in the step list and for screen readers.
+				'title'      => __( 'Finish', 'scrim' ),
+				'hide_title' => true,
+				'text'       => __( 'View your page to see it live. Take the tour again any time by clicking “Guided tour” in the top menu bar.', 'scrim' ),
 				'screen' => 'any',
 				'link'   => [ __( 'Open the page', 'scrim' ), (string) apply_filters( 'scrim_tour_site_url', home_url( '/' ) ) ],
 			],
@@ -94,6 +96,7 @@ final class Scrim_Tour {
 				'url'    => isset( $s['url'] ) ? esc_url_raw( $s['url'] ) : '',
 				'target' => (string) ( $s['target'] ?? '' ),
 				'link'   => isset( $s['link'][0], $s['link'][1] ) ? [ (string) $s['link'][0], esc_url_raw( $s['link'][1] ) ] : null,
+				'hide_title' => ! empty( $s['hide_title'] ),
 			];
 		}
 		usort( $out, static fn( $a, $b ) => $a['order'] <=> $b['order'] );
