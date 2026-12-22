@@ -28,15 +28,24 @@
 
 /* Enter / exit */
 .scrim-cue-fx { transform-origin: left center; }
-.scrim-cue-fx.is-in.scrim-enter--flip { animation: scrim-cue-flip .8s cubic-bezier(.2, .8, .2, 1) both; }
-.scrim-cue-fx.is-in.scrim-enter--fade { animation: scrim-cue-fade .6s ease-out both; }
-.scrim-cue-fx.is-in.scrim-enter--slide { animation: scrim-cue-slide .7s cubic-bezier(.2, .8, .2, 1) both; }
-.scrim-cue-fx.is-out.scrim-exit--fade { animation: scrim-cue-fade .4s ease-in reverse both; }
-.scrim-cue-fx.is-out.scrim-exit--flip { animation: scrim-cue-flip .4s ease-in reverse both; }
-.scrim-cue-fx.is-out.scrim-exit--slide { animation: scrim-cue-slide .4s ease-in reverse both; }
+/* 1.31.0: a cue's own length and easing come in as --scrim-in-dur/-ease and --scrim-out-dur/-ease
+   (Scrim.transitions in scrim-panes.js); the values after the commas are each transition's own. */
+.scrim-cue-fx.is-in.scrim-enter--flip { animation: scrim-cue-flip var(--scrim-in-dur, .8s) var(--scrim-in-ease, cubic-bezier(.2, .8, .2, 1)) both; }
+.scrim-cue-fx.is-in.scrim-enter--fade { animation: scrim-cue-fade var(--scrim-in-dur, .6s) var(--scrim-in-ease, ease-out) both; }
+.scrim-cue-fx.is-in.scrim-enter--slide { animation: scrim-cue-slide var(--scrim-in-dur, .7s) var(--scrim-in-ease, cubic-bezier(.2, .8, .2, 1)) both; }
+/* Out uses its own keyframes (1.31.0): with the In's name played in reverse, a fade-in followed by a
+   fade-out kept the same animation name, so the browser didn't restart it and the pane vanished at once. */
+.scrim-cue-fx.is-out.scrim-exit--fade { animation: scrim-cue-fade-out var(--scrim-out-dur, .4s) var(--scrim-out-ease, ease-in) both; }
+.scrim-cue-fx.is-out.scrim-exit--flip { animation: scrim-cue-flip-out var(--scrim-out-dur, .4s) var(--scrim-out-ease, ease-in) both; }
+.scrim-cue-fx.is-out.scrim-exit--slide { animation: scrim-cue-slide-out var(--scrim-out-dur, .4s) var(--scrim-out-ease, ease-in) both; }
+/* A timed info card (1.31.0) outside its window: hidden in place, so the layout around it stays put. */
+.scrim-pane--info.is-timed-off { visibility: hidden; pointer-events: none; }
 @keyframes scrim-cue-flip { from { opacity: 0; transform: rotateY(16deg) rotateX(3deg) translateX(-20px); } }
 @keyframes scrim-cue-fade { from { opacity: 0; } }
 @keyframes scrim-cue-slide { from { opacity: 0; transform: translateY(18px); } }
+@keyframes scrim-cue-fade-out { to { opacity: 0; } }
+@keyframes scrim-cue-flip-out { to { opacity: 0; transform: rotateY(16deg) rotateX(3deg) translateX(-20px); } }
+@keyframes scrim-cue-slide-out { to { opacity: 0; transform: translateY(18px); } }
 
 /* A pane: a size container, so text sizes follow the pane (cqh). */
 .scrim-node {

@@ -619,3 +619,15 @@ body.sst-pdragging iframe, body.sst-presizing iframe { pointer-events: none; }
 .sst-wc.is-new { animation: sst-newcard 2.4s ease-out; }
 @keyframes sst-newcard { 0%, 40% { box-shadow: 0 0 0 3px var(--a), 0 0 28px rgb(77 183 72 / 55%); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (prefers-reduced-motion: reduce) { .sst-wc.is-new { animation: none; outline: 3px solid var(--a); } }
+
+/* 1.31.0: timeline bars show their In and Out as ramps; a bar that runs to the end keeps a
+   right handle (drag it left to give it an end); the Transitions panel's length control. */
+.sst-bar { position: absolute; }
+.sst-bar-ramp { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.sst-bar-ramp.is-in { left: 0; background: linear-gradient(90deg, rgb(10 12 16 / 70%), transparent); }
+.sst-bar-ramp.is-out { right: 0; background: linear-gradient(270deg, rgb(10 12 16 / 70%), transparent); }
+.sst-bar-h, .sst-bar-t, .sst-bar-inf { position: relative; z-index: 1; }
+.sst-bar-inf + .sst-bar-h.is-r { margin-left: 0; }
+.sst-fxlen { display: flex; gap: 8px; align-items: center; }
+.sst-fxlen input[type="range"] { flex: 1; min-width: 0; }
+.sst-fxlen input[type="number"] { width: 72px; flex: none; }
