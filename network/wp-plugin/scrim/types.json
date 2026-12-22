@@ -101,7 +101,15 @@
     "place":  { "kind": "enum", "options": ["auto", "custom"], "default": "auto", "label": "Placement" },
     "x":      { "kind": "number", "min": 0, "max": 100, "default": 0, "label": "Left (% of stage)" },
     "y":      { "kind": "number", "min": 0, "max": 100, "default": 50, "label": "Top (% of stage)" },
-    "w":      { "kind": "number", "min": 10, "max": 100, "default": 45, "label": "Width (% of stage)" }
+    "w":      { "kind": "number", "min": 10, "max": 100, "default": 45, "label": "Width (% of stage)" },
+    "at":     { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Starts at (s)" },
+    "dur":    { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Shows for (s, 0 = to the end)" },
+    "enter":  { "kind": "enum", "options": ["fade", "flip", "slide", "none"], "default": "none", "label": "In" },
+    "exit":   { "kind": "enum", "options": ["fade", "flip", "slide", "none"], "default": "none", "label": "Out" },
+    "enterDur":  { "kind": "number", "min": 0, "max": 10, "default": 0, "label": "In: length (s, 0 = the transition’s own)" },
+    "enterEase": { "kind": "enum", "options": ["auto", "out", "in", "inout", "linear"], "default": "auto", "label": "In: easing" },
+    "exitDur":   { "kind": "number", "min": 0, "max": 10, "default": 0, "label": "Out: length (s, 0 = the transition’s own)" },
+    "exitEase":  { "kind": "enum", "options": ["auto", "out", "in", "inout", "linear"], "default": "auto", "label": "Out: easing" }
   },
   "cue": {
     "at":      { "kind": "number", "min": 0, "max": 86400, "default": 0, "label": "Starts at (s)" },
@@ -112,6 +120,10 @@
     "anchor":  { "kind": "enum", "options": ["tl", "tr", "bl", "br", "c"], "default": "tl" },
     "enter":   { "kind": "enum", "options": ["fade", "flip", "slide", "none"], "default": "flip" },
     "exit":    { "kind": "enum", "options": ["fade", "flip", "slide", "none"], "default": "fade" },
+    "enterDur":  { "kind": "number", "min": 0, "max": 10, "default": 0, "label": "In: length (s, 0 = the transition’s own)" },
+    "enterEase": { "kind": "enum", "options": ["auto", "out", "in", "inout", "linear"], "default": "auto", "label": "In: easing" },
+    "exitDur":   { "kind": "number", "min": 0, "max": 10, "default": 0, "label": "Out: length (s, 0 = the transition’s own)" },
+    "exitEase":  { "kind": "enum", "options": ["auto", "out", "in", "inout", "linear"], "default": "auto", "label": "Out: easing" },
     "play":    { "kind": "enum", "options": ["loop", "once"], "default": "loop", "label": "Pane timeline" },
     "ccGuard": { "kind": "enum", "options": ["inherit", "move", "allow"], "default": "inherit", "label": "Over captions" },
     "small":   { "kind": "enum", "options": ["stack", "hide"], "default": "stack", "label": "On phones: stack at the top, or hide" }

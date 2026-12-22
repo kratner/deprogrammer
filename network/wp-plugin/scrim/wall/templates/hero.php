@@ -56,7 +56,7 @@ $cn_h_note  = $cn_h_txt( 'note', $cn_hero['note'] );
 	</div>
 
 	<div class="scrim-stage" data-scrim-stage>
-		<article class="scrim-pane scrim-pane--info<?php echo $cn_h_place ? ' is-placed' : ''; ?>" data-pane="info" data-scrim-guard data-cat="<?php echo esc_attr( $cn_hero['cat'] ); ?>"<?php
+		<article class="scrim-pane scrim-pane--info<?php echo $cn_h_place ? ' is-placed' : ''; ?><?php echo (float) ( $cn_h_info['at'] ?? 0 ) > 0 ? ' is-timed-off' : ''; ?>" data-pane="info" data-scrim-guard data-cat="<?php echo esc_attr( $cn_hero['cat'] ); ?>"<?php
 			if ( $cn_h_place ) {
 				printf( ' style="--x:%s;--y:%s;--w:%s"', esc_attr( (float) ( $cn_h_info['x'] ?? 0 ) ), esc_attr( (float) ( $cn_h_info['y'] ?? 50 ) ), esc_attr( (float) ( $cn_h_info['w'] ?? 45 ) ) );
 			}

@@ -302,6 +302,11 @@ final class CN_Page {
 		return $c;
 	}
 
+	/** Whether an info card setting shows the card for part of the video only (1.31.0; Scrim.infoTimed in the runtime). */
+	public static function info_timed( $info ) {
+		return is_array( $info ) && ( (float) ( $info['at'] ?? 0 ) > 0 || (float) ( $info['dur'] ?? 0 ) > 0 );
+	}
+
 	public static function hero_stage() {
 		static $memo = false;
 		if ( self::$canvas ) {
@@ -311,7 +316,8 @@ final class CN_Page {
 			$ref  = self::hero_ref();
 			$doc  = $ref ? Scrim_Model::stage_for( $ref['provider'], $ref['id'] ) : null;
 			$memo = $doc ? Scrim_Model::prepare_stage( $doc ) : null;
-			if ( $memo && ! $memo['cues'] ) {
+			// A stage with no cues still runs when its info card is timed (1.31.0).
+			if ( $memo && ! $memo['cues'] && ! self::info_timed( $memo['info'] ?? null ) ) {
 				$memo = null;
 			}
 		}

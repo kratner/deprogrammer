@@ -307,6 +307,35 @@
 		return !(Scrim.overlaysOk ? Scrim.overlaysOk(p) : p === 'file');
 	};
 
+	/* Transitions (1.31.0, Keith 2026-12-21: "we should be able to fade panes in and out, with
+	   adjustable fade settings. Transitions should get their own context-aware panels"). Each
+	   one lists the settings it takes (params) and its own length and easing for In and Out;
+	   a cue's enterDur/enterEase and exitDur/exitEase override them. The keyframes are in
+	   scrim-panes.css. New transitions: add one here and its CSS rules. */
+	Scrim.transitions = {
+		none: { label: 'None', params: [] },
+		fade: { label: 'Fade', params: ['dur', 'ease'], in: { dur: 0.6, ease: 'out' }, out: { dur: 0.4, ease: 'in' } },
+		flip: { label: 'Flip', params: ['dur', 'ease'], in: { dur: 0.8, ease: 'out' }, out: { dur: 0.4, ease: 'in' } },
+		slide: { label: 'Slide up', params: ['dur', 'ease'], in: { dur: 0.7, ease: 'out' }, out: { dur: 0.4, ease: 'in' } }
+	};
+	Scrim.easings = { out: 'ease-out', 'in': 'ease-in', inout: 'ease-in-out', linear: 'linear' };
+	/* The length (s) and easing key a cue (or the info card) uses for 'in' or 'out'. */
+	Scrim.fxTiming = function (c, way) {
+		var name = way === 'in' ? c.enter : c.exit, T = Scrim.transitions[name] || Scrim.transitions[way === 'in' ? 'flip' : 'fade'];
+		if (name === 'none' || !T[way]) return { dur: 0, ease: 'linear' };
+		var d = way === 'in' ? c.enterDur : c.exitDur, e = way === 'in' ? c.enterEase : c.exitEase;
+		return { dur: d > 0 ? +d : T[way].dur, ease: e && e !== 'auto' && Scrim.easings[e] ? e : T[way].ease };
+	};
+	/* Set a cue's own lengths and easings on its fx element (the CSS falls back to the transition's own). */
+	function fxVars(fx, c) {
+		[['in', 'enterDur', 'enterEase'], ['out', 'exitDur', 'exitEase']].forEach(function (w) {
+			if (c[w[1]] > 0) fx.style.setProperty('--scrim-' + w[0] + '-dur', c[w[1]] + 's'); else fx.style.removeProperty('--scrim-' + w[0] + '-dur');
+			if (c[w[2]] && Scrim.easings[c[w[2]]]) fx.style.setProperty('--scrim-' + w[0] + '-ease', Scrim.easings[c[w[2]]]); else fx.style.removeProperty('--scrim-' + w[0] + '-ease');
+		});
+	}
+	/* The info card is timed when its window doesn't start at 0 or has an end. */
+	Scrim.infoTimed = function (info) { return !!info && ((+info.at || 0) > 0 || (+info.dur || 0) > 0); };
+
 	/* opts.edit (Studio): cues appear and go without transitions, captions guard off (Studio
 	   warns instead), and every cue whose window includes the time shows. opts.layout: a
 	   function giving the layout key (default Scrim.layoutOf of the hero's window). opts.flow,
@@ -335,6 +364,7 @@
 			wrap.setAttribute('data-cc-guard', g);
 			wrap.hidden = true;
 			var fx = el('div', 'scrim-cue-fx' + (opts.edit ? '' : ' scrim-enter--' + (c.enter || 'flip') + ' scrim-exit--' + (c.exit || 'fade')), wrap);
+			if (!opts.edit) fxVars(fx, c);
 			if (c.pane && typeof c.pane === 'object') fx.appendChild(Scrim.renderPane(c.pane, ctx));
 			return { c: c, wrap: wrap, fx: fx, nodes: ctx.nodes, on: false, timer: null, off: false, flow: false };
 		});
@@ -389,10 +419,42 @@
 			q.fx.classList.remove('is-in');
 			q.fx.classList.add('is-out');
 			q.nodes.forEach(function (n) { if (n._hide) n._hide(); });
-			q.timer = setTimeout(function () { if (!q.on) { q.wrap.hidden = true; band(); } }, still || opts.edit ? 0 : 450);
+			q.timer = setTimeout(function () { if (!q.on) { q.wrap.hidden = true; band(); } }, still || opts.edit ? 0 : outMs(q.c));
+		}
+		function outMs(c) { var d = Scrim.fxTiming(c, 'out').dur; return d > 0 ? d * 1000 + 50 : 0; }
+
+		/* The info card (1.31.0): the hero's own card, shown from info.at for info.dur seconds
+		   with its own In and Out. Hidden with visibility, so nothing around it moves. Untimed
+		   cards (and reduced motion) are left alone. */
+		var infoEl = stage.querySelector('.scrim-pane--info'), ic = doc.info || {};
+		var info = infoEl && Scrim.infoTimed(ic) && !still ? { c: { at: +ic.at || 0, dur: +ic.dur || 0, enter: ic.enter || 'none', exit: ic.exit || 'none', enterDur: ic.enterDur, enterEase: ic.enterEase, exitDur: ic.exitDur, exitEase: ic.exitEase }, on: null, timer: null } : null;
+		var infoFx = [];
+		if (infoEl && !info) infoEl.classList.remove('is-timed-off');
+		if (info) {
+			infoFx = ['scrim-cue-fx'].concat(opts.edit ? [] : ['scrim-enter--' + info.c.enter, 'scrim-exit--' + info.c.exit]);
+			infoFx.forEach(function (k) { infoEl.classList.add(k); });
+			if (!opts.edit) fxVars(infoEl, info.c);
+		}
+		function infoAt(t) {
+			if (!info) return;
+			var c = info.c, end = c.dur > 0 ? c.at + c.dur : Infinity, want = t >= c.at && t < end;
+			if (want === info.on) return;
+			info.on = want;
+			clearTimeout(info.timer);
+			if (want) {
+				infoEl.classList.remove('is-timed-off', 'is-out');
+				infoEl.classList.add('is-in');
+			} else {
+				infoEl.classList.remove('is-in');
+				infoEl.classList.add('is-out');
+				var ms = opts.edit ? 0 : outMs(c);
+				if (ms) info.timer = setTimeout(function () { if (!info.on) infoEl.classList.add('is-timed-off'); }, ms); else infoEl.classList.add('is-timed-off');
+			}
+			if (Scrim.guard && !opts.edit) requestAnimationFrame(function () { Scrim.guard(hero); });
 		}
 		function live(q, t) { var c = q.c, end = c.dur > 0 ? c.at + c.dur : Infinity; return !q.off && t >= (c.at || 0) && t < end; }
 		function frame(t) {
+			infoAt(t);
 			/* The band below the video shows one cue at a time: the one that started last. */
 			var lead = null;
 			cues.forEach(function (q) { if (q.flow && live(q, t) && (!lead || (q.c.at || 0) >= (lead.c.at || 0))) lead = q; });
@@ -417,6 +479,11 @@
 				if (ro) ro.disconnect();
 				win.removeEventListener('resize', fit);
 				cues.forEach(function (q) { clearTimeout(q.timer); q.nodes.forEach(function (n) { if (n._hide) n._hide(); }); if (q.wrap.parentNode) q.wrap.parentNode.removeChild(q.wrap); });
+				if (info) {
+					clearTimeout(info.timer);
+					infoFx.concat(['is-in', 'is-out', 'is-timed-off']).forEach(function (k) { infoEl.classList.remove(k); });
+					['--scrim-in-dur', '--scrim-in-ease', '--scrim-out-dur', '--scrim-out-ease'].forEach(function (k) { infoEl.style.removeProperty(k); });
+				}
 				layer.remove();
 				if (ownFlow) flow.remove(); else flow.hidden = true;
 				hero.removeAttribute('data-scrim-layout');

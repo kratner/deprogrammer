@@ -217,14 +217,22 @@
 	/* ================= shared timeline ================= */
 	/* rows: [{ id, label, start, end, sel, warn, draft }], end null = to the end. */
 	function Timeline(o) {
-		let pps = o.pps || 24, drag = null;
+		/* Zoom (1.31.0, Keith 2026-12-21: "The timeline needs to fit dynamically based on video
+		   length"): the slider runs from the whole video fitting the width (left end, and where
+		   it opens) to MAXP px a second, on a log scale so both ends are usable. */
+		const MAXP = 200;
+		let pps = null, atFit = true, drag = null;
 		const ruler = h('div.sst-tl-ruler');
 		const lanes = h('div.sst-tl-lanes');
 		const head = h('div.sst-tl-playhead');
 		const inner = h('div.sst-tl-inner', {}, ruler, lanes, head);
 		const scroll = h('div.sst-tl-scroll', {}, inner);
-		const zoom = h('input', { type: 'range', min: 2, max: 200, value: pps, 'aria-label': 'Timeline zoom', oninput: (e) => { pps = +e.target.value; render(); } });
-		const fit = h('button.sst-btn.is-ghost', { type: 'button', text: 'Fit', onclick: () => { pps = clamp((scroll.clientWidth - 160) / Math.max(1, o.duration()), 2, 200); zoom.value = pps; render(); } });
+		const fitPps = () => { const w = scroll.clientWidth; return w > 220 ? Math.min(MAXP, (w - 160 - 24) / Math.max(1, o.duration())) : (o.pps || 24); };
+		const toV = (p) => { const f = fitPps(); return f >= MAXP ? 0 : Math.round(1000 * Math.log(p / f) / Math.log(MAXP / f)); };
+		const toP = (v) => { const f = fitPps(); return f * Math.pow(MAXP / f, v / 1000); };
+		const setP = (p) => { const f = fitPps(); pps = clamp(p, f, MAXP); atFit = pps <= f * 1.001; zoom.value = toV(pps); };
+		const zoom = h('input', { type: 'range', min: 0, max: 1000, step: 1, value: 0, 'aria-label': 'Timeline zoom', title: 'Left: the whole video', oninput: (e) => { setP(toP(+e.target.value)); render(); } });
+		const fit = h('button.sst-btn.is-ghost', { type: 'button', text: 'Fit', title: 'Show the whole video', onclick: () => { setP(fitPps()); render(); scroll.scrollLeft = 0; } });
 		const el = h('div.sst-tl', {}, h('div.sst-tl-tools', {}, o.tools || null, h('span.sst-spacer'), h('span.sst-tl-zoom', {}, 'Zoom', zoom, fit)), scroll);
 		/* Pinch on the trackpad (Ctrl + wheel) or Ctrl/⌘ + scroll over the timeline zooms the timeline, keeping
 		   the time under the pointer in place; the stage has its own zoom (1.17.4). */
@@ -232,18 +240,21 @@
 			if (!(e.ctrlKey || e.metaKey)) return;
 			e.preventDefault();
 			const mx = e.clientX - scroll.getBoundingClientRect().left, t = T2(e.clientX);
-			pps = clamp(pps * clamp(Math.exp(-e.deltaY * 0.01), 0.8, 1.25), 2, 200); zoom.value = pps; render();
+			setP(pps * clamp(Math.exp(-e.deltaY * 0.01), 0.8, 1.25)); render();
 			scroll.scrollLeft = X(t) - mx;
 		}, { passive: false });
+		/* At Fit, stay fitted when the panel or the video length changes. */
+		if ('ResizeObserver' in window) { let lastW = 0; new ResizeObserver(() => { const w = scroll.clientWidth; if (w && w !== lastW) { lastW = w; if (atFit || pps == null) render(); } }).observe(scroll); }
 		const X = (t) => 160 + t * pps;
 		const T2 = (clientX) => Math.max(0, (clientX - inner.getBoundingClientRect().left - 160) / pps);
 
 		function render() {
 			const dur = Math.max(1, o.duration());
-			inner.style.width = X(dur) + 40 + 'px';
+			if (pps == null || atFit) setP(fitPps()); else setP(pps);
+			inner.style.width = X(dur) + 24 + 'px';
 			ruler.textContent = '';
-			const steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-			const step = steps.find((s) => s * pps >= 64) || 600;
+			const steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+			const step = steps.find((s) => s * pps >= 64) || 3600;
 			for (let t = 0; t <= dur + 1e-6; t += step) ruler.append(h('span.sst-tick', { style: { left: X(t) + 'px' }, text: step < 1 ? t.toFixed(step < 0.5 ? 2 : 1) + 's' : fmt(t).replace(/\.0$/, '') }));
 			ruler.append(h('span.sst-tl-end', { style: { left: X(dur) + 'px' } }));
 			lanes.textContent = '';
@@ -253,32 +264,43 @@
 				const end = r.end == null ? dur : r.end;
 				const bar = h('div.sst-bar' + (r.sel ? '.is-sel' : '') + (r.warn ? '.is-warn' : '') + (r.draft ? '.is-draft' : '') + (r.locked ? '.is-locked' : ''), {
 					style: { left: X(r.start) + 'px', width: Math.max(6, (end - r.start) * pps) + 'px' }, title: r.label + ' · ' + fmt(r.start) + ' to ' + (r.end == null ? 'the end' : fmt(end))
-				}, r.locked ? null : h('span.sst-bar-h.is-l'), h('span.sst-bar-t', { text: r.label }), r.end == null ? h('span.sst-bar-inf', { text: '→' }) : h('span.sst-bar-h.is-r'));
+				}, r.fin > 0 ? h('span.sst-bar-ramp.is-in', { style: { width: Math.max(3, r.fin * pps) + 'px' }, title: 'In: ' + r.fin + ' s' }) : null,
+					r.fout > 0 && r.end != null ? h('span.sst-bar-ramp.is-out', { style: { width: Math.max(3, r.fout * pps) + 'px' }, title: 'Out: ' + r.fout + ' s' }) : null,
+					r.locked ? null : h('span.sst-bar-h.is-l', { title: 'Drag to change when it starts' }), h('span.sst-bar-t', { text: r.label }), r.end == null ? h('span.sst-bar-inf', { text: '→' }) : null,
+					r.locked ? null : h('span.sst-bar-h.is-r', { title: r.end == null ? 'Shows to the end. Drag left to end it earlier.' : 'Drag to change when it ends. Drag to the end of the video to keep it to the end.' }));
+				/* Drags follow the pointer on the window (1.31.0): selecting redraws the timeline,
+				   which replaced the pressed bar and lost the first drag on an unselected bar. */
+				bar.setAttribute('data-row', String(r.id));
 				bar.addEventListener('pointerdown', (e) => {
 					e.preventDefault();
+					const mode = e.target.classList.contains('is-l') ? 'l' : e.target.classList.contains('is-r') ? 'r' : 'm';
 					o.onSelect(r.id);
 					if (r.locked) return;
-					const mode = e.target.classList.contains('is-l') ? 'l' : e.target.classList.contains('is-r') ? 'r' : 'm';
-					drag = { r, mode, x: e.clientX, start: r.start, end: r.end, moved: false };
-					try { bar.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
-				});
-				bar.addEventListener('pointermove', (e) => {
-					if (!drag || drag.r !== r) return;
-					const dt = (e.clientX - drag.x) / pps;
-					if (Math.abs(e.clientX - drag.x) > 2) drag.moved = true;
-					if (!drag.moved) return;
-					let s = drag.start, en = drag.end;
-					const snap = (v) => Math.round(v * 10) / 10;
-					if (drag.mode === 'm') { s = snap(Math.max(0, drag.start + dt)); if (en != null) en = snap(s + (drag.end - drag.start)); }
-					else if (drag.mode === 'l') { s = snap(clamp(drag.start + dt, 0, (en == null ? dur : en) - 0.1)); }
-					else { en = snap(Math.max(s + 0.1, drag.end + dt)); }
-					o.onChange(r.id, s, en, false);
-					bar.style.left = X(s) + 'px';
-					bar.style.width = Math.max(6, ((en == null ? dur : en) - s) * pps) + 'px';
-				});
-				bar.addEventListener('pointerup', () => {
-					if (drag && drag.r === r && drag.moved) o.onChange(r.id, null, null, true);
-					drag = null;
+					drag = { id: r.id, mode, x: e.clientX, start: r.start, end: r.end, moved: false };
+					const move = (ev) => {
+						if (!drag) return;
+						const dt = (ev.clientX - drag.x) / pps;
+						if (Math.abs(ev.clientX - drag.x) > 2) drag.moved = true;
+						if (!drag.moved) return;
+						let s = drag.start, en = drag.end;
+						const snap = (v) => Math.round(v * 10) / 10;
+						if (drag.mode === 'm') { s = snap(Math.max(0, drag.start + dt)); if (en != null) en = snap(s + (drag.end - drag.start)); }
+						else if (drag.mode === 'l') { s = snap(clamp(drag.start + dt, 0, (en == null ? dur : en) - 0.1)); }
+						else { en = snap(Math.max(s + 0.1, (drag.end == null ? dur : drag.end) + dt)); if (en >= dur - 0.05) en = null; } /* to the end of the video = "to the end" */
+						o.onChange(drag.id, s, en, false);
+						const b = lanes.querySelector('.sst-bar[data-row="' + drag.id + '"]');
+						if (b) { b.style.left = X(s) + 'px'; b.style.width = Math.max(6, ((en == null ? dur : en) - s) * pps) + 'px'; b.classList.toggle('is-open', en == null); }
+					};
+					const up = () => {
+						window.removeEventListener('pointermove', move);
+						window.removeEventListener('pointerup', up);
+						window.removeEventListener('pointercancel', up);
+						const d = drag; drag = null;
+						if (d && d.moved) o.onChange(d.id, null, null, true);
+					};
+					window.addEventListener('pointermove', move);
+					window.addEventListener('pointerup', up);
+					window.addEventListener('pointercancel', up);
 				});
 				lanes.append(h('div.sst-lane' + (r.sel ? '.is-sel' : ''), {}, h('div.sst-lane-label', { text: r.label, title: r.label, onclick: () => o.onSelect(r.id) }), bar));
 			});
@@ -301,7 +323,7 @@
 				lastFollow = performance.now();
 			}
 		}
-		return { el, render, tick, setPps: (v) => { pps = v; zoom.value = v; render(); } };
+		return { el, render, tick, setPps: (v) => { setP(v); render(); } };
 	}
 
 	/* ================= app shell ================= */
@@ -676,7 +698,7 @@
 	function openVideo(v) { const s = stageFor(v.id); if (s) open('stage', s.id); else { const p = vsplit(v.id); open('stage', null, { video: p.id, provider: p.provider, title: v.title || v.id }); } }
 	/* A stage document with its saved panes inlined, ready for Scrim.stage. */
 	function prepareStage(doc) {
-		return { scrim: 1, video: doc.video, cues: (doc.cues || []).map((c) => Object.assign({}, c, { pane: typeof c.pane === 'number' ? (store.panes.get(c.pane) ? Object.assign(resolve(store.panes.get(c.pane).doc, new Set([c.pane])), { ref: c.pane }) : placeholder('Missing pane')) : resolve(c.pane, new Set()) })) };
+		return { scrim: 1, video: doc.video, info: doc.info, cues: (doc.cues || []).map((c) => Object.assign({}, c, { pane: typeof c.pane === 'number' ? (store.panes.get(c.pane) ? Object.assign(resolve(store.panes.get(c.pane).doc, new Set([c.pane])), { ref: c.pane }) : placeholder('Missing pane')) : resolve(c.pane, new Set()) })) };
 	}
 
 	/* Live preview on a card: the real stage, rendered at 960x540 and scaled to the card, on
@@ -1525,7 +1547,7 @@
 		/* Panels (1.17.0, Keith 2026-12-11: "stage editor: remove the left column, make it a
 		   draggable resizable panel. Do the same for the right column items: video,
 		   captions, info card, cues."), plus the selected pane's settings. */
-		const pSel = h('div.sst-insp'), pVideo = h('div.sst-insp'), pCaptions = h('div.sst-insp'), pInfo = h('div.sst-insp'), pCues = h('div.sst-insp');
+		const pSel = h('div.sst-insp'), pFx = h('div.sst-insp'), pVideo = h('div.sst-insp'), pCaptions = h('div.sst-insp'), pInfo = h('div.sst-insp'), pCues = h('div.sst-insp');
 		const tl = Timeline({
 			pps: 8,
 			tools: [playBtn, timeOut, addSel],
@@ -1533,13 +1555,15 @@
 			duration: () => st.dur || Math.max(60, ...st.doc.cues.map((c) => (c.at || 0) + (c.dur || 0) + 10)),
 			time: () => now(),
 			playing: () => !st.paused,
-			rows: () => [{ id: 'info', label: 'Info card' + (st.doc.info.show === false ? ' (hidden)' : ''), start: 0, end: null, sel: st.sel === 'info', draft: st.doc.info.show === false, locked: true }]
-				.concat(st.doc.cues.map((c, i) => { const hid = Scrim.placement(c, lay()).hide; return { id: i, label: cueLabel(c) + (hid ? ' (hidden on ' + LAYOUT_NAMES[lay()].toLowerCase() + ')' : ''), start: c.at || 0, end: c.dur > 0 ? (c.at || 0) + c.dur : null, sel: i === st.sel, warn: warnings[i], draft: isDraft(c) || hid }; })),
+			rows: () => [(() => { const inf = st.doc.info, fx = infoFx(); return { id: 'info', label: 'Info card' + (inf.show === false ? ' (hidden)' : ''), start: +inf.at || 0, end: inf.dur > 0 ? (+inf.at || 0) + +inf.dur : null, sel: st.sel === 'info', draft: inf.show === false, fin: ramp(fx, 'in'), fout: ramp(fx, 'out') }; })()]
+				.concat(st.doc.cues.map((c, i) => { const hid = Scrim.placement(c, lay()).hide; return { id: i, label: cueLabel(c) + (hid ? ' (hidden on ' + LAYOUT_NAMES[lay()].toLowerCase() + ')' : ''), start: c.at || 0, end: c.dur > 0 ? (c.at || 0) + c.dur : null, sel: i === st.sel, warn: warnings[i], draft: isDraft(c) || hid, fin: ramp(c, 'in'), fout: ramp(c, 'out') }; })),
 			onSelect: (i) => select(i, true),
 			onChange: (i, s, e, done) => {
-				const c = st.doc.cues[i];
-				if (!done) { c.at = s; if (e != null) c.dur = r1(e - s); seek(c.at + 0.05, true); renderInspector(); }
-				else { st.markDirty(); mount(); tl.render(); }
+				if (done) { st.markDirty(); mount(); tl.render(); return; }
+				const c = i === 'info' ? st.doc.info : st.doc.cues[i];
+				c.at = s; c.dur = e == null ? 0 : r1(e - s); /* e null: to the end */
+				if (i === 'info') { if (!c.at) delete c.at; if (!c.dur) delete c.dur; }
+				seek((c.at || 0) + 0.05, true); renderInspector();
 			},
 			onSeek: (t, scrubbing, done) => { if (t != null) seek(t, scrubbing); }
 		});
@@ -1574,12 +1598,13 @@
 			panels: [
 				{ id: 'library', title: 'Library', body: lib },
 				{ id: 'selection', title: 'Selected pane', body: pSel },
+				{ id: 'transitions', title: 'Transitions', body: pFx },
 				{ id: 'video', title: 'Video', body: pVideo },
 				{ id: 'captions', title: 'Captions', body: pCaptions },
 				{ id: 'info', title: 'Info card', body: pInfo },
 				{ id: 'cues', title: 'Cues', body: pCues }
 			],
-			defaults: { left: ['library'], right: ['selection', 'video', 'captions', 'info', 'cues'], widths: { left: 280, right: 340 } },
+			defaults: { left: ['library'], right: ['selection', 'transitions', 'video', 'captions', 'info', 'cues'], widths: { left: 280, right: 340 } },
 			/* Named workspaces (1.17.1): kept in the user's WordPress account, so they follow them between computers. */
 			named: (B.workspaces && B.workspaces['sst-ws-stage']) || {},
 			saveNamed: (items) => req('scrim/v1/studio/workspaces', { method: 'POST', body: { key: 'sst-ws-stage', items } })
@@ -1788,11 +1813,12 @@
 		}
 		function setInfo(k, v) {
 			const inf = st.doc.info;
-			if (v === '' || v == null || (k === 'show' && v === true) || (k === 'place' && v === 'auto')) delete inf[k]; else inf[k] = v;
+			if (v === '' || v == null || (k === 'show' && v === true) || (k === 'place' && v === 'auto') || ((k === 'at' || k === 'dur') && !(v > 0))) delete inf[k]; else inf[k] = v;
 			if (k === 'place' && v === 'auto') { delete inf.x; delete inf.y; delete inf.w; }
 			st.markDirty();
 			applyInfo();
 			if (k === 'show') tl.render();
+			if (k === 'at' || k === 'dur') { mountSoon(); tl.render(); }
 		}
 		const phoneCanvas = () => !!(W && W.matchMedia && W.matchMedia(STACKED).matches); /* the stacked hero: card in its own row */
 		/* The stage's safe area: the box cue and info positions are % of. */
@@ -2061,10 +2087,10 @@
 		}
 		function select(i, jump) {
 			st.sel = i;
-			const c = st.doc.cues[i];
-			if (c && jump) {
-				const t = now(), end = c.dur > 0 ? c.at + c.dur : Infinity;
-				if (t < c.at || t >= end) seek(c.at + 0.05);
+			const c = st.doc.cues[i], w = i === 'info' ? st.doc.info : c; /* a timed info card jumps into its window too (1.31.0) */
+			if (w && jump) {
+				const at = +w.at || 0, t = now(), end = w.dur > 0 ? at + +w.dur : Infinity;
+				if (t < at || t >= end) seek(at + 0.05);
 			}
 			tl.render();
 			renderInspector();
@@ -2215,6 +2241,7 @@
 			pCues.textContent = '';
 			put(pCues, st.doc.cues.length ? h('ol.sst-cuelist', {}, st.doc.cues.map((q, i) => h('li', {}, h('button' + (i === st.sel ? '.is-on' : ''), { type: 'button', onclick: () => select(i, true) }, h('strong', { text: cueLabel(q) }), h('small', { text: fmt(q.at) + (q.dur > 0 ? ' – ' + fmt(q.at + q.dur) : ' → end') }))))) : h('p.sst-note', { text: 'No cues yet. Add a pane at the playhead, or drag one from the Library onto the video.' }));
 			renderInfoInspector();
+			renderFx();
 			pSel.textContent = '';
 			if (st.sel === 'info') { put(pSel, h('p.sst-note', { text: 'The info card is selected. Its settings are in the Info card panel.' }), h('div.sst-row', {}, h('button.sst-btn.is-ghost', { type: 'button', text: 'Show the Info card panel', onclick: () => panels.reveal('info') }))); return; }
 			const c = st.doc.cues[st.sel];
@@ -2231,7 +2258,7 @@
 				warnBox,
 				section('Timing', h('div.sst-grid2', {}, F('at'), F('dur')), h('div.sst-row', {}, h('button.sst-btn.is-ghost', { type: 'button', text: 'Start at playhead', onclick: () => { c.at = r1(now()); st.markDirty(); mount(); tl.render(); renderInspector(); } }), h('button.sst-btn.is-ghost', { type: 'button', text: 'End at playhead', onclick: () => { const t = now(); if (t > c.at) { c.dur = r1(t - c.at); st.markDirty(); mount(); tl.render(); renderInspector(); } } }))),
 				positionSection(c, F),
-				section('Motion', h('div.sst-grid2', {}, F('enter'), F('exit')), F('play')),
+				section('Motion', F('play'), h('p.sst-note', { text: 'In: ' + (Scrim.transitions[c.enter || 'flip'] || {}).label + ' · Out: ' + (Scrim.transitions[c.exit || 'fade'] || {}).label + '. ' }, h('button.sst-linkbtn', { type: 'button', text: 'Transitions…', onclick: () => panels.reveal('transitions') }))),
 				section('Captions', control(Object.assign({}, T.cue.ccGuard, { optionLabels: { inherit: 'Site setting (' + (B.site.ccGuard === 'allow' ? 'leave in place' : 'move clear') + ')', move: 'Move clear of captions', allow: 'Leave it over captions' } }), c.ccGuard, set('ccGuard', false), 'ccGuard')),
 				h('div.sst-row.sst-insp-foot', {},
 					h('button.sst-btn.is-ghost', { type: 'button', text: 'Duplicate', onclick: () => { const d = clone(c); d.at = r1((c.dur > 0 ? c.at + c.dur : c.at + 4)); st.doc.cues.push(d); st.markDirty(); mount(); select(st.doc.cues.length - 1, true); } }),
@@ -2239,6 +2266,49 @@
 			renderWarn();
 		}
 		const mountSoon = debounce(mount, 150);
+		/* The info card's transition settings, with its defaults (no In or Out). */
+		function infoFx() { const inf = st.doc.info; return Object.assign({}, inf, { enter: inf.enter || 'none', exit: inf.exit || 'none' }); }
+		/* How long a bar's In or Out ramp is on the timeline, in seconds (0: none). */
+		function ramp(c, way) { const tm = Scrim.fxTiming(Object.assign({ enter: 'flip', exit: 'fade' }, c), way); return tm.dur; }
+
+		/* Transitions panel (1.31.0, Keith 2026-12-21: "Transitions should get their own
+		   context-aware panels, displaying whichever controls are needed for that transition.
+		   We can start with the fade transition"). For the selected cue or the info card: In and
+		   Out, each a transition and only the settings that transition takes (Scrim.transitions). */
+		function renderFx() {
+			pFx.textContent = '';
+			const isInfo = st.sel === 'info', c = isInfo ? st.doc.info : st.doc.cues[st.sel];
+			if (!c) { put(pFx, h('p.sst-note', { text: 'Select a pane or the info card to set how it comes in and goes out.' })); return; }
+			const eff = isInfo ? infoFx() : Object.assign({ enter: 'flip', exit: 'fade' }, c);
+			const change = () => { st.markDirty(); mountSoon(); tl.render(); renderFx(); };
+			const setK = (k, v, dflt) => { if (v == null || v === dflt) delete c[k]; else c[k] = v; change(); };
+			const way = (w) => {
+				const nk = w === 'in' ? 'enter' : 'exit', dk = w === 'in' ? 'enterDur' : 'exitDur', ek = w === 'in' ? 'enterEase' : 'exitEase';
+				const name = eff[nk], TR = Scrim.transitions[name] || Scrim.transitions.none, tm = Scrim.fxTiming(eff, w), own = TR[w] || {};
+				const pick = h('select', { 'aria-label': (w === 'in' ? 'In' : 'Out') + ' transition', onchange: (e) => setK(nk, e.target.value, isInfo ? 'none' : null) },
+					Object.keys(Scrim.transitions).map((k) => h('option', { value: k, selected: k === name ? true : null, text: Scrim.transitions[k].label })));
+				const kids = [h('div.sst-field', {}, h('label', { text: 'Transition' }), pick)];
+				if (TR.params.indexOf('dur') >= 0) {
+					const num = h('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: tm.dur, 'aria-label': 'Length in seconds', onchange: (e) => { const v = +e.target.value; if (v > 0) setK(dk, Math.round(clamp(v, 0.05, 10) * 100) / 100); } });
+					const sl = h('input', { type: 'range', min: 0.05, max: 3, step: 0.05, value: Math.min(3, tm.dur), 'aria-label': 'Length', oninput: (e) => { num.value = e.target.value; }, onchange: (e) => setK(dk, +e.target.value) });
+					kids.push(h('div.sst-field', {}, h('label', { text: 'Length (seconds)' }), h('div.sst-fxlen', {}, sl, num)),
+						c[dk] > 0 ? h('button.sst-linkbtn', { type: 'button', text: 'Back to the ' + TR.label.toLowerCase() + '’s own (' + own.dur + ' s)', onclick: () => setK(dk, null) }) : null);
+				}
+				if (TR.params.indexOf('ease') >= 0) {
+					const names = { auto: 'Standard (' + ({ out: 'ease out', 'in': 'ease in', inout: 'ease in and out', linear: 'linear' })[own.ease] + ')', out: 'Ease out: fast, then settles', 'in': 'Ease in: slow, then speeds up', inout: 'Ease in and out', linear: 'Linear: steady' };
+					kids.push(h('div.sst-field', {}, h('label', { text: 'Easing' }), h('select', { onchange: (e) => setK(ek, e.target.value, 'auto') },
+						Object.keys(names).map((k) => h('option', { value: k, selected: k === (c[ek] || 'auto') ? true : null, text: names[k] })))));
+				}
+				if (name === 'none') kids.push(h('p.sst-note', { text: w === 'in' ? 'Appears at once.' : 'Goes at once.' }));
+				return section(w === 'in' ? 'In' : 'Out', kids);
+			};
+			put(pFx,
+				h('p.sst-note', { text: (isInfo ? 'Info card' : cueLabel(c)) + '. The timeline shows each In and Out as a ramp on the bar. Press Preview (P) to see them as visitors do.' }),
+				way('in'),
+				!(c.dur > 0) && !(isInfo && !Scrim.infoTimed(c)) ? h('p.sst-note', { text: 'It shows to the end of the video, so Out runs only if you give it an end (drag the end of its bar).' }) : null,
+				way('out'),
+				isInfo && !Scrim.infoTimed(c) ? h('p.sst-note.is-hint', { text: 'The card shows for the whole video, so In and Out never run. Set when it starts or ends in the Info card panel, or drag its bar on the timeline.' }) : null);
+		}
 
 		/* Position, for the layout on screen; plus where the cue goes on the other layouts. */
 		function positionSection(c, F) {
@@ -2280,6 +2350,13 @@
 					I('title', { placeholder: def.title }),
 					I('note', { placeholder: def.note || 'No note' }),
 					I('button', { placeholder: def.button })),
+				section('Timing',
+					h('div.sst-grid2', {}, I('at'), I('dur')),
+					h('div.sst-row', {},
+						h('button.sst-btn.is-ghost', { type: 'button', text: 'Start at playhead', onclick: () => { setInfo('at', r1(now())); renderInspector(); } }),
+						h('button.sst-btn.is-ghost', { type: 'button', text: 'End at playhead', onclick: () => { const t = now(), a = +inf.at || 0; if (t > a) { setInfo('dur', r1(t - a)); renderInspector(); } } })),
+					h('p.sst-note', { text: Scrim.infoTimed(inf) ? 'Shows ' + fmt(+inf.at || 0) + (inf.dur > 0 ? ' to ' + fmt((+inf.at || 0) + +inf.dur) : ' to the end') + '. Where it’s hidden, its space stays empty, so nothing on the page moves. In and Out are in the Transitions panel.' : 'Shows for the whole video. Drag the ends of its bar on the timeline to show it for part of the video.' }),
+					h('div.sst-row', {}, h('button.sst-btn.is-ghost', { type: 'button', text: 'Transitions…', onclick: () => { select('info', true); panels.reveal('transitions'); } }))),
 				section('Position',
 					I('place', { optionLabels: { auto: 'Automatic (bottom left)', custom: 'Placed by you' } }),
 					placed ? h('div.sst-grid3', {}, I('x'), I('y'), I('w')) : h('p.sst-note', { text: 'Drag the card on the video to place it yourself.' }),
