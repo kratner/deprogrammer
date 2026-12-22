@@ -176,9 +176,11 @@
 	}
 
 	function boot() {
-		/* The notice's buttons, the toolbar launcher, and Studio's header button. */
+		/* The notice's buttons, the toolbar launcher, and Studio's header button. Only these:
+		   a step's target also carries data-scrim-tour (a Settings row, 1.31.1), and a click
+		   there must stay an ordinary click (a dropdown, a checkbox), not start the tour. */
 		document.addEventListener('click', (e) => {
-			const a = e.target.closest && e.target.closest('[data-scrim-tour], #wp-admin-bar-scrim-tour > a');
+			const a = e.target.closest && e.target.closest('[data-scrim-tour="start"], [data-scrim-tour="dismiss"], [data-scrim-tour="launch"], #wp-admin-bar-scrim-tour > a');
 			if (!a) return;
 			e.preventDefault();
 			const what = a.getAttribute('data-scrim-tour') || 'launch';
