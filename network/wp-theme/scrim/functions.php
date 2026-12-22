@@ -254,5 +254,8 @@ require_once get_template_directory() . '/inc/chrome.php';
 /* The site's menus, submenus and sections; adopting the previous theme's menus (0.4.0, #110). */
 require_once get_template_directory() . '/inc/menus.php';
 
+/* Title card: a post's title drawn as a card in real type (0.4.5, kratner/planning #125). */
+require_once get_template_directory() . '/inc/title-card.php';
+
 /* One-time steps when the theme updates (0.4.0: the old Deprogrammer preset → the new one). */
 require_once get_template_directory() . '/inc/upgrade.php';

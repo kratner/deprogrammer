@@ -3,7 +3,7 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.4
+Stable tag: 0.4.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,15 @@ engine's settings (Footer credit) or remove it in the Site Editor.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.5 =
+* Title card: a post or page can show its title as a large card in real type, in place of the plain
+  title and the featured image. Turn it on in Post settings → Title card. Text before a colon in the
+  title becomes the small line above it, chosen words can take the accent color, and the line under
+  the title comes from the card's own field or the post's excerpt. The card holds the page's one
+  heading, so screen readers and search engines read the whole title once; the featured image is
+  still used in lists and when the post is shared.
+* New theme font, Big Shoulders Display (bold, condensed), served from the theme.
 
 = 0.4.4 =
 * Form fields in the shadcn/ui look: text boxes, menus and the message box get a soft fill, a thin
@@ -128,6 +137,12 @@ Copyright (c) 2016 The Inter Project Authors
 License: SIL Open Font License, 1.1, https://opensource.org/licenses/OFL-1.1
 Reference: https://github.com/rsms/inter
 Source: the @fontsource-variable/inter package (latin and latin-ext subsets, variable weight)
+
+Big Shoulders Display Font
+Copyright 2019 The Big Shoulders Project Authors
+License: SIL Open Font License, 1.1, https://opensource.org/licenses/OFL-1.1
+Reference: https://github.com/xotypeco/big_shoulders
+Source: https://fonts.google.com/specimen/Big+Shoulders+Display (latin and latin-ext subsets, weight 800)
 
 === Images ===
 

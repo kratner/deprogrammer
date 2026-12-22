@@ -387,3 +387,55 @@ body:not(.editor-styles-wrapper):has(.is-style-scrim-backdrop) .wp-site-blocks >
 .wpcf7 form.invalid .wpcf7-response-output, .wpcf7 form.unaccepted .wpcf7-response-output, .wpcf7 form.failed .wpcf7-response-output, .wpcf7 form.aborted .wpcf7-response-output, .wpcf7 form.spam .wpcf7-response-output {
 	border-color: color-mix(in srgb, var(--scrim-danger) 55%, transparent) !important; background: color-mix(in srgb, var(--scrim-danger) 10%, transparent);
 }
+
+/* ---------- Title card (0.4.5, kratner/planning #125) ----------
+   A post with Title card on (Post settings → Title card) shows its title as this card, in real type,
+   in place of the plain title and the featured image (inc/title-card.php). Always dark, like a video
+   still; a site restyles it through the --scrim-card-* variables. Sizes are px/vw, never rem. */
+.scrim-title-card {
+	--scrim-card-bg: #07080a;
+	--scrim-card-ink: #f4f1ea;
+	--scrim-card-dek: #c9c4b8;
+	--scrim-card-kicker: #c2b59b;
+	--scrim-card-accent: var(--wp--preset--color--accent-dark, #4db748);
+	box-sizing: border-box;
+	margin-block: 0 var(--wp--preset--spacing--40, 24px);
+	padding: clamp(28px, 6vw, 64px) clamp(24px, 6vw, 64px);
+	border-radius: var(--scrim-r-lg, 18px);
+	background: var(--scrim-card-bg);
+	color: var(--scrim-card-ink);
+}
+.scrim-title-card__title { margin: 0; padding: 0; font-weight: 400; line-height: 1; }
+.scrim-title-card__kicker {
+	display: block;
+	font-family: var(--wp--preset--font-family--inter, Inter, system-ui, sans-serif);
+	font-size: clamp(13px, 1.6vw, 18px); font-weight: 650; line-height: 1.3; letter-spacing: .04em;
+	text-transform: uppercase; color: var(--scrim-card-kicker);
+}
+.scrim-title-card__kicker::after {
+	content: ""; display: block; width: clamp(48px, 7vw, 72px); height: 5px; background: var(--scrim-card-accent);
+	margin: clamp(16px, 2.4vw, 26px) 0 clamp(20px, 3vw, 34px);
+}
+.scrim-title-card__main {
+	display: block;
+	font-family: var(--wp--preset--font-family--display, "Big Shoulders Display", "Arial Narrow", Impact, sans-serif);
+	font-size: clamp(40px, 8.4vw, 76px); font-weight: 800; line-height: .98; letter-spacing: .005em;
+	text-transform: uppercase; color: var(--scrim-card-ink);
+	text-wrap: balance; overflow-wrap: break-word;
+}
+.scrim-title-card__accent { color: var(--scrim-card-accent); white-space: nowrap; }
+.scrim-title-card__dek {
+	max-width: 40em; margin: clamp(16px, 2.4vw, 24px) 0 0;
+	font-family: var(--wp--preset--font-family--inter, Inter, system-ui, sans-serif);
+	font-size: clamp(16px, 1.9vw, 21px); line-height: 1.45; color: var(--scrim-card-dek);
+}
+.scrim-title-card__site {
+	margin: clamp(24px, 4vw, 44px) 0 0;
+	font-family: var(--wp--preset--font-family--inter, Inter, system-ui, sans-serif);
+	font-size: clamp(12px, 1.4vw, 15px); font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+	color: var(--scrim-card-kicker);
+}
+.scrim-title-card .screen-reader-text {
+	position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+	clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
