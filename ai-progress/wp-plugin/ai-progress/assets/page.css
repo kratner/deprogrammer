@@ -277,6 +277,8 @@ body.act {
 .aip-tile-accelerate { border-top-color: var(--aip-acc); }
 .aip-tile-takeoff { border-top-color: var(--aip-take); }
 .aip-tile-now { border-top-color: var(--act-ink-2); }
+/* Publish date, just below the hero lede (pulled up into the lede's bottom margin). */
+.aip-pub { margin: -12px 0 24px; font-size: 14px; color: var(--act-muted); }
 a.act-crumb { text-decoration: none; }
 a.act-crumb:hover { text-decoration: underline; }
 

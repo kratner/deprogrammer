@@ -101,6 +101,15 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 			);
 			?>
 		</p>
+		<p class="aip-pub">
+			<?php
+			printf(
+				/* translators: %s: publish date */
+				esc_html__( 'Published %s', 'ai-progress' ),
+				'<time datetime="' . esc_attr( get_the_date( 'c', $aip_page ) ) . '">' . esc_html( get_the_date( 'F j, Y', $aip_page ) ) . '</time>'
+			);
+			?>
+		</p>
 		<figure class="aip-lead-fig">
 			<div class="act-viz aip-chart aip-lead-chart" data-aip-lead aria-hidden="true"></div>
 			<ul class="aip-key">
