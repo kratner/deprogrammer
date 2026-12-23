@@ -201,7 +201,8 @@ add_filter(
 		if ( false === strpos( (string) ( $block['attrs']['className'] ?? '' ), 'scrim-credit' ) ) {
 			return $html;
 		}
-		if ( class_exists( 'CN_Settings' ) && ! CN_Settings::get( 'credit' ) ) {
+		$c = scrim_wall_class( 'Settings' );
+		if ( '' !== $c && ! $c::get( 'credit' ) ) {
 			return '';
 		}
 		return $html;

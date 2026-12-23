@@ -3,11 +3,11 @@
  * FILE: class-scrim-model.php
  * PATH: network/wp-plugin/scrim/includes/class-scrim-model.php
  *
- * Scrim overlay model (kratner/planning #81): saved panes (scrim_pane) and per-video cue
+ * Scrim overlay model: saved panes (scrim_pane) and per-video cue
  * lists (scrim_stage) as JSON documents, validated against types.json; reference
- * resolution for the page; a JSON editor in wp-admin until Scrim Studio (#82). See MODEL.md.
+ * resolution for the page; a JSON editor in wp-admin until Scrim Studio. See MODEL.md.
  *
- * Self-contained so Scrim can become its own plugin (#85): it knows nothing about the
+ * Self-contained so Scrim can become its own plugin: it knows nothing about the
  * Channel Network. Hosts pass the YouTube API key through the 'scrim_youtube_api_key'
  * filter and put the admin screens under their menu with 'scrim_admin_parent'.
  */
@@ -36,7 +36,7 @@ class Scrim_Model {
 
 	/**
 	 * Public read of one live stage, ready to play (1.14.0): the video player opens any
-	 * card's video with its scrim (Keith, 2026-12-11: scrims on "Hero + the video player").
+	 * card's video with its scrim (scrims play on the hero and in the video player).
 	 * Only published stages with published panes; 404 when the video has none.
 	 */
 	public static function routes() {
@@ -81,8 +81,8 @@ class Scrim_Model {
 	 * Functionality forbids "overlays, frames, or other visual elements in front of any part
 	 * of a YouTube embedded player", and Vimeo's API terms (§3.4 Player Integrity) and
 	 * Rumble's player license say the same of theirs, so those videos are framed: their
-	 * panes go around the video, never on it (Keith, 2026-12-12: "We cannot risk violating
-	 * YouTubes T and C's"). Only video the site plays in its own player qualifies.
+	 * panes go around the video, never on it, so as not to risk violating
+	 * YouTube's terms. Only video the site plays in its own player qualifies.
 	 */
 	public static function overlays_ok( $provider ) {
 		return in_array( (string) $provider, (array) apply_filters( 'scrim_overlay_providers', [ 'file' ] ), true );
@@ -331,7 +331,7 @@ class Scrim_Model {
 	/**
 	 * Per-screen cue layouts (1.15.0). Desktop is the cue's own x/y/w; phone, tablet and wide
 	 * (the two-column widescreen layout) may override it with their own x/y/w, or hide the cue.
-	 * A phone layout without x/y/w means "automatic": below the video (Keith, 2026-12-11).
+	 * A phone layout without x/y/w means "automatic": below the video.
 	 */
 	public static function sanitize_layouts( $in ) {
 		if ( ! is_array( $in ) ) {
@@ -412,7 +412,7 @@ class Scrim_Model {
 		$doc  = self::doc( $post );
 		$json = $doc ? wp_json_encode( $doc, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) : ( self::PANE === $post->post_type ? "{\n  \"type\": \"text\",\n  \"aspect\": 3,\n  \"glass\": true,\n  \"props\": { \"text\": \"Hello\" }\n}" : ( self::SOURCE === $post->post_type ? "{\n  \"src\": \"https://\",\n  \"poster\": \"\",\n  \"license\": \"own\",\n  \"credit\": \"\"\n}" : "{\n  \"video\": { \"provider\": \"youtube\", \"id\": \"\" },\n  \"cues\": []\n}" ) );
 		wp_nonce_field( 'scrim_save', 'scrim_nonce' );
-		echo '<p style="margin:16px 0 6px"><strong>Document (JSON)</strong>: the format is in <code>scrim/MODEL.md</code>. Scrim Studio will replace this box (#82). Unknown fields are dropped when you save.' . ( self::PANE === $post->post_type ? ' Pane id: <code>' . (int) $post->ID . '</code> (use it as <code>"ref"</code> or a cue\'s <code>"pane"</code>).' : '' ) . '</p>';
+		echo '<p style="margin:16px 0 6px"><strong>Document (JSON)</strong>: the format is in <code>scrim/MODEL.md</code>. Scrim Studio is the visual editor for the same document. Unknown fields are dropped when you save.' . ( self::PANE === $post->post_type ? ' Pane id: <code>' . (int) $post->ID . '</code> (use it as <code>"ref"</code> or a cue\'s <code>"pane"</code>).' : '' ) . '</p>';
 		echo '<textarea name="scrim_json" rows="26" style="width:100%;font:13px/1.45 ui-monospace,Menlo,monospace" spellcheck="false">' . esc_textarea( $json ) . '</textarea>';
 	}
 

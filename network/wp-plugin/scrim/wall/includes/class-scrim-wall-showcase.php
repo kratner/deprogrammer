@@ -1,13 +1,11 @@
 <?php
 /**
- * FILE: class-cn-showcase.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-showcase.php
+ * FILE: class-scrim-wall-showcase.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-showcase.php
  *
  * Showcase (1.18.0): a hand-picked, ordered row of videos just above Recently watched, made
- * to demonstrate Scrim's overlays. Keith, 2026-12-12: "We can add a few more videos in
- * 'Recently watched' (or we add another category just above Recently watched with set of
- * videos we can pin, preferably from sources that allow overlays. We need to be able to
- * demonstrate the overlays functionality." Named "Showcase" (not "Scrim showcase").
+ * to demonstrate Scrim's overlays: videos the curator pins, preferably from sources that
+ * allow overlays. Named "Showcase" (not "Scrim showcase").
  *
  * - Items are { provider, id }: a Scrim video (provider "file", id = its uid), whose panes
  *   play on top, or a YouTube video, whose panes play around it (framed).
@@ -19,9 +17,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Showcase {
+final class Scrim_Wall_Showcase {
 
-	const OPTION = 'cn_showcase';
+	const OPTION = 'scrim_wall_showcase';
 	const MAX    = 24;
 
 	/** @return array<int, array{provider:string,id:string}> */
@@ -44,7 +42,7 @@ final class CN_Showcase {
 		if ( 'file' === $provider && preg_match( '/^[0-9a-f-]{36}$/', $id ) ) {
 			return [ 'provider' => 'file', 'id' => $id ];
 		}
-		if ( 'youtube' === $provider && CN_Highlights::is_video_id( $id ) ) {
+		if ( 'youtube' === $provider && Scrim_Wall_Highlights::is_video_id( $id ) ) {
 			return [ 'provider' => 'youtube', 'id' => $id ];
 		}
 		return null;
@@ -60,21 +58,21 @@ final class CN_Showcase {
 			}
 		}
 		update_option( self::OPTION, array_slice( $keep, 0, self::MAX ), false );
-		CN_Lineup::reset();
+		Scrim_Wall_Lineup::reset();
 		return count( $keep );
 	}
 
 	/** Add a video (to the end, or the front with $first). Returns the item or a WP_Error. */
 	public static function add( $provider, $id, $first = false ) {
-		if ( ! CN_Plugin::has_scrim() ) {
-			return new WP_Error( 'cn_showcase_no_scrim', 'The Showcase needs the Scrim plugin.' );
+		if ( ! Scrim_Wall_Plugin::has_scrim() ) {
+			return new WP_Error( 'scrim_wall_showcase_no_scrim', 'The Showcase needs the Scrim plugin.' );
 		}
 		$it = self::clean( $provider, $id );
 		if ( ! $it ) {
-			return new WP_Error( 'cn_showcase_bad', 'Give a YouTube video id (provider youtube) or a Scrim video uid (provider file).' );
+			return new WP_Error( 'scrim_wall_showcase_bad', 'Give a YouTube video id (provider youtube) or a Scrim video uid (provider file).' );
 		}
 		if ( 'file' === $it['provider'] && ! Scrim_Model::source( $it['id'] ) ) {
-			return new WP_Error( 'cn_showcase_none', 'No published Scrim video with that uid (see scrim/list-videos).' );
+			return new WP_Error( 'scrim_wall_showcase_none', 'No published Scrim video with that uid (see scrim/list-videos).' );
 		}
 		$items = array_values( array_filter( self::items(), static fn( $x ) => $x['id'] !== $it['id'] ) );
 		$first ? array_unshift( $items, $it ) : $items[] = $it;
@@ -113,7 +111,7 @@ final class CN_Showcase {
 	 */
 	public static function cards() {
 		$out = [];
-		if ( ! CN_Plugin::has_scrim() ) {
+		if ( ! Scrim_Wall_Plugin::has_scrim() ) {
 			return $out; // Showcase cards are Scrim stages and videos (1.22.0)
 		}
 		foreach ( self::items() as $it ) {

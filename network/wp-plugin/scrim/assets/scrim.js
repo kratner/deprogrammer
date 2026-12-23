@@ -1,7 +1,7 @@
 /* FILE: scrim.js
    PATH: network/wp-plugin/scrim/assets/scrim.js
-   Scrim runtime, first cut (kratner/planning #80, #81). Lives in its own folder so it can
-   move into a standalone Scrim plugin later (#85).
+   Scrim runtime, first cut. Lives in its own folder so it can
+   move into a standalone Scrim plugin later.
 
    - Provider adapters (Scrim.providers): every adapter returns the same controller, so
      stages and cues work the same for any source: play(), pause(), mute(), unmute(),
@@ -17,7 +17,7 @@
      data-scrim-guard (panes, controls) moves clear of it unless the creator chose
      data-cc-guard="allow". Visitors switch captions with the CC button; their choice is
      remembered. zone() and covered() are the hooks Scrim Studio uses to warn while
-     placing panes (#82).
+     placing panes.
    - Hero ([data-scrim-hero]): a full-bleed, muted, looping background video with a
      poster until it plays, sound + pause controls, and a stage ([data-scrim-stage]) for
      panes. It stays a still poster for reduced-motion and Save-Data visitors until they
@@ -25,6 +25,8 @@
      page's own player dialog (data-scrim-yield-to) is open. */
 (function () {
 	'use strict';
+	/* This file's folder, for files shipped beside it (vendor/hls.min.js). */
+	var ASSETS = (function () { var c = document.currentScript; return c && c.src ? c.src.replace(/[^/]*(\?.*)?$/, '') : ''; })();
 
 	var Scrim = window.Scrim = window.Scrim || {};
 	Scrim.providers = Scrim.providers || {};
@@ -148,7 +150,7 @@
 		}
 	};
 
-	/* ---------- Vimeo adapter (1.29.0, #98: "provider interface, Vimeo first") ----------
+	/* ---------- Vimeo adapter (1.29.0: provider interface, Vimeo first) ----------
 	   Vimeo's Player.js. Its calls answer with promises, so the clock is kept from its
 	   timeupdate events (time() must answer at once, for the panes). Vimeo, like YouTube,
 	   forbids anything over its player (Scrim.overlays.vimeo is false): its panes are framed.
@@ -182,7 +184,7 @@
 				play: function () {
 					wantPlay = true;
 					/* One play at a time: a second play() while the first is starting leaves Vimeo
-					   stuck at 0:00 (found 2026-12-14), and the hero calls play() on every
+					   stuck at 0:00, and the hero calls play() on every
 					   visibility change. */
 					if (!ready || pending || st === 'playing' || st === 'buffering') return;
 					pending = true;
@@ -223,8 +225,8 @@
 				mount.appendChild(el);
 				var vo = {
 					id: Number(id),
-					/* Never autoplay here: autoplay plus the play() at ready leaves Vimeo stuck at 0:00
-					   (found 2026-12-14). ready starts it instead, once. */
+					/* Never autoplay here: autoplay plus the play() at ready leaves Vimeo stuck at 0:00.
+					   ready starts it instead, once. */
 					autoplay: false, muted: !full, loop: !full && opts.loop !== false,
 					controls: full, keyboard: full, pip: full,
 					playsinline: true, dnt: true, title: false, byline: false, portrait: false
@@ -271,14 +273,14 @@
 	/* ---------- File adapter (1.18.0): a Scrim video in our own <video> ----------
 	   id is the Scrim video's uid; opts.source (or the hero's data-src / data-poster) gives
 	   the file. .m3u8 streams play natively in Safari and through hls.js elsewhere, which
-	   loads only when such a stream is used. */
+	   loads (from this plugin) only when such a stream is used. */
 	var hlsReady = null;
 	function loadHls() {
 		if (hlsReady) return hlsReady;
 		hlsReady = new Promise(function (resolve, reject) {
 			if (window.Hls) { resolve(window.Hls); return; }
 			var s = document.createElement('script');
-			s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+			s.src = ASSETS + 'vendor/hls.min.js'; // hls.js 1.5.17, Apache-2.0 (vendor/hls.js-LICENSE.txt)
 			s.async = true;
 			s.onload = function () { window.Hls ? resolve(window.Hls) : reject(new Error('hls.js missing')); };
 			s.onerror = function () { reject(new Error('hls.js failed to load')); };
@@ -360,7 +362,7 @@
 	Scrim.overlaysOk = function (provider) { return !!Scrim.overlays[provider || 'youtube']; };
 
 	/* ---------- Captions: where they are and what covers them ---------- */
-	/* Measured on YouTube's player (2026-12-10, 448 to 1680px wide): the caption window is
+	/* Measured on YouTube's player (448 to 1680px wide): the caption window is
 	   centered, 21-87% across for a full line and 87-98% down for two lines, growing upwards
 	   with more lines; type is ~4.4% of the player's height. The zone below leaves room for
 	   a third line and wider text. */

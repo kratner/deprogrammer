@@ -3,7 +3,7 @@
  * FILE: class-scrim-cli.php
  * PATH: network/wp-plugin/scrim/includes/class-scrim-cli.php
  *
- * WP-CLI for the Scrim overlay model (#81):
+ * WP-CLI for the Scrim overlay model:
  *   wp scrim demo --video=<id> [--next=<id>]   sample panes + a stage for a video
  *   wp scrim validate                          re-check every saved pane and stage
  *   wp scrim remove-demo                       delete what "demo" made
@@ -12,7 +12,7 @@
  *   wp scrim ability list [--category=<c>] [--format=json]   every Scrim / Channel Network ability
  *   wp scrim ability run <name> [--input=<json>|-]           run one (JSON out); MCP uses this
  *   wp scrim pane|stage list|get <id>|save [<file>|-] [--id=<id>]|delete <id>
- *   wp scrim tour status|reset [--user=<id|login>]   guided tour progress (#105)
+ *   wp scrim tour status|reset [--user=<id|login>]   guided tour progress
  * Run anything that changes data with --user=<an administrator>.
  */
 
@@ -375,7 +375,7 @@ class Scrim_CLI {
 	}
 
 	/**
-	 * Guided tour progress (#105): status | reset.
+	 * Guided tour progress: status | reset.
 	 *
 	 * ## OPTIONS
 	 * <action>

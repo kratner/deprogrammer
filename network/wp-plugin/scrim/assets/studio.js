@@ -1,6 +1,6 @@
 /* FILE: studio.js
    PATH: network/wp-plugin/scrim/assets/studio.js
-   Scrim Studio (kratner/planning #82), the overlay editor in wp-admin.
+   Scrim Studio, the overlay editor in wp-admin.
    - Library: stages and panes; open, duplicate, delete; drag a pane onto a stage.
    - Pane Designer: fields from scrim/types.json, compound panes (inline or saved panes),
      drag and resize children, keyframes on the pane's own timeline.
@@ -217,8 +217,8 @@
 	/* ================= shared timeline ================= */
 	/* rows: [{ id, label, start, end, sel, warn, draft }], end null = to the end. */
 	function Timeline(o) {
-		/* Zoom (1.31.0, Keith 2026-12-21: "The timeline needs to fit dynamically based on video
-		   length"): the slider runs from the whole video fitting the width (left end, and where
+		/* Zoom (1.31.0, the timeline fits itself to the video's
+		   length): the slider runs from the whole video fitting the width (left end, and where
 		   it opens) to MAXP px a second, on a log scale so both ends are usable. */
 		const MAXP = 200;
 		let pps = null, atFit = true, drag = null;
@@ -332,8 +332,8 @@
 	const modeLabel = h('span.sst-mode');
 	const MODES = { stage: 'Stage Editor', pane: 'Pane Designer', home: 'Home' };
 	const headActions = h('div.sst-head-actions');
-	/* Back to Home from an editor (1.17.3, Keith 2026-12-11: "it should be smooth to switch
-	   back and forth from the home screen stage to the stage editor"). The browser's Back
+	/* Back to Home from an editor (1.17.3, switching smoothly
+	   back and forth between the home screen and the stage editor). The browser's Back
 	   and Forward work too. */
 	const homeBtn = h('button.sst-btn.is-ghost.sst-homebtn', { type: 'button', title: 'Back to Home: every video on the page (browser Back works too)', onclick: () => open('home') }, '‹ Home');
 	const libList = h('div.sst-lib-list');
@@ -347,7 +347,7 @@
 			h('button.sst-btn', { type: 'button', text: '+ New pane', onclick: () => newPaneDialog() }))
 	);
 	const main = h('main.sst-main');
-	/* Home has no library column (Keith, 2026-12-11, scrim-studio.tldraw, "Home only"): the
+	/* Home has no library column: the
 	   wall runs full width and lists the panes itself. The editors keep the column, which is
 	   where panes are dragged onto a video from. */
 	const bodyEl = h('div.sst-body', {}, lib, main);
@@ -471,7 +471,7 @@
 	window.addEventListener('beforeunload', (e) => { if (app.editor && app.editor.dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 	/* Keyboard: save, delete, nudge, play. The canvas iframe forwards its keys here. */
-	/* Escape closes what is in front, one thing per press (Keith 2026-12-12): a dialog (the browser closes it),
+	/* Escape closes what is in front, one thing per press: a dialog (the browser closes it),
 	   the Panels menu, a text field, the selection, a pane opened from a stage (back to the stage), then the
 	   editor itself (back to Home, asking first about unsaved changes). On Home it clears the selected card. */
 	function escape(e) {
@@ -531,8 +531,8 @@
 	}
 	/* New stage: paste a link (or pick a highlight), see the video, then create. */
 	/* New stage, or (1.30.4) "+ Add video": the same link box and preview, then the video goes
-	   into a hand-picked section of the page (Keith, 2026-12-15: "We should be able to add
-	   videos from within Scrim Studio"). o.add = { sections, sec, onAdded(sections, message) }. */
+	   into a hand-picked section of the page, so videos can be added
+	   from within Scrim Studio. o.add = { sections, sec, onAdded(sections, message) }. */
 	function newStageDialog(o) {
 		const add = o && o.add, addSecs = add ? add.sections : [];
 		let addTo = add ? (addSecs.find((x) => x.key === add.sec) || addSecs[0]) : null;
@@ -680,8 +680,8 @@
 	}
 
 	/* ================= home: the page as a wall (1.14.0) =================
-	   Keith, 2026-12-11: "the main Scrim Studio admin screen should be the preview of the
-	   page itself, each video being clickable and editable." Every video on the page in page
+	   The main Scrim Studio admin screen is a preview of the
+	   page itself, each video clickable and editable. Every video on the page in page
 	   order; ones with a scrim are lit up and play a live preview of their panes. Highlighted
 	   and Recently watched can be dragged into order and pinned. */
 	const wall = { sections: Array.isArray(B.wall) ? B.wall : [], filter: localStorage.getItem('sst-wall-filter') || 'all', open: {} };
@@ -758,7 +758,7 @@
 		function addVideo(key) {
 			newStageDialog({ add: { sections: wall.sections.filter((x) => x.add), sec: key, onAdded: (secs, ok, id, to) => {
 				if (Array.isArray(secs)) wall.sections = secs;
-				/* Keith, 2026-12-15: an added video "doesn't show up". The saved Unscrimmed filter hid
+				/* An added video could fail to show up: the saved Unscrimmed filter hid
 				   it (it already had a stage). Show All when the filter would hide the new card. */
 				const sec = wall.sections.find((x) => x.key === to), v = sec && sec.items.find((x) => x.id === id);
 				if (v && !matches(v)) { wall.filter = 'all'; localStorage.setItem('sst-wall-filter', 'all'); ok += ' Showing All, so you can see it.'; }
@@ -801,8 +801,8 @@
 		}
 		function card(sec, v, i) {
 			const sc = scrimState(v.id), s = stageFor(v.id);
-			/* Drag works under any filter (1.30.3, Keith 2026-12-15: the drop separator "is no longer
-			   working"; a saved Scrim/Unscrimmed filter had silently turned dragging off). A card lands
+			/* Drag works under any filter (1.30.3: the drop separator had stopped
+			   working because a saved Scrim/Unscrimmed filter had silently turned dragging off). A card lands
 			   next to the visible card it is dropped beside; hidden cards keep their places. */
 			const canDrag = !!sec.order;
 			const media = h('div.sst-wc-media', {}, h('img', { src: posterOf(v), alt: '', loading: 'lazy' }));
@@ -1002,8 +1002,8 @@
 			duration: () => st.doc.length || 4,
 			time: () => st.t,
 			playing: () => st.playing,
-			/* The pane is a clip with its own timeline (1.21.0, Keith 2026-12-13: "Each pane should be its own
-			   self-contained clip which can contain any number of objects, with its own timeline"): a row for
+			/* The pane is a clip with its own timeline (1.21.0: each pane is its own
+			   self-contained clip that can contain any number of objects, with its own timeline): a row for
 			   every part, with its keyframes under it. Select a row to select the part; drag a keyframe to retime it. */
 			rows: () => {
 				const out = [];
@@ -1200,8 +1200,8 @@
 			const walk = (n) => (n && n.children || []).some((c) => (c.ref ? uses(c.ref, b, seen) : walk(c.pane)));
 			return !!rec && walk(rec.doc);
 		}
-		/* Drag a pane from the Panes list into the pane being edited (1.21.0, Keith 2026-12-13: "We should be
-		   able to drag other panes into the current pane being edited in addition to the object primitives"). */
+		/* Drag a pane from the Panes list into the pane being edited (1.21.0), in addition to the
+		   object primitives. */
 		const dropTarget = () => { const g = nodeAt(st.sel); return g && g.type === 'group' ? st.sel : st.doc.type === 'group' ? [] : null; };
 		canvas.addEventListener('dragover', (e) => {
 			if (![...e.dataTransfer.types].includes('text/scrim-pane')) return;
@@ -1415,11 +1415,11 @@
 	}
 
 	/* ================= Stage editor ================= */
-	/* Screen views (1.16.0, Keith 2026-12-11: "separate previews for each supported
-	   resolution. Maybe we can scroll between extra wide, widescreen, hd/tv, tablet, and
-	   mobile views"), plus the landscape phone (1.15.1). */
+	/* Screen views (1.16.0): a separate preview for each supported
+	   resolution, scrolling between extra wide, widescreen, HD/TV, tablet and
+	   mobile views, plus the landscape phone (1.15.1). */
 	const VIEWS = [
-		/* 32:9 "super ultrawide" (Dual QHD) monitors (1.17.2, Keith 2026-12-11). */
+		/* 32:9 "super ultrawide" (Dual QHD) monitors (1.17.2). */
 		{ key: 'uwide', name: 'Super ultrawide', size: '5120x1440' },
 		{ key: 'xwide', name: 'Extra wide', size: '2560x1080' },
 		{ key: 'wide', name: 'Widescreen', size: '1920x1080' },
@@ -1544,9 +1544,9 @@
 		const addSel = h('select.sst-add', { 'aria-label': 'Add a pane at the playhead', onchange: (e) => { if (e.target.value) addCue(+e.target.value); e.target.value = ''; } });
 		const playBtn = h('button.sst-btn.is-ghost.sst-play', { type: 'button', text: '❚❚', 'aria-label': 'Pause', onclick: () => toggle() });
 		const timeOut = h('span.sst-time', { text: '0:00.0' });
-		/* Panels (1.17.0, Keith 2026-12-11: "stage editor: remove the left column, make it a
-		   draggable resizable panel. Do the same for the right column items: video,
-		   captions, info card, cues."), plus the selected pane's settings. */
+		/* Panels (1.17.0): in the stage editor the left column is a
+		   draggable, resizable panel, and so are the right column's items: video,
+		   captions, info card, cues; plus the selected pane's settings. */
 		const pSel = h('div.sst-insp'), pFx = h('div.sst-insp'), pVideo = h('div.sst-insp'), pCaptions = h('div.sst-insp'), pInfo = h('div.sst-insp'), pCues = h('div.sst-insp');
 		const tl = Timeline({
 			pps: 8,
@@ -1570,8 +1570,8 @@
 		const dockL = h('div.sst-dock.is-left', { 'aria-label': 'Left panels' }), dockR = h('div.sst-dock.is-right', { 'aria-label': 'Right panels' });
 		const splitL = h('div.sst-psplit.is-left', { title: 'Drag to resize; double-click for the usual width' }), splitR = h('div.sst-psplit.is-right', { title: 'Drag to resize; double-click for the usual width' });
 		const stageArea = h('div.sst-se-stage', {}, stagebox, prevBtn, nextBtn);
-		/* Stage zoom (1.17.4, Keith 2026-12-12: "zoom capability on the stage separately from the timeline zoom.
-		   Pinch and zoom trackpad compatibility"): 1 = the screen fits the area. Pinch on a trackpad (the browser
+		/* Stage zoom (1.17.4): the stage zooms separately from the timeline, with
+		   trackpad pinch-to-zoom: 1 = the screen fits the area. Pinch on a trackpad (the browser
 		   sends it as Ctrl + wheel; Safari as gesture events), pinch on a touch screen, Ctrl/⌘ + scroll, the
 		   buttons, or the keys + − 0. Zoomed in, scroll or drag with two fingers to move around. */
 		let sz = 1;
@@ -1581,8 +1581,8 @@
 			h('button.sst-btn.is-ghost', { type: 'button', title: 'Zoom out (−)', 'aria-label': 'Zoom out', text: '−', onclick: () => setZoom(sz / 1.25) }),
 			zLbl,
 			h('button.sst-btn.is-ghost', { type: 'button', title: 'Zoom in (+). Pinch on the trackpad or screen works too.', 'aria-label': 'Zoom in', text: '+', onclick: () => setZoom(sz * 1.25) }));
-		/* What the strip is (1.21.0, Keith 2026-12-13: "should have a label or icon telling the user what those
-		   labels mean (i.e., Target Screen Sizes)"). */
+		/* What the strip is (1.21.0): a label and icon tell the user what those
+		   labels mean (Target screen sizes). */
 		const layLbl = h('span.sst-layouts-lbl', { title: 'Target screen sizes: the screens visitors see this page on, from very wide monitors to phones. Each is a live preview of the page at that size; pick one to edit how it looks there.' });
 		layLbl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="15" height="11" rx="1.5"/><path d="M7 19h5M9.5 15v4"/><rect x="17" y="9" width="5" height="11" rx="1"/></svg><span>Target screen sizes</span>';
 		layoutBar.setAttribute('aria-label', 'Target screen sizes');
@@ -1739,8 +1739,8 @@
 					if (e.target.closest && e.target.closest('.sst-more')) { e.preventDefault(); scrollCanvasTo(v.hero.getBoundingClientRect().bottom - v.W.innerHeight + 24); return; }
 					onCanvasDown(e);
 				});
-				/* Double-click a pane to open it in the Pane Designer (1.21.0, Keith 2026-12-13: "Double-clicking
-				   on a pane should open a Pane Editor which should be its own stage"). Escape or "Back to the
+				/* Double-click a pane to open it in the Pane Designer (1.21.0), which is its own
+				   stage. Escape or "Back to the
 				   stage" comes back here. */
 				Dv.addEventListener('dblclick', (e) => {
 					if (v !== act || st.preview) return;
@@ -1930,8 +1930,8 @@
 			hinted = true;
 			toast((PROV_NAME[st.doc.video.provider] || 'Its host') + ' allows nothing over its player, so on this stage the info card and the panes sit in the band below the video, laid out automatically. Drag the info card’s handle to change its width.');
 		}
-		/* The page in a preview scrolls like the real one (1.21.0, Keith 2026-12-13: an info card below the video
-		   was "getting trimmed on the bottom in the stage editor, so resizing handles may be trimmed as well").
+		/* The page in a preview scrolls like the real one (1.21.0): an info card below the video
+		   was getting trimmed at the bottom in the stage editor, resize handles included.
 		   The screen keeps its real size, because the page's layout depends on the screen's height; instead the
 		   preview scrolls to keep what you select, its label and its handles in sight. */
 		function scrollCanvasTo(dy) { const se = D && D.scrollingElement; if (se && dy) se.scrollBy({ top: dy, behavior: 'smooth' }); }
@@ -1945,8 +1945,8 @@
 				else if (r.top - top < 0) scrollCanvasTo(r.top - top);
 			});
 		}
-		/* Drag guides (1.16.0, Keith: "Clicking and dragging should include guides to preview
-		   drop zones as objects are dragged to different positions"): the area a pane can sit
+		/* Drag guides (1.16.0): while dragging, guides preview
+		   drop zones as objects move to different positions: the area a pane can sit
 		   in, its center lines and where the pane started; a line lights up when an edge or the
 		   middle of the pane lines up with the area, another pane or the top of the captions,
 		   and the pane snaps to it. Hold Alt to place it freely. */
@@ -2125,8 +2125,8 @@
 			timeOut.textContent = fmt(t) + (st.dur ? ' / ' + fmt(st.dur) : '');
 			tl.tick();
 			if (!entry || !hero || !selBox) return;
-			/* Hover (1.16.0, Keith: "Hover effect should be more apparent, with a pulsing glow
-			   effect on hover"): a glowing frame and the pane's name on what a click selects. */
+			/* Hover (1.16.0): a more apparent hover effect, a pulsing glow
+			   on hover: a glowing frame and the pane's name on what a click selects. */
 			const hv = act.hoverEl;
 			if (hv) {
 				let tg = !st.preview && !drag && act.hover && act.hover.isConnected ? act.hover : null;
@@ -2178,9 +2178,9 @@
 		}
 		raf = requestAnimationFrame(frame);
 
-		/* Text that had to shrink to fit its box, or reads too small (1.20.0). Keith,
-		   2026-12-13: "design the overlays themselves to help users avoid design errors ...
-		   make it easy for users to design attractive and readable displays". Text never gets
+		/* Text that had to shrink to fit its box, or reads too small (1.20.0). The overlays
+		   themselves help users avoid design errors and
+		   design attractive, readable displays. Text never gets
 		   cut off now (it shrinks to fit), so Studio says when it shrank a lot or ends up
 		   small for the screen, and offers to make the pane bigger. */
 		let fitWarn = null;
@@ -2271,9 +2271,9 @@
 		/* How long a bar's In or Out ramp is on the timeline, in seconds (0: none). */
 		function ramp(c, way) { const tm = Scrim.fxTiming(Object.assign({ enter: 'flip', exit: 'fade' }, c), way); return tm.dur; }
 
-		/* Transitions panel (1.31.0, Keith 2026-12-21: "Transitions should get their own
-		   context-aware panels, displaying whichever controls are needed for that transition.
-		   We can start with the fade transition"). For the selected cue or the info card: In and
+		/* Transitions panel (1.31.0): transitions get their own
+		   context-aware panels, showing only the controls that transition needs,
+		   starting with the fade. For the selected cue or the info card: In and
 		   Out, each a transition and only the settings that transition takes (Scrim.transitions). */
 		function renderFx() {
 			pFx.textContent = '';

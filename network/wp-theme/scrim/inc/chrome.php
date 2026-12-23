@@ -23,9 +23,23 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** True on the video wall page, which brings its own look (the Scrim plugin's CN_Page). */
+/**
+ * The Scrim plugin's wall class with this short name ('Settings', 'Page', 'Plugin'), or '' when
+ * the plugin isn't active. Scrim 1.32.0 renamed CN_* to Scrim_Wall_*; both are accepted.
+ */
+function scrim_wall_class( $name ) {
+	foreach ( [ 'Scrim_Wall_', 'CN_' ] as $prefix ) {
+		if ( class_exists( $prefix . $name ) ) {
+			return $prefix . $name;
+		}
+	}
+	return '';
+}
+
+/** True on the video wall page, which brings its own look (the Scrim plugin's wall page). */
 function scrim_is_wall_page() {
-	return class_exists( 'CN_Page' ) && CN_Page::is_network_page();
+	$c = scrim_wall_class( 'Page' );
+	return '' !== $c && $c::is_network_page();
 }
 
 /* ---------- Styles and scripts ---------- */
@@ -109,7 +123,8 @@ function scrim_accent_ink_css() {
 function scrim_logo_set() {
 	// The Scrim plugin picks the logo (Settings → Wall, its host, the Site Logo), so the
 	// header and the wall always show the same one.
-	$l = class_exists( 'CN_Plugin' ) ? CN_Plugin::logo() : null;
+	$c = scrim_wall_class( 'Plugin' );
+	$l = '' !== $c ? $c::logo() : null;
 	if ( is_array( $l ) && ! empty( $l['light'] ) ) {
 		return [
 			'light' => (string) $l['light'],
@@ -166,8 +181,9 @@ function scrim_render_footer( $attrs = [] ) {
 		if ( $pp ) {
 			$links[] = '<a href="' . esc_url( $pp ) . '">' . esc_html__( 'Privacy', 'scrim' ) . '</a>';
 		}
-		if ( class_exists( 'CN_Page' ) && CN_Page::support_url() ) {
-			$links[] = '<a href="' . esc_url( CN_Page::support_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Support', 'scrim' ) . '</a>';
+		$c = scrim_wall_class( 'Page' );
+		if ( '' !== $c && $c::support_url() ) {
+			$links[] = '<a href="' . esc_url( $c::support_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Support', 'scrim' ) . '</a>';
 		}
 	}
 	$out = '<div class="scrim-footer-wrap">' . scrim_footer_logo() . '<p>' . implode( ' · ', $links ) . '</p>' . scrim_credit_html();
@@ -192,12 +208,14 @@ function scrim_footer_logo() {
 
 /** The privacy page's address: the Scrim plugin's choice, else WordPress's. */
 function scrim_privacy_url() {
-	return class_exists( 'CN_Page' ) ? (string) CN_Page::privacy_url() : (string) get_privacy_policy_url();
+	$c = scrim_wall_class( 'Page' );
+	return '' !== $c ? (string) $c::privacy_url() : (string) get_privacy_policy_url();
 }
 
 /** "Made with Scrim · A Four Ounces project", or '' when the plugin's Footer credit is off. */
 function scrim_credit_html() {
-	if ( class_exists( 'CN_Settings' ) && ! CN_Settings::get( 'credit' ) ) {
+	$c = scrim_wall_class( 'Settings' );
+	if ( '' !== $c && ! $c::get( 'credit' ) ) {
 		return '';
 	}
 	return '<p class="scrim-endorse"><span>' . esc_html__( 'Made with Scrim', 'scrim' ) . '</span><span aria-hidden="true">·</span>'

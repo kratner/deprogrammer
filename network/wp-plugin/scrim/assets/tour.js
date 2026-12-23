@@ -1,6 +1,6 @@
 /* FILE: tour.js
    PATH: network/wp-plugin/scrim/assets/tour.js
-   Guided tour (kratner/planning #105, plugin 1.19.0). Steps, progress and every string come
+   Guided tour (plugin 1.19.0). Steps, progress and every string come
    from window.ScrimTourBoot (Scrim_Tour::boot()). A step runs on its own screen: Next goes
    to that screen's URL when it is somewhere else, and the tour carries on there.
    API: window.ScrimTour.start(), .resume(), .open(stepIndex). */

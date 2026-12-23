@@ -1,18 +1,18 @@
 <?php
 /**
- * FILE: class-cn-settings.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-settings.php
+ * FILE: class-scrim-wall-settings.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-settings.php
  *
  * Settings, stored in one option (cn_settings). The YouTube Data API key can instead be
- * defined in wp-config.php as CN_YT_API_KEY, which keeps it out of the database; the
+ * defined in wp-config.php as SCRIM_WALL_YT_API_KEY, which keeps it out of the database; the
  * constant wins when both are set.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Settings {
+final class Scrim_Wall_Settings {
 
-	const OPTION = 'cn_settings';
+	const OPTION = 'scrim_wall_settings';
 
 	public static function defaults() {
 		return [
@@ -20,23 +20,24 @@ final class CN_Settings {
 			'api_key'         => '',
 			'refresh_minutes' => 30,
 			'per_channel'     => 5,      // most videos any one channel gets in the stream (the top-weighted channel)
-			'habit_strength'  => 10,     // ×0.1: how much Keith's viewing habits outweigh recency (0 = newest first)
+			'habit_strength'  => 10,     // ×0.1: how much the site owner's viewing habits outweigh recency (0 = newest first)
 			'max_age_days'    => 7,      // older videos drop out of the stream
 			'exclude_shorts'  => 1,
-			'hero'            => 1,      // Scrim hero: first highlight as a full-screen background video (#80)
+			'hero'            => 1,      // Scrim hero: first highlight as a full-screen background video
 			'hero_source'     => 'highlight', // 1.18.0: highlight (first highlight; YouTube = framed) or showcase (first Showcase video)
-			'showcase_kicker' => 'Showcase · Scrim overlays', // 1.19.1: the label over a Showcase video's title (Keith, 2026-12-13: configurable; this is the default)
-			'credit'          => 1,      // 1.18.0: "Made with Scrim · A Four Ounces project" in the footer (Keith, 2026-12-12: on by default, can be turned off)
+			'showcase_kicker' => 'Showcase · Scrim overlays', // 1.19.1: the label over a Showcase video's title (configurable; this is the default)
+			'credit'          => 0,      // "Made with Scrim · A Four Ounces project" in the footer: off until the site owner turns it on
 			'hero_captions'   => 'on',   // Scrim captions: on (shown, framed to stay visible) / viewer (YouTube's default) / off
 			'hero_cc_guard'   => 'move', // panels covering captions: move (clear them) / allow (creator accepts the overlap)
-			'field_guide'     => 0,      // "Know the hooks before you watch" section; on hold (Keith, 2026-10-13)
+			'field_guide'     => 0,      // "Know the hooks before you watch" section; on hold
 			'members_enabled' => 0,      // member sign-in (Google / email link), follows, saves
 			'notify_videos'   => 1,      // email the site admin when a member suggests a video (1.13.1)
 			'notify_channels' => 1,      // … when a visitor suggests a channel (1.13.2)
 			'notify_feedback' => 1,      // … when someone writes in the suggestion box (1.13.2)
 			'support_url'      => '',    // Ko-fi (or other) support page; empty = no support links
+			'contact_url'      => '',    // the suggestion box's "Want to talk?" link: https address or mailto:; empty = no link
 			'google_client_id' => '',    // OAuth client for Google sign-in; empty = Site Kit's Sign in with Google client
-			// 1.28.0 (#110): the wall's brand, moved here from the theme's Customize → Brand.
+			// 1.28.0: the wall's brand, moved here from the theme's Customize → Brand.
 			'wall_name'        => '',    // what the wall calls itself; empty = the host's name, else the site title
 			'logo'             => 0,     // attachment ids; empty = the host's logo for that slot, else the Site Logo
 			'logo_dark'        => 0,
@@ -62,8 +63,8 @@ final class CN_Settings {
 	}
 
 	public static function api_key() {
-		if ( defined( 'CN_YT_API_KEY' ) && CN_YT_API_KEY ) {
-			return (string) CN_YT_API_KEY;
+		if ( defined( 'SCRIM_WALL_YT_API_KEY' ) && SCRIM_WALL_YT_API_KEY ) {
+			return (string) SCRIM_WALL_YT_API_KEY;
 		}
 		return (string) self::get( 'api_key' );
 	}
@@ -75,6 +76,17 @@ final class CN_Settings {
 			return '' !== self::api_key() ? 'api' : 'rss';
 		}
 		return 'rss';
+	}
+
+	/** A contact link: an https address, or an email address (stored as mailto:). '' when neither. */
+	public static function contact( $raw ) {
+		$raw   = trim( $raw );
+		$email = sanitize_email( preg_replace( '/^mailto:/i', '', $raw ) );
+		if ( '' !== $email && is_email( $email ) ) {
+			return 'mailto:' . $email;
+		}
+		$url = esc_url_raw( $raw, [ 'https' ] );
+		return 0 === strpos( $url, 'https://' ) && str_contains( (string) wp_parse_url( $url, PHP_URL_HOST ), '.' ) ? $url : '';
 	}
 
 	public static function sanitize( $input ) {
@@ -99,9 +111,10 @@ final class CN_Settings {
 		$out['notify_feedback'] = empty( $input['notify_feedback'] ) ? 0 : 1;
 		$sup = esc_url_raw( trim( (string) ( $input['support_url'] ?? '' ) ), [ 'https' ] );
 		$out['support_url'] = 0 === strpos( $sup, 'https://' ) ? $sup : '';
+		$out['contact_url'] = self::contact( (string) ( $input['contact_url'] ?? $out['contact_url'] ) );
 		// The intro is the wall page's content, not an option (1.26.0): written there, never stored here.
 		if ( isset( $input['intro'] ) ) {
-			CN_Page::set_intro( (string) $input['intro'] );
+			Scrim_Wall_Page::set_intro( (string) $input['intro'] );
 		}
 		unset( $out['intro'] );
 		$out['wall_name'] = isset( $input['wall_name'] ) ? mb_substr( sanitize_text_field( (string) $input['wall_name'] ), 0, 60 ) : $out['wall_name'];
@@ -113,7 +126,7 @@ final class CN_Settings {
 		}
 		// The wall page is the page carrying the _cn_network_page marker, not an option (1.28.0).
 		if ( isset( $input['wall_page'] ) ) {
-			CN_Page::set_page_id( absint( $input['wall_page'] ) );
+			Scrim_Wall_Page::set_page_id( absint( $input['wall_page'] ) );
 		}
 		unset( $out['wall_page'] );
 		$gid = trim( (string) ( $input['google_client_id'] ?? '' ) );

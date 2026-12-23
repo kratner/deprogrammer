@@ -1,9 +1,9 @@
 <?php
 /**
- * FILE: class-cn-cli.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-cli.php
+ * FILE: class-scrim-wall-cli.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-cli.php
  *
- * WP-CLI commands. On the server, always pass --url=https://deprogrammer.org/ so they run
+ * WP-CLI commands. On multisite, always pass --url=<the site's URL> so they run
  * against the right multisite site.
  */
 
@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Manage the Channel Network (Deprogramming page).
  */
-class CN_CLI {
+class Scrim_Wall_CLI {
 
 	/**
 	 * Fetch the latest videos for every channel now.
@@ -20,8 +20,8 @@ class CN_CLI {
 	 * @when after_wp_load
 	 */
 	public function refresh() {
-		delete_transient( CN_Feeds::LOCK );
-		$r = CN_Feeds::refresh_all();
+		delete_transient( Scrim_Wall_Feeds::LOCK );
+		$r = Scrim_Wall_Feeds::refresh_all();
 		foreach ( $r['errors'] as $name => $err ) {
 			WP_CLI::warning( "$name: $err" );
 		}
@@ -35,16 +35,16 @@ class CN_CLI {
 	 * @when after_wp_load
 	 */
 	public function status() {
-		$cache  = CN_Feeds::cache();
+		$cache  = Scrim_Wall_Feeds::cache();
 		$failed = array_filter( $cache['channels'], static fn( $c ) => ! $c['ok'] );
-		WP_CLI::log( sprintf( 'Channels in lineup: %d', count( CN_Lineup::channels() ) ) );
-		WP_CLI::log( sprintf( 'Source: %s', CN_Settings::effective_source() ) );
+		WP_CLI::log( sprintf( 'Channels in lineup: %d', count( Scrim_Wall_Lineup::channels() ) ) );
+		WP_CLI::log( sprintf( 'Source: %s', Scrim_Wall_Settings::effective_source() ) );
 		WP_CLI::log( sprintf( 'Last refresh: %s', $cache['refreshed_at'] ? human_time_diff( $cache['refreshed_at'] ) . ' ago' : 'never' ) );
 		WP_CLI::log( sprintf( 'Failing feeds: %d', count( $failed ) ) );
-		WP_CLI::log( sprintf( 'Videos in stream: %d', count( CN_Feeds::stream() ) ) );
-		$next = wp_next_scheduled( CN_Plugin::CRON_HOOK );
+		WP_CLI::log( sprintf( 'Videos in stream: %d', count( Scrim_Wall_Feeds::stream() ) ) );
+		$next = wp_next_scheduled( Scrim_Wall_Plugin::CRON_HOOK );
 		WP_CLI::log( sprintf( 'Next scheduled refresh: %s', $next ? 'in ' . human_time_diff( $next ) : 'not scheduled' ) );
-		foreach ( CN_Suggestions::counts() as $s => $n ) {
+		foreach ( Scrim_Wall_Suggestions::counts() as $s => $n ) {
 			WP_CLI::log( sprintf( 'Suggestions %s: %d', $s, $n ) );
 		}
 	}
@@ -67,7 +67,7 @@ class CN_CLI {
 	 * @when after_wp_load
 	 */
 	public function suggestions( $args, $assoc ) {
-		$rows = CN_Suggestions::query( sanitize_key( $assoc['status'] ?? 'new' ), 1000 );
+		$rows = Scrim_Wall_Suggestions::query( sanitize_key( $assoc['status'] ?? 'new' ), 1000 );
 		$rows = array_map(
 			static fn( $r ) => [
 				'id'       => (int) $r->id,
@@ -102,10 +102,10 @@ class CN_CLI {
 	 * @when after_wp_load
 	 */
 	public function set_status( $args, $assoc ) {
-		if ( ! in_array( $assoc['status'], CN_Suggestions::STATUSES, true ) ) {
-			WP_CLI::error( 'Status must be one of: ' . implode( ', ', CN_Suggestions::STATUSES ) );
+		if ( ! in_array( $assoc['status'], Scrim_Wall_Suggestions::STATUSES, true ) ) {
+			WP_CLI::error( 'Status must be one of: ' . implode( ', ', Scrim_Wall_Suggestions::STATUSES ) );
 		}
-		$n = CN_Suggestions::set_status( $args, $assoc['status'], $assoc['note'] ?? '' );
+		$n = Scrim_Wall_Suggestions::set_status( $args, $assoc['status'], $assoc['note'] ?? '' );
 		WP_CLI::success( "$n suggestion(s) updated." );
 	}
 
@@ -146,8 +146,8 @@ class CN_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp channel-network highlights add "https://www.youtube.com/live/fttOhpURQGg?si=x" --note="Worth the whole stream"
-	 *     wp channel-network highlights up fttOhpURQGg
+	 *     wp scrim wall highlights add "https://www.youtube.com/live/fttOhpURQGg?si=x" --note="Worth the whole stream"
+	 *     wp scrim wall highlights up fttOhpURQGg
 	 *
 	 * @when after_wp_load
 	 */
@@ -157,9 +157,9 @@ class CN_CLI {
 		$format = $assoc['format'] ?? 'table';
 		if ( 'list' === $action ) {
 			$rows = array_map(
-				static fn( $h, $i ) => [ 'pos' => $i + 1, 'id' => $h['id'], 'title' => $h['title'], 'channel' => CN_Highlights::card( $h, $i )['channel_name'], 'note' => $h['note'] ?? '', 'added' => wp_date( 'Y-m-d', (int) ( $h['added'] ?? 0 ) ) ],
-				CN_Highlights::all(),
-				array_keys( CN_Highlights::all() )
+				static fn( $h, $i ) => [ 'pos' => $i + 1, 'id' => $h['id'], 'title' => $h['title'], 'channel' => Scrim_Wall_Highlights::card( $h, $i )['channel_name'], 'note' => $h['note'] ?? '', 'added' => wp_date( 'Y-m-d', (int) ( $h['added'] ?? 0 ) ) ],
+				Scrim_Wall_Highlights::all(),
+				array_keys( Scrim_Wall_Highlights::all() )
 			);
 			WP_CLI\Utils\format_items( $format, $rows, [ 'pos', 'id', 'title', 'channel', 'note', 'added' ] );
 			return;
@@ -167,29 +167,29 @@ class CN_CLI {
 		if ( 'suggestions' === $action ) {
 			$rows = array_map(
 				static fn( $r ) => [ 'id' => (int) $r->id, 'created' => $r->created_at, 'video' => $r->channel_input, 'title' => $r->title, 'times' => (int) $r->times, 'reason' => $r->reason, 'user_id' => (int) $r->user_id, 'anonymous' => empty( $r->anonymous ) ? 'no' : 'yes', 'status' => $r->status, 'akismet' => $r->akismet ],
-				CN_Suggestions::query( sanitize_key( $assoc['status'] ?? 'new' ), 1000, CN_Highlights::KIND )
+				Scrim_Wall_Suggestions::query( sanitize_key( $assoc['status'] ?? 'new' ), 1000, Scrim_Wall_Highlights::KIND )
 			);
 			WP_CLI\Utils\format_items( $format, $rows, [ 'id', 'created', 'video', 'title', 'times', 'reason', 'user_id', 'anonymous', 'status', 'akismet' ] );
 			return;
 		}
-		$id = CN_Highlights::video_id( $video );
+		$id = Scrim_Wall_Highlights::video_id( $video );
 		if ( '' === $id ) {
 			WP_CLI::error( 'Give a YouTube video link or id.' );
 		}
 		switch ( $action ) {
 			case 'add':
-				$r = CN_Highlights::add( $id, [ 'title' => $assoc['title'] ?? '', 'note' => $assoc['note'] ?? '', 'position' => isset( $assoc['bottom'] ) ? 'bottom' : 'top' ] );
+				$r = Scrim_Wall_Highlights::add( $id, [ 'title' => $assoc['title'] ?? '', 'note' => $assoc['note'] ?? '', 'position' => isset( $assoc['bottom'] ) ? 'bottom' : 'top' ] );
 				if ( is_wp_error( $r ) ) {
 					WP_CLI::error( $r->get_error_message() );
 				}
 				WP_CLI::success( sprintf( 'Highlighted %s: "%s" (%s).', $r['id'], $r['title'], $r['channel'] ) );
 				break;
 			case 'remove':
-				CN_Highlights::remove( $id ) ? WP_CLI::success( "Removed $id." ) : WP_CLI::warning( "$id isn't highlighted." );
+				Scrim_Wall_Highlights::remove( $id ) ? WP_CLI::success( "Removed $id." ) : WP_CLI::warning( "$id isn't highlighted." );
 				break;
 			case 'up':
 			case 'down':
-				CN_Highlights::move( $id, 'up' === $action ? -1 : 1 ) ? WP_CLI::success( "Moved $id $action." ) : WP_CLI::warning( "Couldn't move $id $action." );
+				Scrim_Wall_Highlights::move( $id, 'up' === $action ? -1 : 1 ) ? WP_CLI::success( "Moved $id $action." ) : WP_CLI::warning( "Couldn't move $id $action." );
 				break;
 			default:
 				WP_CLI::error( "Unknown action '$action'. Use list, add, remove, up, down or suggestions." );
@@ -213,15 +213,15 @@ class CN_CLI {
 	 * @when after_wp_load
 	 */
 	public function create_page( $args, $assoc ) {
-		$existing = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'meta_key' => CN_Page::META, 'meta_value' => '1', 'numberposts' => 1 ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		$existing = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'meta_key' => Scrim_Wall_Page::META, 'meta_value' => '1', 'numberposts' => 1 ] ); // phpcs:ignore WordPress.DB.SlowDBQuery
 		if ( $existing ) {
 			WP_CLI::success( sprintf( 'Network page already exists: #%d (%s) %s', $existing[0]->ID, $existing[0]->post_status, get_permalink( $existing[0] ) ) );
 			return;
 		}
 		$slug  = sanitize_title( $assoc['slug'] ?? 'network' );
-		$title = $assoc['title'] ?? CN_Plugin::name();
+		$title = $assoc['title'] ?? Scrim_Wall_Plugin::name();
 		if ( get_page_by_path( $slug ) ) {
-			WP_CLI::error( "A page with the slug '$slug' already exists. Pick another --slug or set meta " . CN_Page::META . '=1 on that page.' );
+			WP_CLI::error( "A page with the slug '$slug' already exists. Pick another --slug or set meta " . Scrim_Wall_Page::META . '=1 on that page.' );
 		}
 		$intro = '<!-- wp:paragraph --><p>New videos from every channel in the lineup, in one place, updated throughout the day.</p><!-- /wp:paragraph -->';
 		$id    = wp_insert_post(
@@ -231,7 +231,7 @@ class CN_CLI {
 				'post_title'   => $title,
 				'post_name'    => $slug,
 				'post_content' => $intro,
-				'meta_input'   => [ CN_Page::META => '1' ],
+				'meta_input'   => [ Scrim_Wall_Page::META => '1' ],
 			],
 			true
 		);
@@ -263,21 +263,21 @@ class CN_CLI {
 	public function lineup_added( $args, $assoc ) {
 		$action = $args[0] ?? 'list';
 		if ( 'add' === $action ) {
-			$c = CN_Lineup_Admin::add( $args[1] ?? '', $assoc['category'] ?? '' );
+			$c = Scrim_Wall_Lineup_Admin::add( $args[1] ?? '', $assoc['category'] ?? '' );
 			is_wp_error( $c ) ? WP_CLI::error( $c->get_error_message() ) : WP_CLI::success( sprintf( 'Added %s (%s) to %s.', $c['name'], $c['channelId'], $c['category'] ) );
 			return;
 		}
 		if ( 'remove' === $action ) {
-			CN_Lineup_Admin::remove( $args[1] ?? '' ) ? WP_CLI::success( 'Removed.' ) : WP_CLI::warning( 'Nothing removed.' );
+			Scrim_Wall_Lineup_Admin::remove( $args[1] ?? '' ) ? WP_CLI::success( 'Removed.' ) : WP_CLI::warning( 'Nothing removed.' );
 			return;
 		}
-		$rows = array_map( static fn( $c ) => [ 'name' => $c['name'], 'channelId' => $c['channelId'], 'url' => $c['url'], 'category' => $c['category'], 'added' => gmdate( 'Y-m-d', (int) $c['added'] ) ], CN_Lineup_Admin::all() );
+		$rows = array_map( static fn( $c ) => [ 'name' => $c['name'], 'channelId' => $c['channelId'], 'url' => $c['url'], 'category' => $c['category'], 'added' => gmdate( 'Y-m-d', (int) $c['added'] ) ], Scrim_Wall_Lineup_Admin::all() );
 		WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $rows, [ 'name', 'channelId', 'url', 'category', 'added' ] );
 	}
 
 	/**
 	 * Export or import the library: categories, channels and highlighted videos as one
-	 * scrim-library.json file (#98). Import adds and updates, never deletes.
+	 * scrim-library.json file. Import adds and updates, never deletes.
 	 *
 	 * ## OPTIONS
 	 *
@@ -295,15 +295,15 @@ class CN_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp channel-network library export scrim-library.json
-	 *     wp channel-network library import scrim-library.json --dry-run
-	 *     wp channel-network library import scrim-library.json
+	 *     wp scrim wall library export scrim-library.json
+	 *     wp scrim wall library import scrim-library.json --dry-run
+	 *     wp scrim wall library import scrim-library.json
 	 */
 	public function library( $args, $assoc ) {
 		$action = $args[0] ?? '';
 		$file   = $args[1] ?? '';
 		if ( 'export' === $action ) {
-			$json = wp_json_encode( CN_Library::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n";
+			$json = wp_json_encode( Scrim_Wall_Library::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n";
 			if ( '' === $file ) {
 				WP_CLI::line( $json );
 				return;
@@ -312,12 +312,12 @@ class CN_CLI {
 			return;
 		}
 		if ( 'import' !== $action ) {
-			WP_CLI::error( 'Use: wp channel-network library export [<file>] | import <file> [--dry-run]' );
+			WP_CLI::error( 'Use: wp scrim wall library export [<file>] | import <file> [--dry-run]' );
 		}
 		if ( '' === $file || ! is_readable( $file ) ) {
 			WP_CLI::error( 'Give a readable scrim-library.json file.' );
 		}
-		$res = CN_Library::import( (string) file_get_contents( $file ), ! empty( $assoc['dry-run'] ) ); // phpcs:ignore
+		$res = Scrim_Wall_Library::import( (string) file_get_contents( $file ), ! empty( $assoc['dry-run'] ) ); // phpcs:ignore
 		if ( is_wp_error( $res ) ) {
 			WP_CLI::error( $res->get_error_message() );
 		}
@@ -325,7 +325,7 @@ class CN_CLI {
 			WP_CLI::line( wp_json_encode( $res, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 			return;
 		}
-		foreach ( CN_Library::summary( $res ) as $line ) {
+		foreach ( Scrim_Wall_Library::summary( $res ) as $line ) {
 			WP_CLI::line( $line );
 		}
 		foreach ( [ 'categories', 'channels', 'videos' ] as $k ) {
@@ -340,7 +340,7 @@ class CN_CLI {
 	}
 
 	/**
-	 * List or change the wall's categories (#98).
+	 * List or change the wall's categories.
 	 *
 	 * ## OPTIONS
 	 *
@@ -358,16 +358,16 @@ class CN_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp channel-network categories
-	 *     wp channel-network categories add "Science"
-	 *     wp channel-network categories rename law "Law and courts"
-	 *     wp channel-network categories order law,commentary,analysis,late-night,mainstream
-	 *     wp channel-network categories remove late-night --move=commentary
-	 *     wp channel-network categories move UC8DA4o0SyaGfyVaBLbF5EXg law
+	 *     wp scrim wall categories
+	 *     wp scrim wall categories add "Science"
+	 *     wp scrim wall categories rename law "Law and courts"
+	 *     wp scrim wall categories order law,commentary,analysis,late-night,mainstream
+	 *     wp scrim wall categories remove late-night --move=commentary
+	 *     wp scrim wall categories move UC8DA4o0SyaGfyVaBLbF5EXg law
 	 */
 	public function categories( $args, $assoc ) {
 		$action = array_shift( $args ) ?? 'list';
-		$cats   = CN_Categories::all();
+		$cats   = Scrim_Wall_Categories::all();
 		$rows   = array_map( static fn( $c ) => [ 'key' => $c['key'], 'label' => $c['label'] ], $cats );
 		$moves  = [];
 		switch ( $action ) {
@@ -375,7 +375,7 @@ class CN_CLI {
 				WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $cats, [ 'key', 'label', 'channels' ] );
 				return;
 			case 'move':
-				$r = CN_Categories::set_channel( $args[0] ?? '', $args[1] ?? '' );
+				$r = Scrim_Wall_Categories::set_channel( $args[0] ?? '', $args[1] ?? '' );
 				is_wp_error( $r ) ? WP_CLI::error( $r->get_error_message() ) : WP_CLI::success( sprintf( '%s is in %s.', $r['name'], $r['category'] ) );
 				return;
 			case 'add':
@@ -407,9 +407,9 @@ class CN_CLI {
 				}
 				break;
 			default:
-				WP_CLI::error( 'Unknown action. See: wp help channel-network categories' );
+				WP_CLI::error( 'Unknown action. See: wp help scrim wall categories' );
 		}
-		$r = CN_Categories::save( $rows, $moves );
+		$r = Scrim_Wall_Categories::save( $rows, $moves );
 		if ( is_wp_error( $r ) ) {
 			WP_CLI::error( $r->get_error_message() );
 		}

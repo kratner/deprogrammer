@@ -1,5 +1,5 @@
 {
-  "_comment": "Scrim pane types (kratner/planning #81). One source for the server's validator (class-scrim-model.php) and, later, Scrim Studio's fields (#82). Field kinds: text, longtext, number (min/max), color, url, enum (options), bool, video, html.",
+  "_comment": "Scrim pane types. One source for the server's validator (class-scrim-model.php) and Scrim Studio's fields. Field kinds: text, longtext, number (min/max), color, url, enum (options), bool, video, html.",
   "common": {
     "name":   { "kind": "text", "default": "" },
     "aspect": { "kind": "number", "min": 0.1, "max": 10, "default": 1.6, "label": "Width ÷ height" },

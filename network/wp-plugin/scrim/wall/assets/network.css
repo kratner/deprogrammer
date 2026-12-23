@@ -676,8 +676,8 @@ body.admin-bar .cn-top { top: 32px; }
 	.cn-filters-row { padding-bottom: 8px; }
 	.cn-intro-band { padding-top: 12px; }
 }
-/* Landscape phones (1.15.1). Keith, 2026-12-11: "top menu and link chips take up 2 lines
-   which is too much screen real estate in landscape". One row: the round mark, the chips
+/* Landscape phones (1.15.1). The top menu and link chips took up 2 lines,
+   too much screen space in landscape. One row: the round mark, the chips
    (scrolling sideways) and the buttons. The page title is still there for screen readers. */
 @media (orientation: landscape) and (max-height: 520px) {
 	body.cn { --cn-top-h: 51px; }
@@ -701,7 +701,7 @@ body.admin-bar .cn-top { top: 32px; }
 .cn-hl-anon { margin: 2px 0 14px; }
 .cn-hl-anon-hint { display: block; color: var(--cn-muted); font-size: 12.5px; }
 
-/* ---------- Thumbnails: square corners + thin solid border (1.6.3, Keith 2026-10-18) ----------
+/* ---------- Thumbnails: square corners + thin solid border (1.6.3) ----------
    Same selectors as the rounded rules above, placed last so they win at every breakpoint. */
 .cn-thumb,
 .cn-card.is-lead .cn-thumb,
@@ -710,7 +710,7 @@ body.admin-bar .cn-top { top: 32px; }
 .cn-highlights .cn-card.cn-hl-feature .cn-thumb,
 .cn-saved-link img { border-radius: 0; border: 1px solid var(--cn-thumb-line); }
 
-/* ---------- Highlight feature card: square corners to match the thumbnails (1.6.4, Keith 2026-10-18) ---------- */
+/* ---------- Highlight feature card: square corners to match the thumbnails (1.6.4) ---------- */
 .cn-highlights .cn-card.cn-hl-feature { border-radius: 0; }
 
 /* ---------- Highlights archive: "See all highlights" (1.6.5) ---------- */

@@ -1,8 +1,8 @@
 /* FILE: studio-panels.js
    PATH: network/wp-plugin/scrim/assets/studio-panels.js
-   Scrim Studio panels (1.17.0). Keith, 2026-12-11: "stage editor: remove the left column,
-   make it a draggable resizable panel. Do the same for the right column items: video,
-   captions, info card, cues."
+   Scrim Studio panels (1.17.0). In the stage editor, the left column is a
+   draggable, resizable panel, and so are the right column's items: video,
+   captions, info card, cues.
 
    Panels sit in a dock (the columns at the left and right of the work area), stacked, or
    float over the work area. Drag a panel by its title bar: into a dock (a line shows where

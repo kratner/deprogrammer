@@ -1,13 +1,13 @@
 <?php
 /**
- * FILE: class-cn-suggestions.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-suggestions.php
+ * FILE: class-scrim-wall-suggestions.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-suggestions.php
  *
  * Visitor channel suggestions: the {prefix}cn_suggestions table, the public REST endpoint
- * POST /wp-json/channel-network/v1/suggest, and WordPress privacy export/erase hooks.
+ * POST /wp-json/scrim-wall/v1/suggest, and WordPress privacy export/erase hooks.
  *
  * The same table holds members' highlight suggestions (kind = 'highlight', with user_id and
- * the video's title; see CN_Highlights). Channel suggestions are kind = 'channel'.
+ * the video's title; see Scrim_Wall_Highlights). Channel suggestions are kind = 'channel'.
  *
  * Spam defences, in order:
  *   - honeypot field ("website") must be empty;
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Suggestions {
+final class Scrim_Wall_Suggestions {
 
 	const DB_VERSION = '3'; // 2: kind, user_id, title (highlight suggestions); 3: anonymous
 	const KINDS      = [ 'channel', 'highlight', 'feedback' ]; // feedback = the suggestion box (1.6.6)
@@ -30,7 +30,7 @@ final class CN_Suggestions {
 
 	public static function table() {
 		global $wpdb;
-		return $wpdb->prefix . 'cn_suggestions';
+		return $wpdb->prefix . 'scrim_wall_suggestions';
 	}
 
 	public static function init() {
@@ -73,18 +73,18 @@ final class CN_Suggestions {
 				KEY email (email)
 			) $charset;"
 		);
-		update_option( 'cn_db_version', self::DB_VERSION, false );
+		update_option( 'scrim_wall_db_version', self::DB_VERSION, false );
 	}
 
 	public static function maybe_upgrade() {
-		if ( get_option( 'cn_db_version' ) !== self::DB_VERSION ) {
+		if ( get_option( 'scrim_wall_db_version' ) !== self::DB_VERSION ) {
 			self::install();
 		}
 	}
 
 	public static function register_routes() {
 		register_rest_route(
-			'channel-network/v1',
+			'scrim-wall/v1',
 			'/suggest',
 			[
 				'methods'             => 'POST',
@@ -101,7 +101,7 @@ final class CN_Suggestions {
 			]
 		);
 		register_rest_route(
-			'channel-network/v1',
+			'scrim-wall/v1',
 			'/feedback',
 			[
 				'methods'             => 'POST',
@@ -121,23 +121,23 @@ final class CN_Suggestions {
 	 * channel form (form token, honeypot, 5 per IP per hour, Akismet as a label only).
 	 */
 	public static function handle_feedback( WP_REST_Request $req ) {
-		$thanks = new WP_REST_Response( [ 'ok' => true, 'status' => 'queued', 'message' => __( 'Thanks! The curator reads every one.', 'channel-network' ) ], 200 );
+		$thanks = new WP_REST_Response( [ 'ok' => true, 'status' => 'queued', 'message' => __( 'Thanks! The curator reads every one.', 'scrim' ) ], 200 );
 		if ( '' !== trim( (string) $req['website'] ) || ! self::token_ok( $req['token'] ) ) {
 			return $thanks; // bots: look like success, store nothing
 		}
 		$msg = trim( sanitize_textarea_field( (string) $req['message'] ) );
 		if ( '' === $msg ) {
-			return self::error( 'message', __( 'Please write a suggestion first.', 'channel-network' ) );
+			return self::error( 'message', __( 'Please write a suggestion first.', 'scrim' ) );
 		}
 		if ( mb_strlen( $msg ) > self::BRIEF ) {
 			/* translators: %d: character limit */
-			return self::error( 'message', sprintf( __( 'Please keep it under %d characters.', 'channel-network' ), self::BRIEF ) );
+			return self::error( 'message', sprintf( __( 'Please keep it under %d characters.', 'scrim' ), self::BRIEF ) );
 		}
 		$ip_hash = self::ip_hash();
-		$rate    = 'cn_rate_fb_' . substr( $ip_hash, 0, 32 );
+		$rate    = 'scrim_wall_rate_fb_' . substr( $ip_hash, 0, 32 );
 		$count   = (int) get_transient( $rate );
 		if ( $count >= 5 ) {
-			return self::error( 'rate', __( 'You\'ve sent several already. Please try again in an hour.', 'channel-network' ), 429, 'rate_limited' );
+			return self::error( 'rate', __( 'You\'ve sent several already. Please try again in an hour.', 'scrim' ), 429, 'rate_limited' );
 		}
 		set_transient( $rate, $count + 1, HOUR_IN_SECONDS );
 		$ua      = isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 255 ) : '';
@@ -167,7 +167,7 @@ final class CN_Suggestions {
 	/** A token the form carries: issue time + HMAC, so direct POSTs without the page fail. */
 	public static function form_token() {
 		$t = (string) time();
-		return $t . '.' . hash_hmac( 'sha256', $t, wp_salt( 'nonce' ) . 'cn_form' );
+		return $t . '.' . hash_hmac( 'sha256', $t, wp_salt( 'nonce' ) . 'scrim_wall_form' );
 	}
 
 	private static function token_ok( $token ) {
@@ -175,13 +175,13 @@ final class CN_Suggestions {
 			return false;
 		}
 		$age = time() - (int) $m[1];
-		return hash_equals( hash_hmac( 'sha256', $m[1], wp_salt( 'nonce' ) . 'cn_form' ), $m[2] )
+		return hash_equals( hash_hmac( 'sha256', $m[1], wp_salt( 'nonce' ) . 'scrim_wall_form' ), $m[2] )
 			&& $age >= 3 && $age <= 2 * DAY_IN_SECONDS;
 	}
 
 	private static function ip_hash() {
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		return hash_hmac( 'sha256', $ip, wp_salt( 'auth' ) . 'cn_ip' );
+		return hash_hmac( 'sha256', $ip, wp_salt( 'auth' ) . 'scrim_wall_ip' );
 	}
 
 	/**
@@ -216,7 +216,7 @@ final class CN_Suggestions {
 	}
 
 	public static function handle_submit( WP_REST_Request $req ) {
-		$thanks = new WP_REST_Response( [ 'ok' => true, 'status' => 'queued', 'message' => __( 'Thanks! Your suggestion is in the queue for review.', 'channel-network' ) ], 200 );
+		$thanks = new WP_REST_Response( [ 'ok' => true, 'status' => 'queued', 'message' => __( 'Thanks! Your suggestion is in the queue for review.', 'scrim' ) ], 200 );
 
 		// Bots: answer like a success, store nothing.
 		if ( '' !== trim( (string) $req['website'] ) || ! self::token_ok( $req['token'] ) ) {
@@ -231,37 +231,37 @@ final class CN_Suggestions {
 		$key     = self::channel_key( $channel );
 
 		if ( '' === $key || strlen( $channel ) > 300 ) {
-			return self::error( 'channel', __( 'Please enter a YouTube channel link, an @handle, or a link to one of its videos.', 'channel-network' ) );
+			return self::error( 'channel', __( 'Please enter a YouTube channel link, an @handle, or a link to one of its videos.', 'scrim' ) );
 		}
 		if ( '' !== $raw_em && ( '' === $email || ! is_email( $email ) ) ) {
-			return self::error( 'email', __( 'That email address doesn\'t look right. Leave it blank if you prefer.', 'channel-network' ) );
+			return self::error( 'email', __( 'That email address doesn\'t look right. Leave it blank if you prefer.', 'scrim' ) );
 		}
 		if ( mb_strlen( $reason ) > self::BRIEF ) {
 			/* translators: %d: character limit */
-			return self::error( 'reason', sprintf( __( 'Please keep the note under %d characters.', 'channel-network' ), self::BRIEF ) );
+			return self::error( 'reason', sprintf( __( 'Please keep the note under %d characters.', 'scrim' ), self::BRIEF ) );
 		}
-		if ( '' !== $cat && ! isset( CN_Lineup::category_labels()[ $cat ] ) ) {
+		if ( '' !== $cat && ! isset( Scrim_Wall_Lineup::category_labels()[ $cat ] ) ) {
 			$cat = '';
 		}
 
-		$known = CN_Lineup::known_keys();
+		$known = Scrim_Wall_Lineup::known_keys();
 		if ( isset( $known[ $key ] ) ) {
 			return new WP_REST_Response(
 				[
 					'ok'      => true,
 					'status'  => 'listed',
 					/* translators: %s: channel name */
-					'message' => sprintf( __( '%s is already in the network. Thanks for the suggestion!', 'channel-network' ), $known[ $key ] ),
+					'message' => sprintf( __( '%s is already in the network. Thanks for the suggestion!', 'scrim' ), $known[ $key ] ),
 				],
 				200
 			);
 		}
 
 		$ip_hash = self::ip_hash();
-		$rate    = 'cn_rate_' . substr( $ip_hash, 0, 32 );
+		$rate    = 'scrim_wall_rate_' . substr( $ip_hash, 0, 32 );
 		$count   = (int) get_transient( $rate );
 		if ( $count >= 5 ) {
-			return self::error( 'rate', __( 'You\'ve sent several suggestions already. Please try again in an hour.', 'channel-network' ), 429, 'rate_limited' );
+			return self::error( 'rate', __( 'You\'ve sent several suggestions already. Please try again in an hour.', 'scrim' ), 429, 'rate_limited' );
 		}
 		set_transient( $rate, $count + 1, HOUR_IN_SECONDS );
 
@@ -282,7 +282,7 @@ final class CN_Suggestions {
 				'user_agent'    => $ua,
 				'akismet'       => $akismet,
 				// Link-only suggestions are exactly what Akismet tends to flag, so its verdict is a
-				// label in the queue, never a silent filter (1.6.6; a real one vanished on 2026-10-20).
+				// label in the queue, never a silent filter (1.6.6; a real suggestion once vanished that way).
 				'status'        => 'new',
 			],
 			[ '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
@@ -291,7 +291,7 @@ final class CN_Suggestions {
 			self::notify_channel( $channel, $reason, $email, $cat, $akismet );
 		}
 		/* translators: %s: what the visitor entered */
-		return new WP_REST_Response( [ 'ok' => true, 'status' => 'queued', 'message' => sprintf( __( 'Thanks! We got %s. Every suggestion is reviewed by hand.', 'channel-network' ), mb_strimwidth( $channel, 0, 80, '…' ) ) ], 200 );
+		return new WP_REST_Response( [ 'ok' => true, 'status' => 'queued', 'message' => sprintf( __( 'Thanks! We got %s. Every suggestion is reviewed by hand.', 'scrim' ), mb_strimwidth( $channel, 0, 80, '…' ) ) ], 200 );
 	}
 
 	private static function error( $field, $message, $status = 400, $code = 'invalid' ) {
@@ -362,7 +362,7 @@ final class CN_Suggestions {
 	}
 
 	/**
-	 * Store a member's highlight suggestion (see CN_Highlights::handle_suggest).
+	 * Store a member's highlight suggestion (see Scrim_Wall_Highlights::handle_suggest).
 	 * $anonymous is the member's own choice on the form: the row then keeps nothing that
 	 * identifies them (no user id, IP hash or browser string) and Akismet gets no email.
 	 */
@@ -414,7 +414,7 @@ final class CN_Suggestions {
 	public static function notify_channel( $channel, $reason, $email, $cat, $akismet ) {
 		$lines = [ 'A visitor suggested a channel for the network.', '', 'Channel: ' . $channel ];
 		if ( '' !== (string) $cat ) {
-			$lines[] = 'Category: ' . ( CN_Lineup::category_labels()[ $cat ] ?? $cat );
+			$lines[] = 'Category: ' . ( Scrim_Wall_Lineup::category_labels()[ $cat ] ?? $cat );
 		}
 		if ( '' !== trim( (string) $reason ) ) {
 			$lines[] = 'Why: ' . $reason;
@@ -432,13 +432,13 @@ final class CN_Suggestions {
 	/**
 	 * Email the site admin about something new in a queue, with a direct link to it
 	 * (Channel Network, that tab, filtered to new). Each kind has its own on/off setting;
-	 * the address is the site's admin email unless the 'cn_notify_email' filter changes it.
+	 * the address is the site's admin email unless the 'scrim_wall_notify_email' filter changes it.
 	 */
 	private static function notify( $setting, $subject, array $lines, $akismet, array $queue ) {
-		if ( ! CN_Settings::get( $setting ) ) {
+		if ( ! Scrim_Wall_Settings::get( $setting ) ) {
 			return false;
 		}
-		$to = (string) apply_filters( 'cn_notify_email', get_option( 'admin_email' ) );
+		$to = (string) apply_filters( 'scrim_wall_notify_email', get_option( 'admin_email' ) );
 		if ( ! is_email( $to ) ) {
 			return false;
 		}
@@ -447,7 +447,7 @@ final class CN_Suggestions {
 		}
 		$lines[] = '';
 		$lines[] = 'Review it:';
-		$lines[] = add_query_arg( $queue + [ 'page' => CN_Admin::SLUG, 'status' => 'new' ], admin_url( 'admin.php' ) );
+		$lines[] = add_query_arg( $queue + [ 'page' => Scrim_Wall_Admin::SLUG, 'status' => 'new' ], admin_url( 'admin.php' ) );
 		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		return wp_mail( $to, sprintf( '[%s] %s', $site, $subject ), implode( "\n", $lines ) );
 	}
@@ -505,16 +505,16 @@ final class CN_Suggestions {
 	}
 
 	public static function register_exporter( $exporters ) {
-		$exporters['channel-network'] = [
-			'exporter_friendly_name' => __( 'Channel suggestions', 'channel-network' ),
+		$exporters['scrim-wall'] = [
+			'exporter_friendly_name' => __( 'Channel suggestions', 'scrim' ),
 			'callback'               => [ __CLASS__, 'export_personal_data' ],
 		];
 		return $exporters;
 	}
 
 	public static function register_eraser( $erasers ) {
-		$erasers['channel-network'] = [
-			'eraser_friendly_name' => __( 'Channel suggestions', 'channel-network' ),
+		$erasers['scrim-wall'] = [
+			'eraser_friendly_name' => __( 'Channel suggestions', 'scrim' ),
 			'callback'             => [ __CLASS__, 'erase_personal_data' ],
 		];
 		return $erasers;
@@ -528,14 +528,14 @@ final class CN_Suggestions {
 		$items = [];
 		foreach ( $rows as $r ) {
 			$items[] = [
-				'group_id'    => 'channel-network',
-				'group_label' => __( 'Channel and video suggestions', 'channel-network' ),
+				'group_id'    => 'scrim-wall',
+				'group_label' => __( 'Channel and video suggestions', 'scrim' ),
 				'item_id'     => 'cn-suggestion-' . $r->id,
 				'data'        => [
-					[ 'name' => __( 'Submitted', 'channel-network' ), 'value' => $r->created_at . ' UTC' ],
-					[ 'name' => 'highlight' === $r->kind ? __( 'Video', 'channel-network' ) : __( 'Channel', 'channel-network' ), 'value' => $r->channel_input ],
-					[ 'name' => __( 'Reason', 'channel-network' ), 'value' => $r->reason ],
-					[ 'name' => __( 'Email', 'channel-network' ), 'value' => $r->email ],
+					[ 'name' => __( 'Submitted', 'scrim' ), 'value' => $r->created_at . ' UTC' ],
+					[ 'name' => 'highlight' === $r->kind ? __( 'Video', 'scrim' ) : __( 'Channel', 'scrim' ), 'value' => $r->channel_input ],
+					[ 'name' => __( 'Reason', 'scrim' ), 'value' => $r->reason ],
+					[ 'name' => __( 'Email', 'scrim' ), 'value' => $r->email ],
 				],
 			];
 		}

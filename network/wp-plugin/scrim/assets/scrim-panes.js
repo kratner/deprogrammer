@@ -1,6 +1,6 @@
 /* FILE: scrim-panes.js
    PATH: network/wp-plugin/scrim/assets/scrim-panes.js
-   Scrim panes and cues (kratner/planning #81). Renders pane documents (scrim/MODEL.md)
+   Scrim panes and cues. Renders pane documents (scrim/MODEL.md)
    and plays a stage's cues on a hero, driven by the hero player's clock, so seeking,
    pausing and looping keep overlays in sync. Loads after scrim.js, only on pages whose
    hero video has a stage.
@@ -56,8 +56,8 @@
 		}
 	};
 
-	/* Text fits its box (1.20.0). Keith, 2026-12-13: overlay text was "trimmed" at the top,
-	   bottom and right, and users need help to "design attractive and readable displays".
+	/* Text fits its box (1.20.0). Overlay text used to be trimmed at the top,
+	   bottom and right, and users need help to design attractive, readable displays.
 	   The size set on a text pane is now its largest size: when the words don't fit the box
 	   at that size, they shrink (wrapping at spaces first) until every line fits, so text is
 	   never cut off. Below MIN_PX it stops shrinking and shows in full past the box rather
@@ -263,12 +263,12 @@
 	/* opts.edit (Studio): cues appear and go without transitions, captions guard off (Studio
 	   warns instead), and every cue whose window includes the time shows. */
 	/* ---------- Screen layouts (1.15.0) ----------
-	   Keith, 2026-12-11: Studio needs phone, tablet and widescreen previews and "the ability
-	   to adjust layouts based on the preset resolutions". A cue's own x/y/w is the desktop
+	   Studio has phone, tablet and widescreen previews and the ability
+	   to adjust layouts for each preset resolution. A cue's own x/y/w is the desktop
 	   layout; cue.layouts.phone|tablet|wide may give that screen its own x/y/w or hide it.
 	   - phone: under 760px wide. The hero puts the video on top and the card below; a cue
-	     with no phone position goes in the band below the video ("Below the video", Keith,
-	     2026-12-11), one with a phone position sits over the video.
+	     with no phone position goes in the band below the video ("Below the video"),
+	     one with a phone position sits over the video.
 	     Landscape phones (520px tall or less, under 1280px wide) use the phone layout too,
 	     with the band in a column beside the video.
 	   - tablet: 760-1279px. wide: the two-column layout (1440px+ and wider than 3:2).
@@ -300,15 +300,15 @@
 	/* Framed stages (1.18.0): a stage whose video plays in a player that forbids anything on
 	   top of it (YouTube, Vimeo, Rumble: see Scrim.overlays in scrim.js) puts every cue in the
 	   band beside or below the video, on every screen. Its own x/y/w are kept for when the
-	   same stage is moved to a video that allows overlays. Keith, 2026-12-12: "Panes around
-	   the video for YouTube … We cannot risk violating YouTubes T and C's." */
+	   same stage is moved to a video that allows overlays. Panes go around
+	   the video for YouTube, so as not to risk violating YouTube's terms. */
 	Scrim.framed = function (doc) {
 		var p = doc && doc.video && doc.video.provider;
 		return !(Scrim.overlaysOk ? Scrim.overlaysOk(p) : p === 'file');
 	};
 
-	/* Transitions (1.31.0, Keith 2026-12-21: "we should be able to fade panes in and out, with
-	   adjustable fade settings. Transitions should get their own context-aware panels"). Each
+	/* Transitions (1.31.0): panes can fade in and out, with
+	   adjustable fade settings, and transitions get their own context-aware panels. Each
 	   one lists the settings it takes (params) and its own length and easing for In and Out;
 	   a cue's enterDur/enterEase and exitDur/exitEase override them. The keyframes are in
 	   scrim-panes.css. New transitions: add one here and its CSS rules. */

@@ -1,6 +1,6 @@
 /* FILE: scrim-panes.css
    PATH: network/wp-plugin/scrim/assets/scrim-panes.css
-   Styles for Scrim panes and cues (kratner/planning #81; model in scrim/MODEL.md).
+   Styles for Scrim panes and cues (model in scrim/MODEL.md).
    Loaded with scrim-panes.js only when the hero video has a stage. Pane geometry is
    relative (cue width in % of the stage, children in % of their parent, text in cqh of
    its pane), so a pane scales with the screen. */
