@@ -97,11 +97,11 @@ final class Scrim_Wall_Admin {
 	public static function menu() {
 		$new   = Scrim_Wall_Suggestions::counts()['new'] + Scrim_Wall_Suggestions::counts( Scrim_Wall_Highlights::KIND )['new'] + Scrim_Wall_Suggestions::counts( 'feedback' )['new'];
 		$badge = $new ? ' <span class="awaiting-mod">' . (int) $new . '</span>' : '';
-		add_menu_page( 'Channel Network', 'Channel Network' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 'dashicons-video-alt3', 26 );
+		add_menu_page( 'Scrim', 'Scrim' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 'dashicons-video-alt3', 26 );
 		// The page's own entry, first: without it the top-level link opens the first submenu
 		// (Scrim panes, since 1.10.0) and the queues and settings can't be reached (1.13.2).
 		// Named Settings (1.31.2): it holds every Channel Network setting, not only the queues.
-		add_submenu_page( self::SLUG, 'Channel Network', 'Settings' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 0 );
+		add_submenu_page( self::SLUG, 'Scrim', 'Settings' . $badge, 'manage_options', self::SLUG, [ __CLASS__, 'render' ], 0 );
 	}
 
 	public static function register_settings() {
@@ -129,7 +129,7 @@ final class Scrim_Wall_Admin {
 			'library'     => 'Import / export',
 			'settings'    => 'Settings',
 		];
-		echo '<div class="wrap"><h1>Channel Network</h1>';
+		echo '<div class="wrap"><h1>Scrim</h1>';
 		self::page_notice();
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $k => $label ) {

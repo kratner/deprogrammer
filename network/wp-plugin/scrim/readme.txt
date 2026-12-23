@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.32.0
+Stable tag: 1.32.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,9 +35,9 @@ Scrim works with any theme. The free **Scrim** theme is designed around it.
 == Installation ==
 
 1. Install and activate Scrim from Plugins > Add New, or upload the zip.
-2. Open **Channel Network > Scrim Studio** in the admin menu. The guided tour walks through
-   the first stage.
-3. For the video wall, go to **Channel Network > Settings**, pick the page that shows the
+2. Open **Scrim > Scrim Studio** in the admin menu. The guided tour walks through the
+   first stage.
+3. For the video wall, go to **Scrim > Settings**, pick the page that shows the
    wall, and add the channels it follows. A YouTube Data API key (optional) gives faster,
    fuller channel updates than the public RSS feeds.
 
@@ -50,7 +50,7 @@ console, YouTube Data API v3) adds channel names, avatars and more videos per re
 
 = Does Scrim add a credit link to my site? =
 
-Only if you ask it to. **Channel Network > Settings > Footer credit** adds "Made with Scrim" to the video
+Only if you ask it to. **Scrim > Settings > Footer credit** adds "Made with Scrim" to the video
 wall's footer. It is off by default.
 
 = Where is my data stored? =
@@ -109,6 +109,9 @@ WordPress's personal data export and erase tools.
 3. The video wall with a full-screen hero.
 
 == Changelog ==
+
+= 1.32.1 =
+* The admin menu is now called Scrim (it was Channel Network).
 
 = 1.32.0 =
 * Ready for the WordPress.org plugin directory: the video wall's classes, options, hooks,
