@@ -35,7 +35,7 @@ final class Scrim_Wall_Settings {
 			'notify_channels' => 1,      // … when a visitor suggests a channel (1.13.2)
 			'notify_feedback' => 1,      // … when someone writes in the suggestion box (1.13.2)
 			'support_url'      => '',    // Ko-fi (or other) support page; empty = no support links
-			'contact_url'      => '',    // the suggestion box's "Want to talk?" link; empty = no link
+			'contact_url'      => '',    // the suggestion box's "Want to talk?" link: https address or mailto:; empty = no link
 			'google_client_id' => '',    // OAuth client for Google sign-in; empty = Site Kit's Sign in with Google client
 			// 1.28.0: the wall's brand, moved here from the theme's Customize → Brand.
 			'wall_name'        => '',    // what the wall calls itself; empty = the host's name, else the site title
@@ -78,6 +78,17 @@ final class Scrim_Wall_Settings {
 		return 'rss';
 	}
 
+	/** A contact link: an https address, or an email address (stored as mailto:). '' when neither. */
+	public static function contact( $raw ) {
+		$raw   = trim( $raw );
+		$email = sanitize_email( preg_replace( '/^mailto:/i', '', $raw ) );
+		if ( '' !== $email && is_email( $email ) ) {
+			return 'mailto:' . $email;
+		}
+		$url = esc_url_raw( $raw, [ 'https' ] );
+		return 0 === strpos( $url, 'https://' ) && str_contains( (string) wp_parse_url( $url, PHP_URL_HOST ), '.' ) ? $url : '';
+	}
+
 	public static function sanitize( $input ) {
 		$d   = self::defaults();
 		$out = self::all();
@@ -100,8 +111,7 @@ final class Scrim_Wall_Settings {
 		$out['notify_feedback'] = empty( $input['notify_feedback'] ) ? 0 : 1;
 		$sup = esc_url_raw( trim( (string) ( $input['support_url'] ?? '' ) ), [ 'https' ] );
 		$out['support_url'] = 0 === strpos( $sup, 'https://' ) ? $sup : '';
-		$con = esc_url_raw( trim( (string) ( $input['contact_url'] ?? $out['contact_url'] ) ), [ 'https' ] );
-		$out['contact_url'] = 0 === strpos( $con, 'https://' ) ? $con : '';
+		$out['contact_url'] = self::contact( (string) ( $input['contact_url'] ?? $out['contact_url'] ) );
 		// The intro is the wall page's content, not an option (1.26.0): written there, never stored here.
 		if ( isset( $input['intro'] ) ) {
 			Scrim_Wall_Page::set_intro( (string) $input['intro'] );

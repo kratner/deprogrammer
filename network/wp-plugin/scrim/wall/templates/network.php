@@ -541,7 +541,14 @@ $scrim_wall_intro    = trim( (string) $scrim_wall_page->post_content );
 					<?php
 					/* translators: %d: character limit */
 					echo esc_html( sprintf( __( 'An idea for this page? Keep it short, %d characters. The curator reads every one.', 'scrim' ), Scrim_Wall_Suggestions::BRIEF ) );
-					if ( '' !== $scrim_wall_contact ) {
+					if ( 0 === strpos( $scrim_wall_contact, 'mailto:' ) ) {
+						$scrim_wall_contact_mail = antispambot( substr( $scrim_wall_contact, 7 ) );
+						echo ' ' . sprintf(
+							/* translators: %s: the curator's email address, as a link */
+							esc_html__( 'Want to talk? Email %s.', 'scrim' ),
+							'<a href="mailto:' . $scrim_wall_contact_mail . '">' . $scrim_wall_contact_mail . '</a>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- antispambot() output of a sanitized email.
+						);
+					} elseif ( '' !== $scrim_wall_contact ) {
 						$scrim_wall_contact_host = preg_replace( '/^www\./', '', (string) wp_parse_url( $scrim_wall_contact, PHP_URL_HOST ) );
 						$scrim_wall_contact_name = preg_match( '/(^|\.)substack\.com$/', $scrim_wall_contact_host ) ? 'Substack' : $scrim_wall_contact_host;
 						echo ' ' . sprintf(

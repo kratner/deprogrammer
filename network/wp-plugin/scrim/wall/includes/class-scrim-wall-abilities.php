@@ -243,7 +243,7 @@ class Scrim_Wall_Abilities {
 			[ 'type' => 'object', 'properties' => [
 				'intro'           => [ 'type' => 'string', 'maxLength' => 600, 'description' => 'The paragraph under the hero, above Highlighted (plain text; empty = none). Saved as the wall page\'s own content.' ],
 				'support_url'     => [ 'type' => 'string', 'description' => 'Where the "Support" links go (an https address; empty = no support links).' ],
-				'contact_url'     => [ 'type' => 'string', 'description' => 'Where the suggestion box\'s "Want to talk?" link goes (an https address; empty = no link).' ],
+				'contact_url'     => [ 'type' => 'string', 'description' => 'Where the suggestion box\'s "Want to talk?" link goes: an email address or an https address; empty = no link.' ],
 				'hero'            => [ 'type' => 'integer', 'enum' => [ 0, 1 ] ],
 				'showcase_kicker' => [ 'type' => 'string', 'maxLength' => 60, 'description' => 'The small label over a Showcase video\'s title in the hero (default "Showcase · Scrim overlays"; empty = no label). A stage\'s own info kicker wins over it.' ],
 				'hero_source'     => [ 'type' => 'string', 'enum' => [ 'highlight', 'showcase' ], 'description' => 'highlight = the first highlight (YouTube: panes go below it); showcase = the first Showcase video (a Scrim video: panes on top).' ],
