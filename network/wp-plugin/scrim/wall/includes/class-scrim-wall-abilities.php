@@ -22,7 +22,7 @@ class Scrim_Wall_Abilities {
 	public static function init() {
 		add_action( 'wp_abilities_api_categories_init', static function () {
 			wp_register_ability_category( 'scrim-wall', [
-				'label'       => 'Channel Network',
+				'label'       => 'Scrim video wall',
 				'description' => 'The video wall page: channel lineup, feeds, highlights, suggestions and settings.',
 			] );
 		} );
