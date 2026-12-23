@@ -89,8 +89,8 @@ if ( ! function_exists( 'scrim_block_styles' ) ) :
 			)
 		);
 
-		/* A Cover whose picture stays put behind the whole page while the text scrolls
-		   (0.4.3, Keith 2026-12-15). CSS: assets/css/scrim.css, "Fixed backdrop". */
+		/* A Cover whose picture stays put behind the whole page while the text scrolls.
+		   CSS: assets/css/scrim.css, "Fixed backdrop". */
 		register_block_style(
 			'core/cover',
 			array(
@@ -169,9 +169,8 @@ if ( ! function_exists( 'scrim_format_binding' ) ) :
 endif;
 
 /* ---------------------------------------------------------------------------------------
- * Scrim additions (0.1.0). Keith, 2026-12-13: "start the Scrim theme" (#98): Deprogrammer
- * is the first brand, set from the Site Editor (logo, colors, fonts, the Deprogrammer
- * style preset), and the theme works with the Scrim engine plugin (Channel Network).
+ * Scrim additions. The brand is set from the Site Editor (logo, colors, fonts, style
+ * presets); the theme works on its own and pairs with the optional Scrim plugin.
  * ------------------------------------------------------------------------------------- */
 
 /* Translations: languages/scrim.pot is the template; scrim-<locale>.mo files go beside it. */
@@ -193,9 +192,9 @@ add_filter(
 	}
 );
 
-/* The footer credit ("Made with Scrim · A Four Ounces project") follows the engine's
-   Footer credit setting, so one switch turns it off everywhere. Keith, 2026-12-12: visible
-   by default, and the site owner can turn it off. */
+/* The footer credit ("Made with Scrim · A Four Ounces project") is on by default. With the
+   Scrim plugin active it follows the plugin's Footer credit setting, so one switch turns it
+   off everywhere. */
 add_filter(
 	'render_block_core/paragraph',
 	function ( $html, $block ) {
@@ -222,21 +221,20 @@ add_action(
 );
 
 /**
- * The Scrim engine plugin (#98, 0.2.0): overlays, Scrim Studio, the abilities, CLI and MCP live
- * in the plugin, so they survive a theme switch. Until it's active, admins get a notice with a
- * one-click Activate link (or where to get it, if it isn't installed).
+ * The Scrim plugin is optional: it adds the video overlays, Scrim Studio, WP-CLI and MCP, which
+ * live in a plugin so they survive a theme switch. When it is installed but not active, admins
+ * get a notice with a one-click Activate link. Nothing is shown when it isn't installed.
  */
 function scrim_theme_engine_notice() {
 	if ( class_exists( 'Scrim_Model' ) || ! current_user_can( 'activate_plugins' ) ) {
 		return;
 	}
 	$file = 'scrim/scrim.php';
-	if ( file_exists( WP_PLUGIN_DIR . '/' . $file ) ) {
-		$url  = wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $file ) ), 'activate-plugin_' . $file );
-		$link = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Activate Scrim', 'scrim' ) . '</a>';
-	} else {
-		$link = esc_html__( 'Install it from the Scrim download (it comes with the theme).', 'scrim' );
+	if ( ! file_exists( WP_PLUGIN_DIR . '/' . $file ) ) {
+		return;
 	}
+	$url  = wp_nonce_url( self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $file ) ), 'activate-plugin_' . $file );
+	$link = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Activate Scrim', 'scrim' ) . '</a>';
 	printf(
 		'<div class="notice notice-info"><p>%s %s</p></div>',
 		esc_html__( 'The Scrim theme works with the Scrim plugin, which runs the video overlays, Scrim Studio, WP-CLI and MCP.', 'scrim' ),
@@ -245,17 +243,17 @@ function scrim_theme_engine_notice() {
 }
 add_action( 'admin_notices', 'scrim_theme_engine_notice' );
 
-/* The video wall takes its accent colors from the Site Editor palette (0.4.0, #110). */
+/* The video wall takes its accent colors from the Site Editor palette . */
 require_once get_template_directory() . '/inc/brand.php';
 
-/* The video wall's look for the whole site: tokens, light/dark, header and footer (0.4.0, #110). */
+/* The video wall's look for the whole site: tokens, light/dark, header and footer. */
 require_once get_template_directory() . '/inc/chrome.php';
 
-/* The site's menus, submenus and sections; adopting the previous theme's menus (0.4.0, #110). */
+/* The site's menus, submenus and sections; adopting the previous theme's menus. */
 require_once get_template_directory() . '/inc/menus.php';
 
-/* Title card: a post's title drawn as a card in real type (0.4.5, kratner/planning #125). */
+/* Title card: a post's title drawn as a card in real type. */
 require_once get_template_directory() . '/inc/title-card.php';
 
-/* One-time steps when the theme updates (0.4.0: the old Deprogrammer preset → the new one). */
+/* One-time steps when the theme updates. */
 require_once get_template_directory() . '/inc/upgrade.php';

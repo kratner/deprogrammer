@@ -3,9 +3,8 @@
  * FILE: title-card.php
  * PATH: network/wp-theme/scrim/inc/title-card.php
  *
- * Title card (theme 0.4.5, kratner/planning #125). Keith, 2026-12-21: an article showed its title
- * twice (the theme's title and a title-card picture), and the picture couldn't be selected or read
- * by a screen reader; he asked for the card in real type, as a theme option.
+ * Title card: a post's title drawn as a card in real type, so it can be selected, read by a
+ * screen reader and indexed, unlike a title baked into a picture.
  *
  * Turn it on per post or page in the editor: Post settings → Title card. On that post's own page the
  * title is drawn as a card in place of the plain title and the featured image:

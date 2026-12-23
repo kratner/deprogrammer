@@ -3,19 +3,17 @@
  * FILE: menus.php
  * PATH: network/wp-theme/scrim/inc/menus.php
  *
- * The site's menus and sections (kratner/planning #110, theme 0.4.0). Keith, 2026-12-14: set
- * the admin up "the most elegant way" so the test bed matches deprogrammer.org, then apply the
- * theme there "and configure it to match its original site layout".
+ * The site's menus and sections.
  *
  * Everything comes from places WordPress already has; nothing is set page by page:
  * - Header menu and footer links: a Navigation menu (Appearance → Editor → Navigation), picked
- *   on the Site menu and Footer blocks in the Site Editor. Not picked: the menus the previous
+ *   on the header's and footer's Navigation blocks in the Site Editor. Not picked: the menus the previous
  *   theme's header and footer used, adopted when the site switches to Scrim (scrim_adopt_menus).
  *   Still nothing: the newest Navigation menu (what a Navigation block without a menu shows).
  * - Submenus: dropdowns in the bar, groups in the narrow-screen panel.
  * - The bar's section ("/ Data", "/ Articles"): the top-level menu item the page sits under.
  *   Posts belong to the item that lists them (the posts page, or a page with a post list).
- *   Pages that print their own bar (the video wall, the aid-cuts tracker, AI Progress) get the
+ *   Pages that print their own bar (such as the Scrim plugin's video wall) get the
  *   same through the scrim_site_section filter.
  *
  * The menu is one component: scrim_render_site_menu() prints its markup and, once per page, its
@@ -56,13 +54,14 @@ function scrim_expand_patterns( array $blocks, $depth = 0 ) {
 	return $out;
 }
 
-/** The first block named $name in a block list (depth-first), or null. */
-function scrim_find_block( array $blocks, $name ) {
+/** The first core/navigation block with slot class $slot (or an old block named $legacy), or null. */
+function scrim_find_slot( array $blocks, $slot, $legacy = '' ) {
 	foreach ( $blocks as $b ) {
-		if ( ( $b['blockName'] ?? '' ) === $name ) {
+		$name = (string) ( $b['blockName'] ?? '' );
+		if ( ( 'core/navigation' === $name && scrim_has_slot( $b, $slot ) ) || ( '' !== $legacy && $legacy === $name ) ) {
 			return $b;
 		}
-		$in = scrim_find_block( $b['innerBlocks'] ?? [], $name );
+		$in = scrim_find_slot( $b['innerBlocks'] ?? [], $slot, $legacy );
 		if ( $in ) {
 			return $in;
 		}
@@ -82,8 +81,8 @@ function scrim_menu_source( $which, $ref = 0 ) {
 	if ( isset( $cache[ $which ] ) ) {
 		return $cache[ $which ];
 	}
-	// 1. The pick on the block in this theme's header or footer part.
-	$block = scrim_find_block( scrim_part_blocks( $which ), 'header' === $which ? 'scrim/site-menu' : 'scrim/footer' );
+	// 1. The pick on the Navigation block in this theme's header or footer part.
+	$block = scrim_find_slot( scrim_part_blocks( $which ), 'header' === $which ? 'scrim-menu-slot' : 'scrim-footer-slot', 'header' === $which ? 'scrim/site-menu' : 'scrim/footer' );
 	$pick  = (int) ( $block['attrs']['ref'] ?? 0 );
 	if ( $pick && 'publish' === get_post_status( $pick ) ) {
 		return $cache[ $which ] = [ 'ref' => $pick ];

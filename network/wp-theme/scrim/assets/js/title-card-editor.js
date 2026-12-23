@@ -1,11 +1,10 @@
 /* FILE: title-card-editor.js
    PATH: network/wp-theme/scrim/assets/js/title-card-editor.js
-   Post settings → "Title card" (theme 0.4.5, kratner/planning #125): turn the card on, pick the
+   Post settings → "Title card" (theme 0.4.5): turn the card on, pick the
    words shown in the accent color, and write the line under the title. Saves the post meta that
    inc/title-card.php reads. No build step: plain wp.* globals.
 
-   0.4.6 (Keith, 2026-12-22: "build the editor preview"; he couldn't see where the small line is
-   split from the rest): while the card is on, the editor canvas shows a live preview of the card
+   0.4.6: while the card is on, the editor canvas shows a live preview of the card
    above the title, drawn with the same markup and styles as the page, and the panel spells out
    the split. The title is still edited as one line of text; the text before its first ": " is
    the small line. The preview is decoration (aria-hidden, not editable, never saved). */

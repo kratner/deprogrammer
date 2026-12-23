@@ -3,13 +3,11 @@
  * FILE: brand.php
  * PATH: network/wp-theme/scrim/inc/brand.php
  *
- * The brand, set in one place each (kratner/planning #110, theme 0.4.0):
+ * The brand, set in one place each:
  * - Colors: Appearance → Editor → Styles → Colors. "Accent" is the light-mode accent and
  *   "Accent (dark mode)" the dark-mode one, also used for the panels over videos. The video
  *   wall takes both from here, so the wall and the rest of the site always match.
  * - Name and logos: Scrim → Settings → Wall (the plugin), with the Site Logo as the fallback.
- *
- * Appearance → Customize → Brand (0.3.x) is gone; inc/upgrade.php moves its old values once.
  *
  * @package WordPress
  * @subpackage Scrim

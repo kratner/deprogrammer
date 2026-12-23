@@ -1,6 +1,6 @@
 /* FILE: scrim.js
    PATH: network/wp-theme/scrim/assets/js/scrim.js
-   The light/dark toggle in the header (theme 0.4.0, kratner/planning #110). Works like the
+   The light/dark toggle in the header (theme 0.4.0). Works like the
    wall's: the page follows the system until the visitor picks; the choice is saved as
    localStorage "cn-theme" (the wall's key) and applied before first paint by an inline <head>
    script (inc/chrome.php). The button is hidden in the HTML so it only shows when this runs.

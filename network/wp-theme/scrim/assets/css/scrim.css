@@ -1,7 +1,6 @@
 /* FILE: scrim.css
    PATH: network/wp-theme/scrim/assets/css/scrim.css
-   The video wall's look for the whole site (theme 0.4.0, kratner/planning #110).
-   Keith, 2026-12-14: "the rest of the site adopts the wall's look".
+   The video wall's look for the whole site.
 
    - Tokens: the same values as the wall's --cn-* tokens (wp-plugin/scrim/wall/assets/network.css),
      as --scrim-*. theme.json's palette points at them, so every block color follows light/dark.
@@ -241,13 +240,10 @@ body.admin-bar .wp-block-cover.scrim-intro { min-height: calc(100svh - 58px - 32
 .scrim-intro .wp-block-button.is-style-outline > .wp-block-button__link { color: #fff; border-color: rgb(255 255 255 / 55%); background: rgb(255 255 255 / 6%); }
 .scrim-intro .wp-block-button.is-style-outline > .wp-block-button__link:hover { border-color: #fff; background: rgb(255 255 255 / 12%); }
 .scrim-intro img.wp-block-cover__image-background { object-position: center 35%; }
-/* Portrait screens: keep the image's light in view above the text (Keith's hero image has it right of center). */
+/* Portrait screens: keep the image's light in view above the text (for a picture whose light is right of center). */
 @media (max-aspect-ratio: 1/1) { .scrim-intro img.wp-block-cover__image-background { object-position: 78% 30%; } }
 
 /* ---------- Fixed backdrop: a Cover block style (0.4.3) ----------
-   Keith, 2026-12-15, on deprogrammer.org's home page: "the hero image ... should not scroll; only
-   text should scroll. Text starting at 'our mission' should be left-aligned since the hero image
-   occupies the right side of the screen."
    Pick "Fixed backdrop" in a Cover block's Styles. Its picture (and its own overlay) stay put behind
    the whole page; the cover's text and everything after it scroll over the picture.
    - One left edge: the cover's text and the page's text start at --scrim-bd-x, the header logo's
@@ -311,8 +307,7 @@ body:not(.editor-styles-wrapper) .is-layout-constrained:has(> .is-style-scrim-ba
 body:not(.editor-styles-wrapper):has(.is-style-scrim-backdrop) .wp-site-blocks > footer { margin-block-start: 0 !important; }
 
 /* ---------- Form fields (0.4.4): the shadcn/ui look ----------
-   Keith, 2026-12-15: "modernize the form field ui elements; let's employ a ui library such as
-   shadcn/ui". shadcn/ui is React + Tailwind components; WordPress and Contact Form 7 print plain
+   shadcn/ui is React + Tailwind components; WordPress and Contact Form 7 print plain
    HTML, so this carries shadcn's design (Input, Textarea, Select, Label, Button, Alert) over to
    that HTML in CSS, on the site's own tokens, so it follows light and dark.
    - Fields: full width, 40px tall, 10px corners, a hairline border and a faint fill; a soft
@@ -388,7 +383,7 @@ body:not(.editor-styles-wrapper):has(.is-style-scrim-backdrop) .wp-site-blocks >
 	border-color: color-mix(in srgb, var(--scrim-danger) 55%, transparent) !important; background: color-mix(in srgb, var(--scrim-danger) 10%, transparent);
 }
 
-/* ---------- Title card (0.4.5, kratner/planning #125) ----------
+/* ---------- Title card (0.4.5) ----------
    A post with Title card on (Post settings → Title card) shows its title as this card, in real type,
    in place of the plain title and the featured image (inc/title-card.php). Always dark, like a video
    still; a site restyles it through the --scrim-card-* variables. Sizes are px/vw, never rem. */

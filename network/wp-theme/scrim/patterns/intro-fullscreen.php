@@ -10,8 +10,7 @@
  * FILE: intro-fullscreen.php
  * PATH: network/wp-theme/scrim/patterns/intro-fullscreen.php
  *
- * 0.4.2 (kratner/planning #110). Keith, 2026-12-14: "deprogrammer.org home page needs visuals,
- * maybe a full screen background image". WordPress's own Cover block, so everything is edited
+ * WordPress's own Cover block, so everything is edited
  * in the page editor: the picture is the page's featured image (Page → Featured image), the
  * words and buttons are ordinary blocks. Use it on a page with the "Page No Title" template so
  * the intro meets the top bar. scrim.css sizes it to the screen below the bar.
