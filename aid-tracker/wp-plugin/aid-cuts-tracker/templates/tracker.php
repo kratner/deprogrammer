@@ -105,6 +105,18 @@ $site_logo = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site_lo
 				?>
 			<?php endif; ?>
 		</p>
+		<p class="act-pub">
+			<?php
+			// Eastern time: the site's clock is UTC, which would show the next day for an evening publish.
+			$act_pub_ts = (int) get_post_timestamp( $act_page );
+			$act_pub_tz = new DateTimeZone( 'America/New_York' );
+			printf(
+				/* translators: %s: publish date */
+				esc_html__( 'Published %s', 'aid-cuts-tracker' ),
+				'<time datetime="' . esc_attr( wp_date( 'c', $act_pub_ts, $act_pub_tz ) ) . '">' . esc_html( wp_date( 'F j, Y', $act_pub_ts, $act_pub_tz ) ) . '</time>'
+			);
+			?>
+		</p>
 
 		<div class="act-tiles">
 			<div class="act-tile act-tile-proj">
