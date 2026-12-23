@@ -99,6 +99,8 @@ a.act-crumb:hover { text-decoration: underline; }
 .act-kicker { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--act-muted); }
 .act-h1 { margin: 0 0 12px; font-size: clamp(30px, 5vw, 48px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 800; }
 .act-lede { margin: 0 0 24px; max-width: 760px; font-size: clamp(16px, 1.6vw, 19px); color: var(--act-ink-2); }
+/* Publish date, just below the hero lede (pulled up into the lede's bottom margin). */
+.act-pub { margin: -12px 0 24px; font-size: 14px; color: var(--act-muted); }
 .act-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .act-tile { background: var(--act-surface); border: 1px solid var(--act-line); border-radius: var(--act-r); padding: 16px 16px 14px; border-top: 4px solid var(--act-line); }
 .act-tile-proj { border-top-color: var(--act-proj); }
