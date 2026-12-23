@@ -3,30 +3,42 @@ Contributors: Four Ounces
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.6
+Stable tag: 0.4.7
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
 == Description ==
 
-Scrim is a video network theme: a wall of channels and highlighted videos with a full-width
-hero, and timed overlay panes ("scrims") that sit over the picture.
+Scrim is a block theme for video sites, with light and dark modes. A toggle in the header
+switches between them and remembers each visitor's choice.
 
-It works with the Scrim engine plugin (Channel Network), which adds the video wall, the
-suggestions queue and its admin approvals, Scrim Studio, WP-CLI (`wp scrim ...`) and the MCP
-abilities. Keeping those in a plugin means your channels, videos and overlays survive a
-theme switch.
+* A compact top bar: your logo, the section the page belongs to ("/ Articles"), the site
+  menu with dropdown submenus, and the light/dark toggle. On phones the menu folds into a
+  button and the logo becomes its small mark.
+* A footer with your logo, your footer links and a small "Made with Scrim" credit.
+* Title cards: a post's title set as a large card in real type, with a small line above it
+  and accent-colored words.
+* A full-screen intro pattern and a "Fixed backdrop" style for the Cover block.
+* Form fields with a clean, modern look in light and dark, including Contact Form 7 forms.
 
 Brand it from Appearance > Editor > Styles: your logo, colors and fonts, or start from a
-style preset. The first preset is Deprogrammer (deprogrammer.org).
+style preset. Pick the header and footer menus on their Navigation blocks in the Site Editor;
+left empty, they keep the menus your previous theme's header and footer used.
 
-The header and footer show your site logo (or the site name when there is no logo). The
-footer carries a "Made with Scrim · A Four Ounces project" credit; turn it off in the
-engine's settings (Footer credit) or remove it in the Site Editor.
+The footer carries a small "Made with Scrim · A Four Ounces project" credit. The Scrim
+plugin's Footer credit setting turns it off.
 
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.7 =
+* The header and footer are built from WordPress's own blocks (Site Logo, Paragraph,
+  Navigation, Custom HTML), so they can be edited in the Site Editor with no theme-specific
+  blocks. Headers and footers saved with the old blocks are converted once on update,
+  keeping the menus picked on them; each converted part keeps a revision.
+* The plugin notice only appears when the Scrim plugin is installed but not active.
+* Old one-time steps from 0.4.0 removed (every site has run them).
 
 = 0.4.6 =
 * Title card preview in the editor: while a post's title card is on, the editor shows the card above
@@ -152,160 +164,8 @@ Source: https://fonts.google.com/specimen/Big+Shoulders+Display (latin and latin
 
 === Images ===
 
-Northern Buttercups.
-Free public domain CC0 image.
-northern-buttercups-flowers.webp
-https://www.rawpixel.com/image/8802603
-
-License: CC0 https://creativecommons.org/publicdomain/zero/1.0/
 Small totara tree on ridge above Long Point, Porirua Harbour, by Leslie Adkin.
 Free public domain CC0 image.
 404-image.webp
 https://www.rawpixel.com/image/13029755
-
-Old gray paris map.
-Free public domain CC0 image.
-location.webp
-https://www.rawpixel.com/image/6033837
-
-Delphinium (Larkspur).
-Free public domain CC0 image.
-delphinium-flowers.webp
-https://www.rawpixel.com/image/2224378
-
-Campanula Alliariifolia (Cornish Bellflower).
-Free public domain CC0 image.
-campanula-alliariifolia-flower.webp
-https://www.rawpixel.com/image/2222755
-
-Centaurea Ruthenica(Star Thristle).
-Free public domain CC0 image.
-star-thristle-flower.webp
-https://www.rawpixel.com/image/2211732
-
-Botany flowers.
-Free public domain CC0 image.
-botany-flowers.webp
-botany-flowers-closeup.webp
-https://www.rawpixel.com/image/8812207
-
-Person typing on a typewriter.
-Free public domain CC0 image.
-typewriter.webp
-https://www.rawpixel.com/image/12240004/photo-image-face-person-technology
-
-Woman wearing a traditional nurse's cap, photographed from behind.
-nurse.webp
-Free public domain CC0 image.
-https://www.rawpixel.com/image/8782633/photo-image-person-white
-
-Woman splashing water, at Lake George.
-woman-splashing-water.webp
-Free public domain CC0 image.
-https://www.rawpixel.com/image/9758986/photo-image-people-art-vintage
-
-Man in hat, standing in front of a building.
-man-in-hat.webp
-Free public domain CC0 image.
-https://www.slam.org/collection/objects/62642/
-
-African Woman by Pascal Sébah and Jean Pascal Sébah
-Free public domain CC0 image.
-agenda-img-4.webp
-https://www.rawpixel.com/image/14263497
-
-Two Girls, Mill Workers by Lewis W Hine.
-Free public domain CC0 image.
-link-in-bio-background.webp
-https://www.rawpixel.com/image/14265869
-
-Cliff Palace, Mesa Verde National Park, Colorado (vertical orientation)
-Free public domain CC0 image.
-poster-image-background.webp
-ruins-image.webp
-https://www.rawpixel.com/image/8802835
-
-Flower meadow in Llano, Texas.
-Free public domain CC0 image.
-coming-soon-bg-image.webp
-flower-meadow-square.webp
-services-subscriber-photo.webp
-https://www.rawpixel.com/image/8800058
-
-Hibiscus flower.
-Free public domain CC0 image.
-grid-flower-1.webp
-red-hibiscus-closeup.webp
-https://www.rawpixel.com/image/8799471
-
-Phacelia tanacetifolia (Lacy Phacelia) enlarged 4 times from Urformen der Kunst (1928) by Karl Blossfeldt.
-Free public domain CC0 image.
-grid-flower-2.webp
-https://www.rawpixel.com/image/2222743
-
-At Hawaiian Greenhouse, Inc, near Pahoa, anthuriums grow under a sun screen.
-Free public domain CC0 image.
-category-anthuriums.webp
-https://www.rawpixel.com/image/8799473
-
-Sunflower
-Free public domain CC0 image.
-category-sunflowers.webp
-https://www.rawpixel.com/image/8799614
-
-Detail of cactus "Saguaros, Saguro National Monument," Arizona. Photographer: Adams, Ansel, 1902-1984
-Free public domain CC0 image.
-category-cactus.webp
-https://www.rawpixel.com/image/8799351
-
-Vash Gon - Jicarilla by Edward S Curtis.
-Free public domain CC0 image.
-vash-gon-square.webp
-https://www.rawpixel.com/image/14262822
-
-One of the 40 Or More Species of Coral at John Pennekamp Coral Reef State Park, a Few Miles Off Key Largo.
-Free public domain CC0 image.
-coral-square.webp
-https://www.rawpixel.com/image/8799931
-
-Parthenon op de Akropolis in Athene (westzijde) (c. 1880 - c. 1890) by Rhomaides Frères.
-Free public domain CC0 image.
-parthenon-square.webp
-https://www.rawpixel.com/image/13759051
-
-Near East Dallas Creek, 05/1972. Photographer: Norton, Boyd.
-Free public domain CC0 image.
-dallas-creek-square.webp
-https://www.rawpixel.com/image/8802688
-
-Marshland birds at the Lake Havasu National Wildlife Refuge.
-Free public domain CC0 image.
-marshland-birds-square.webp
-https://www.rawpixel.com/image/8799403
-
-Photograph - New York [Portrait - Washington Square] by Paul Strand.
-Free public domain CC0 image.
-hero-podcast.webp
-https://www.rawpixel.com/image/14264288
-
-Evening Breeze by Asahachi Kono.
-Free public domain CC0 image.
-link-in-bio-image
-https://www.rawpixel.com/image/14262995
-
-Bust by Mathew brady.
-Free public domain CC0 image.
-book-image-landing.webp
-book-image.webp
-https://www.rawpixel.com/image/8799536
-Book template by Beatriz Fialho, public domain.
-
-Flora of Akaka Falls State Park.
-Free public domain CC0 image.
-akaka-falls-state-park-flora.webp
-https://www.rawpixel.com/image/8802845
-
-Closeup of plantlife in the Malibu Canyon area of the Santa Monica Mountains.
-Free public domain CC0 image.
-malibu-plantlife.webp
-https://www.rawpixel.com/image/8799918
+License: CC0 https://creativecommons.org/publicdomain/zero/1.0/
