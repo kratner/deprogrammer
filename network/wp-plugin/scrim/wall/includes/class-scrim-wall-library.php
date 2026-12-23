@@ -1,10 +1,10 @@
 <?php
 /**
- * FILE: class-cn-library.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-library.php
+ * FILE: class-scrim-wall-library.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-library.php
  *
- * The wall's library as one portable file, `scrim-library.json` (kratner/planning #98,
- * Scrim 1.25.0): categories, channels and highlighted videos. Export writes it; import reads
+ * The wall's library as one portable file, `scrim-library.json` (Scrim
+ * 1.25.0): categories, channels and highlighted videos. Export writes it; import reads
  * it, shows what would change (dry run), then adds and updates. Import never deletes.
  *
  * Format (version 1):
@@ -41,21 +41,21 @@
  * - Not in the file: Scrim stages, panes and videos (scrim/export bundles carry those), the
  *   watch history (the host's data), settings and suggestions.
  *
- * Keith, 2026-12-13: stored names stay cn_* until the rename step, so this is
- * `channel-network/library-*` and `wp channel-network library` for now.
+ * Stored names stay cn_* until the rename step, so this is
+ * `scrim-wall/library-*` and `wp scrim wall library` for now.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Library {
+final class Scrim_Wall_Library {
 
-	const OPTION  = 'cn_library';
+	const OPTION  = 'scrim_wall_library';
 	const FORMAT  = 'scrim-library';
 	const VERSION = 1;
 	const MAX     = 2000; // rows per list in one file
 
 	public static function init() {
-		add_filter( 'cn_lineup', [ __CLASS__, 'merge' ], 5 ); // before wp-admin additions (10)
+		add_filter( 'scrim_wall_lineup', [ __CLASS__, 'merge' ], 5 ); // before wp-admin additions (10)
 	}
 
 	/**
@@ -73,10 +73,10 @@ final class CN_Library {
 		];
 	}
 
-	/** Save the stored library (every key; CN_Categories and import both go through here). */
+	/** Save the stored library (every key; Scrim_Wall_Categories and import both go through here). */
 	public static function store( array $lib ) {
 		update_option( self::OPTION, array_merge( self::stored(), $lib ), false );
-		CN_Lineup::reset();
+		Scrim_Wall_Lineup::reset();
 	}
 
 	/** `cn_lineup` filter: imported categories and channels win over the host's copy. */
@@ -127,7 +127,7 @@ final class CN_Library {
 			'version'    => self::VERSION,
 			'exported'   => gmdate( 'c' ),
 			'source'     => home_url( '/' ),
-			'categories' => array_map( static fn( $c ) => [ 'key' => (string) $c['key'], 'label' => (string) $c['label'] ], CN_Lineup::categories() ),
+			'categories' => array_map( static fn( $c ) => [ 'key' => (string) $c['key'], 'label' => (string) $c['label'] ], Scrim_Wall_Lineup::categories() ),
 			'channels'   => array_map( static function ( $c ) {
 				$prov = Scrim_Providers::channel_provider( (string) $c['channelId'] );
 				$row  = [
@@ -136,7 +136,7 @@ final class CN_Library {
 					'name'     => (string) $c['name'],
 					'url'      => (string) $c['url'],
 					'category' => (string) $c['category'],
-					'weight'   => CN_Lineup::weight( $c ),
+					'weight'   => Scrim_Wall_Lineup::weight( $c ),
 				];
 				if ( ! empty( $c['network'] ) ) {
 					$row['network'] = (string) $c['network'];
@@ -145,10 +145,10 @@ final class CN_Library {
 					$row['also'] = array_values( array_column( $c['mergedFanChannels'], 'channelId' ) );
 				}
 				return $row;
-			}, CN_Lineup::channels() ),
+			}, Scrim_Wall_Lineup::channels() ),
 			'videos'     => array_map( static fn( $h ) => array_filter( [
-				'provider'   => CN_Highlights::provider_of( $h['id'] )[0],
-				'id'         => CN_Highlights::provider_of( $h['id'] )[1],
+				'provider'   => Scrim_Wall_Highlights::provider_of( $h['id'] )[0],
+				'id'         => Scrim_Wall_Highlights::provider_of( $h['id'] )[1],
 				'thumb'      => (string) ( $h['thumb'] ?? '' ),
 				'channel_url' => (string) ( $h['channel_url'] ?? '' ),
 				'title'      => (string) ( $h['title'] ?? '' ),
@@ -159,7 +159,7 @@ final class CN_Library {
 				'fresh_from' => $iso( $h['fresh_from'] ?? 0 ),
 				'pinned'     => ! empty( $h['pinned'] ) ?: null,
 				'archived'   => ! empty( $h['archived'] ) ?: null,
-			], static fn( $v ) => null !== $v && '' !== $v ), CN_Highlights::all() ),
+			], static fn( $v ) => null !== $v && '' !== $v ), Scrim_Wall_Highlights::all() ),
 		];
 	}
 
@@ -176,14 +176,14 @@ final class CN_Library {
 			$lib = json_decode( $lib, true );
 		}
 		if ( ! is_array( $lib ) || self::FORMAT !== ( $lib['format'] ?? '' ) ) {
-			return new WP_Error( 'cn_library_format', 'Not a scrim-library file (its "format" must be "scrim-library").' );
+			return new WP_Error( 'scrim_wall_library_format', 'Not a scrim-library file (its "format" must be "scrim-library").' );
 		}
 		if ( (int) ( $lib['version'] ?? 0 ) < 1 || (int) $lib['version'] > self::VERSION ) {
-			return new WP_Error( 'cn_library_version', sprintf( 'This site reads scrim-library version %d; the file is version %s.', self::VERSION, (string) ( $lib['version'] ?? '?' ) ) );
+			return new WP_Error( 'scrim_wall_library_version', sprintf( 'This site reads scrim-library version %d; the file is version %s.', self::VERSION, (string) ( $lib['version'] ?? '?' ) ) );
 		}
 		foreach ( [ 'categories', 'channels', 'videos' ] as $k ) {
 			if ( isset( $lib[ $k ] ) && ( ! is_array( $lib[ $k ] ) || count( $lib[ $k ] ) > self::MAX ) ) {
-				return new WP_Error( 'cn_library_list', sprintf( '"%s" must be a list of at most %d rows.', $k, self::MAX ) );
+				return new WP_Error( 'scrim_wall_library_list', sprintf( '"%s" must be a list of at most %d rows.', $k, self::MAX ) );
 			}
 		}
 		$store = self::stored();
@@ -191,7 +191,7 @@ final class CN_Library {
 
 		// Categories.
 		$r        = self::report();
-		$have     = array_column( CN_Lineup::categories(), null, 'key' );
+		$have     = array_column( Scrim_Wall_Lineup::categories(), null, 'key' );
 		$cat_keys = array_flip( array_keys( $have ) );
 		$lib_cats = array_column( $store['categories'], null, 'key' );
 		$touched  = []; // category keys this file adds or changes
@@ -219,7 +219,7 @@ final class CN_Library {
 
 		// Channels.
 		$r        = self::report();
-		$have     = CN_Lineup::by_id();
+		$have     = Scrim_Wall_Lineup::by_id();
 		$lib_chs  = array_column( $store['channels'], null, 'channelId' );
 		$seen     = [];
 		$handles  = []; // @handle -> channel id, so a row given by URL matches without a lookup
@@ -228,7 +228,7 @@ final class CN_Library {
 				$handles[ strtolower( rawurldecode( $m[1] ) ) ] = $hid;
 			}
 		}
-		$weights  = array_map( [ 'CN_Lineup', 'weight' ], array_values( $have ) );
+		$weights  = array_map( [ 'Scrim_Wall_Lineup', 'weight' ], array_values( $have ) );
 		sort( $weights );
 		$median   = $weights ? $weights[ intdiv( count( $weights ), 2 ) ] : 50;
 		foreach ( (array) ( $lib['channels'] ?? [] ) as $i => $c ) {
@@ -275,7 +275,7 @@ final class CN_Library {
 					$r['added'][] = ( '' !== $name ? $name : $url ) . ' (looked up on import)';
 					continue;
 				}
-				$found = CN_Lineup_Admin::resolve( $url );
+				$found = Scrim_Wall_Lineup_Admin::resolve( $url );
 				if ( is_wp_error( $found ) ) {
 					$skip( $found->get_error_message() );
 					continue;
@@ -285,7 +285,7 @@ final class CN_Library {
 				$url  = $found['url'];
 			}
 			if ( 'vimeo' === $prov && ! isset( $have[ $cid ] ) && ! isset( $seen[ $cid ] ) && ! $dry_run ) {
-				$found = CN_Lineup_Admin::resolve_vimeo( $cid ); // a new Vimeo channel: check its feed is there, and take its name
+				$found = Scrim_Wall_Lineup_Admin::resolve_vimeo( $cid ); // a new Vimeo channel: check its feed is there, and take its name
 				if ( is_wp_error( $found ) ) {
 					$skip( $found->get_error_message() );
 					continue;
@@ -303,7 +303,7 @@ final class CN_Library {
 				'url'       => '' !== $url ? $url : (string) ( $cur['url'] ?? Scrim_Providers::channel_url( $cid ) ),
 				'channelId' => $cid,
 				'category'  => $cat,
-				'weight'    => isset( $c['weight'] ) ? max( 1, min( 100, (int) $c['weight'] ) ) : ( $cur ? CN_Lineup::weight( $cur ) : max( 1, (int) $median ) ),
+				'weight'    => isset( $c['weight'] ) ? max( 1, min( 100, (int) $c['weight'] ) ) : ( $cur ? Scrim_Wall_Lineup::weight( $cur ) : max( 1, (int) $median ) ),
 			];
 			if ( ! empty( $c['network'] ) ) {
 				$row['network'] = mb_substr( sanitize_text_field( (string) $c['network'] ), 0, 120 );
@@ -319,7 +319,7 @@ final class CN_Library {
 			}
 			$diff = [];
 			foreach ( [ 'name', 'url', 'category', 'weight', 'network' ] as $f ) {
-				if ( isset( $row[ $f ] ) && (string) $row[ $f ] !== (string) ( 'weight' === $f ? CN_Lineup::weight( $cur ) : ( $cur[ $f ] ?? '' ) ) ) {
+				if ( isset( $row[ $f ] ) && (string) $row[ $f ] !== (string) ( 'weight' === $f ? Scrim_Wall_Lineup::weight( $cur ) : ( $cur[ $f ] ?? '' ) ) ) {
 					$diff[] = $f;
 				}
 			}
@@ -337,7 +337,7 @@ final class CN_Library {
 
 		// Videos -> Highlights.
 		$r     = self::report();
-		$list  = CN_Highlights::all();
+		$list  = Scrim_Wall_Highlights::all();
 		$at    = array_flip( array_column( $list, 'id' ) );
 		$seen  = [];
 		$time  = static function ( $v ) {
@@ -362,8 +362,8 @@ final class CN_Library {
 			if ( 'vimeo' === $prov && ctype_digit( $raw ) ) {
 				$raw = 'vimeo:' . $raw;
 			}
-			$id = CN_Highlights::video_id( $raw );
-			if ( '' === $id || CN_Highlights::provider_of( $id )[0] !== $prov ) {
+			$id = Scrim_Wall_Highlights::video_id( $raw );
+			if ( '' === $id || Scrim_Wall_Highlights::provider_of( $id )[0] !== $prov ) {
 				$skip( 'vimeo' === $prov ? 'needs a Vimeo video id or link' : 'needs a YouTube video id or link' );
 				continue;
 			}
@@ -415,7 +415,7 @@ final class CN_Library {
 					$r['added'][] = ( '' !== $row['title'] ? $row['title'] : $id ) . ' (' . ( '' === $row['title'] ? 'title' : 'picture' ) . ' looked up on import)';
 					continue;
 				}
-				$meta = CN_Highlights::lookup( $id );
+				$meta = Scrim_Wall_Highlights::lookup( $id );
 				if ( ! $meta && '' === $row['title'] ) {
 					$skip( sprintf( 'no title, and %s didn\'t return the video', Scrim_Providers::label( $prov ) ) );
 					continue;
@@ -451,11 +451,11 @@ final class CN_Library {
 				$store['removed_categories'] = array_values( array_diff( $store['removed_categories'], array_keys( $touched ) ) );
 				self::store( [ 'categories' => array_values( $lib_cats ), 'channels' => array_values( $lib_chs ), 'removed_categories' => $store['removed_categories'] ] );
 				if ( $out['channels']['added'] ) {
-					$out['next'] = 'New channels\' videos arrive at the next feed refresh (or run channel-network/refresh-feeds now).';
+					$out['next'] = 'New channels\' videos arrive at the next feed refresh (or run scrim-wall/refresh-feeds now).';
 				}
 			}
 			if ( $out['videos']['added'] || $out['videos']['updated'] ) {
-				CN_Highlights::put( $list );
+				Scrim_Wall_Highlights::put( $list );
 			}
 		}
 		return $out;
@@ -478,6 +478,6 @@ final class CN_Library {
 	/** Forget everything imported into the lineup (highlights are left as they are). */
 	public static function reset() {
 		delete_option( self::OPTION );
-		CN_Lineup::reset();
+		Scrim_Wall_Lineup::reset();
 	}
 }

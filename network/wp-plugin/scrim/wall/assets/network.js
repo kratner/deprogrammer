@@ -10,7 +10,7 @@
 (function () {
 	'use strict';
 
-	/* Each .cn-feed is one stream: "Recently watched" (what Keith actually watched) and
+	/* Each .cn-feed is one stream: "Recently watched" (what the site owner actually watched) and
 	   "Latest from the network" (new uploads, data-sortable). Category chips filter both;
 	   the first feed with at least 3 matching videos gets the large lead card. */
 	var feeds = Array.prototype.slice.call(document.querySelectorAll('.cn-feed')).map(function (el) {
@@ -259,11 +259,11 @@
 			track('video_play', openInfo);
 		});
 
-		/* Scrims in the player (1.14.0; Keith, 2026-12-11: "Hero + the video player"). A video
+		/* Scrims in the player (1.14.0): scrims play on the hero and in the video player. A video
 		   with a live stage plays in a YouTube API player (controls and sound, as usual) with
 		   its panes over it, on the player's own clock. Anything missing: the plain player. */
-		/* window.CN: the 'var CN' further down is hoisted and still undefined here. */
-		var scrimCfg = (window.CN && window.CN.scrim) || null, scrimSet = {}, scrimFiles = {}, playing = null;
+		/* window.ScrimWall: the 'var ScrimWall' further down is hoisted and still undefined here. */
+		var scrimCfg = (window.ScrimWall && window.ScrimWall.scrim) || null, scrimSet = {}, scrimFiles = {}, playing = null;
 		((scrimCfg && scrimCfg.videos) || []).forEach(function (v) { scrimSet[v] = true; });
 		((scrimCfg && scrimCfg.files) || []).forEach(function (v) { scrimFiles[v] = true; });
 		function qs(url, params) {
@@ -388,7 +388,7 @@
 
 	/* ---- Suggestion form ---- */
 	var form = document.querySelector('.cn-form:not(.cn-feedback-form)');
-	if (form && window.fetch && window.CN) {
+	if (form && window.fetch && window.ScrimWall) {
 		var status = form.querySelector('.cn-form-status');
 		var button = form.querySelector('button[type="submit"]');
 		var channel = form.querySelector('#cn-channel');
@@ -408,7 +408,7 @@
 			}
 			button.disabled = true;
 			show('Sending…', true);
-			fetch(window.CN.suggestUrl, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+			fetch(window.ScrimWall.suggestUrl, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
 				.then(function (r) { return r.json().catch(function () { return { ok: false, message: 'Something went wrong. Please try again.' }; }); })
 				.then(function (j) {
 					track('suggest_channel', { result: j.status || (j.ok ? 'queued' : 'error'), category: (form.querySelector('[name="category"]') || {}).value || '' });
@@ -429,7 +429,7 @@
 
 	/* ---- Suggestion box (1.6.6): one short message, anyone ---- */
 	var fbForm = document.querySelector('.cn-feedback-form');
-	if (fbForm && window.fetch && window.CN && window.CN.feedbackUrl) {
+	if (fbForm && window.fetch && window.ScrimWall && window.ScrimWall.feedbackUrl) {
 		var fbMsg = fbForm.querySelector('#cn-fb-message');
 		var fbCount = fbForm.querySelector('.cn-fb-count');
 		var fbStatus = fbForm.querySelector('.cn-form-status');
@@ -444,7 +444,7 @@
 			if (!fbMsg.value.trim()) { fbMsg.setAttribute('aria-invalid', 'true'); fbMsg.focus(); fbShow('Please write a suggestion first.', false); return; }
 			fbBtn.disabled = true;
 			fbShow('Sending…', true);
-			fetch(window.CN.feedbackUrl, { method: 'POST', body: new FormData(fbForm), credentials: 'same-origin' })
+			fetch(window.ScrimWall.feedbackUrl, { method: 'POST', body: new FormData(fbForm), credentials: 'same-origin' })
 				.then(function (r) { return r.json().catch(function () { return { ok: false, message: 'Something went wrong. Please try again.' }; }); })
 				.then(function (j) {
 					track('suggestion_box', { result: j.status || (j.ok ? 'queued' : 'error') });
@@ -457,15 +457,15 @@
 	}
 
 	/* ---- Members: sign-in, follow channels, save videos ----
-	   Only present when the admin has turned sign-in on (CN.members). Google sign-in uses
+	   Only present when the admin has turned sign-in on (ScrimWall.members). Google sign-in uses
 	   Google Identity Services; the email option mails a single-use link. All writes go
-	   to /wp-json/channel-network/v1/ with the REST nonce WordPress issues per session. */
-	var CN = window.CN || {};
+	   to /wp-json/scrim-wall/v1/ with the REST nonce WordPress issues per session. */
+	var ScrimWall = window.ScrimWall || {};
 	/* Shared with the layout block below: members save their layout to their account. */
 	var layoutHooks = { remote: null, onSignedIn: null };
-	if (CN.members && window.fetch) {
-		var me = CN.me || { loggedIn: false };
-		var nonce = CN.nonce || '';
+	if (ScrimWall.members && window.fetch) {
+		var me = ScrimWall.me || { loggedIn: false };
+		var nonce = ScrimWall.nonce || '';
 		var signinBtn = document.querySelector('.cn-signin');
 		var account = document.querySelector('.cn-account');
 		var accountBtn = account && account.querySelector('.cn-account-btn');
@@ -479,7 +479,7 @@
 		var api = function (path, body) {
 			var headers = { 'Content-Type': 'application/json' };
 			if (nonce) headers['X-WP-Nonce'] = nonce;
-			return fetch(CN.rest + path, { method: 'POST', credentials: 'same-origin', headers: headers, body: JSON.stringify(body || {}) })
+			return fetch(ScrimWall.rest + path, { method: 'POST', credentials: 'same-origin', headers: headers, body: JSON.stringify(body || {}) })
 				.then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
 		};
 		/* Short status message at the bottom of the screen; optional action button. */
@@ -584,12 +584,12 @@
 
 		function drawGsi() {
 			var slot = document.getElementById('cn-gsi');
-			if (gsiDrawn || !slot || !CN.clientId) { if (slot && !CN.clientId) slot.hidden = true; return; }
+			if (gsiDrawn || !slot || !ScrimWall.clientId) { if (slot && !ScrimWall.clientId) slot.hidden = true; return; }
 			var g = window.google && window.google.accounts && window.google.accounts.id;
 			if (!g) { setTimeout(drawGsi, 300); return; }
 			gsiDrawn = true;
 			g.initialize({
-				client_id: CN.clientId,
+				client_id: ScrimWall.clientId,
 				callback: function (resp) {
 					var nl = document.getElementById('cn-auth-newsletter');
 					api('auth/google', { credential: resp.credential, newsletter: nl && nl.checked ? 1 : 0 }).then(function (j) {
@@ -660,7 +660,7 @@
 				} else if (act === 'logout') {
 					api('auth/logout').then(function () { track('logout'); window.location.reload(); });
 				} else if (act === 'delete') {
-					if (!window.confirm('Delete your ' + (CN.name || 'member') + ' account? Your follows and saved videos are removed for good.')) return;
+					if (!window.confirm('Delete your ' + (ScrimWall.name || 'member') + ' account? Your follows and saved videos are removed for good.')) return;
 					api('account/delete').then(function (j) {
 						if (j.ok) { track('account_delete'); window.location.reload(); } else toast(j.message || 'Could not delete the account.');
 					});
@@ -728,7 +728,7 @@
 			}
 		} catch (e) { /* ignore */ }
 
-		/* ---- Suggest a highlight (members only; Keith approves each one in wp-admin) ---- */
+		/* ---- Suggest a highlight (members only; an admin approves each one in wp-admin) ---- */
 		var hlBtn = document.querySelector('.cn-hl-suggest-btn');
 		var hlForm = document.getElementById('cn-hl-form');
 		if (hlBtn && hlForm) {
@@ -815,8 +815,8 @@
 				density: l.density === 'compact' ? 'compact' : 'cards'
 			};
 		}
-		var member = CN.me && CN.me.loggedIn;
-		var layout = normalize(member && CN.me.layout ? CN.me.layout : readLocal());
+		var member = ScrimWall.me && ScrimWall.me.loggedIn;
+		var layout = normalize(member && ScrimWall.me.layout ? ScrimWall.me.layout : readLocal());
 		var isDefault = function (l) {
 			return l.order.join() === DEFAULT_ORDER.join() && !l.hidden.length && l.cat === 'all' && l.density === 'cards';
 		};
@@ -852,7 +852,7 @@
 			var signedIn = layoutHooks.isMember && layoutHooks.isMember();
 			note.textContent = signedIn
 				? 'Changes save to your account automatically.'
-				: 'Changes save in this browser automatically.' + (CN.members ? ' Sign in to keep your layout on every device.' : '');
+				: 'Changes save in this browser automatically.' + (ScrimWall.members ? ' Sign in to keep your layout on every device.' : '');
 		}
 
 		editBtn.addEventListener('click', function () {

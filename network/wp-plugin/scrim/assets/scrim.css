@@ -1,19 +1,19 @@
 /* FILE: scrim.css
    PATH: network/wp-plugin/scrim/assets/scrim.css
-   Scrim hero + glass panes, first cut (kratner/planning #80). Panes look like clear
+   Scrim hero + glass panes, first cut. Panes look like clear
    prototype flatscreens hovering in front of the video: frosted glass, a lit top edge,
    faint scanlines, HUD corner ticks and an accent edge glow. The hero is always dark
-   (it sits on video), whatever the page theme. Theme tokens (#84) will replace the
-   --scrim-* defaults below; today they read the Deprogrammer greens from network.css.
+   (it sits on video), whatever the page theme. Theme tokens will replace the
+   --scrim-* defaults below; today they read the wall's greens from network.css.
 
-   Widths (Keith, 2026-12-10: "a more graceful way of handling wider dimensions"):
+   Widths (handling wider screens gracefully):
    - up to ~1280px: full-bleed video, pane and controls at the page gutters;
    - wider: the video stays full-bleed but stops growing past a 2.1:1 frame; beyond that a
      blurred copy of the poster fills the sides and the video fades into it. Pane and
      controls line up with the page column (.cn-wrap, as wide as the video, min 1280px);
-   - two columns on landscape screens from 1440px up (>= 3:2; Keith, 2026-12-10: "between
-     3836 and 1280, we need another layout … hero filling column 1 and rest of sections
-     scrolling in column 2"): the hero is pinned on the left at full height, 2/3 of the
+   - two columns on landscape screens from 1440px up (>= 3:2; between
+     3836 and 1280px wide, the hero fills column 1 and the rest of the sections
+     scroll in column 2): the hero is pinned on the left at full height, 2/3 of the
      screen but no wider than 2.1:1 at that height, and always leaving the right-hand
      column at least 440px; the page's sections scroll in that column, which adapts its
      cards and forms to its own width (container queries). */
@@ -44,8 +44,8 @@
 }
 body.admin-bar .scrim-hero { height: calc(100svh - var(--cn-top-h, 106px) - 32px); }
 
-/* Page column follows the video (1.8.3). Keith 2026-12-10: "between 2876 and 1280 there
-   is still empty space on left and right of heading and content columns". With the hero
+/* Page column follows the video (1.8.3). Between 2876 and 1280px there
+   was empty space left and right of the heading and content columns. With the hero
    on, the header, sections and footer widen to the video frame's width (full width, or
    2.1 x the hero's height when the window is wider than that), never under 1280px. */
 body.cn:has(.cn-layout--hero) {
@@ -295,7 +295,7 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 .scrim-ctl-cc svg { width: 22px; height: 22px; }
 
 /* ---------- Captions (1.9.0) ----------
-   Keith 2026-12-10: "For accessibility purposes we should ensure caption visibility."
+   For accessibility, captions must stay visible.
    While YouTube is drawing captions (.is-cc, set by scrim.js), frame the video so the
    caption area is never cropped: at most 30% of its width is cut, never its bottom; a
    wide hero crops from the top, a tall one shows the whole video a little above center
@@ -416,7 +416,7 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 	.scrim-pane-title { font-size: 20px !important; -webkit-line-clamp: 2; }
 }
 
-/* ---------- Info card placed by the stage (Scrim Studio #82) ----------
+/* ---------- Info card placed by the stage (Scrim Studio) ----------
    Same coordinates as cues (scrim-panes.css .scrim-cues): % of the stage's safe area.
    Phones and portrait tablets (the stacked hero below) keep the card in its own row. */
 .scrim-pane[hidden], .scrim-pane-note[hidden] { display: none !important; }
@@ -434,7 +434,7 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 }
 
 /* ---------- Stacked hero: phones and portrait tablets (1.15.0) ----------
-   Keith, 2026-12-11: "the overlay obscures the hero on mobile". Chosen layout: "Video on
+   On phones the overlay covered the hero, so the layout is "Video on
    top, card below". The video runs full width at 16:9 right under the header, whole and
    with its captions; below it come the band of cues placed "Below the video" (scrim-panes.js
    phone layout), the info card, then the controls. Nothing covers the picture unless a cue
@@ -482,8 +482,8 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 }
 
 /* ---------- Landscape phones: video left, card and panes right (1.15.1) ----------
-   Keith, 2026-12-11: "mobile landscape needs a layout adjustment. Scrim covers up half of
-   the video". Short landscape screens use the phone layout turned sideways: the video
+   On landscape phones the overlay covered half of
+   the video, so short landscape screens use the phone layout turned sideways: the video
    fills the height on the left, whole and uncovered; the right-hand column holds the info
    card, then the band of cues placed "Below the video", then the controls. A cue given a
    phone position over the video sits over it, in the video's own coordinates. Same test
@@ -544,8 +544,8 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
 	.scrim-stage > .scrim-pane--info .scrim-pane-meta img,
 	.scrim-stage > .scrim-pane--info .scrim-pane-meta [class*="avatar"] { width: 24px; height: 24px; }
 	.scrim-stage > .scrim-pane--info .scrim-btn { min-height: 38px; padding: 0 16px; font-size: 14px; }
-	/* Keith, 2026-12-11: "the control bar ... has a solid black background. Can the control
-	   bar have a semi-transparent background?" The column runs to the bottom; the controls
+	/* The control bar had a solid black background; it is now semi-transparent.
+	   The column runs to the bottom; the controls
 	   float over it on a see-through, blurred backing. */
 	.scrim-hero-controls {
 		right: 10px; bottom: 8px; gap: 6px; padding: 5px; border-radius: 999px;
@@ -571,8 +571,8 @@ body.cn:has(.cn-layout--hero) .cn-wrap { max-width: var(--cn-page-max); }
    visual elements in front of any part of a YouTube embedded player, including player
    controls", and the player must not be cropped or changed. So a YouTube hero shows the
    whole 16:9 player, uncropped and unshaded, with the info card, the cue band and the
-   controls below it on every screen (the phone layout, everywhere). Keith, 2026-12-12:
-   "Panes around the video for YouTube." Scrim videos (data-provider="file") keep the
+   controls below it on every screen (the phone layout, everywhere), so panes go
+   around the video for YouTube. Scrim videos (data-provider="file") keep the
    full-bleed look with panes on top. */
 .scrim-hero.is-framed {
 	height: auto;
@@ -629,8 +629,8 @@ body.admin-bar .scrim-hero.is-framed { height: auto; }
 .scrim-hero.is-framed .scrim-stage > .scrim-pane--info.is-placed { flex: 0 1 calc(var(--w, 40) * 1%); max-width: none; min-width: min(100%, 260px); }
 .scrim-hero.is-framed .scrim-hero-controls { right: var(--scrim-inset, 16px); bottom: 14px; }
 @media (min-width: 1440px) and (min-aspect-ratio: 3 / 2) {
-	/* Two columns (1.24.1): the framed hero stays pinned in its column like any hero. Keith,
-	   2026-12-13: scrolling it away left 2/3 of the screen empty below the hero. The video
+	/* Two columns (1.24.1): the framed hero stays pinned in its column like any hero:
+	   scrolling it away left 2/3 of the screen empty below the hero. The video
 	   shrinks so the band under it (measured by scrim.js as --scrim-band-h) fits on screen;
 	   a band too tall even for a small video scrolls inside the column. */
 	.cn-layout--hero .scrim-hero.is-framed {
@@ -642,8 +642,8 @@ body.admin-bar .scrim-hero.is-framed { height: auto; }
 		scrollbar-width: thin;
 	}
 	body.admin-bar .cn-layout--hero .scrim-hero.is-framed { top: calc(var(--cn-top-h, 106px) + 32px); height: calc(100svh - var(--cn-top-h, 106px) - 32px); }
-	/* The video fills its column again (1.30.2). Keith, 2026-12-14: "It is not filling the
-	   container like it did before." Sizing it so the whole band fit under it (1.24.1) shrank
+	/* The video fills its column again (1.30.2); it had stopped filling the
+	   container. Sizing it so the whole band fit under it (1.24.1) shrank
 	   it to ~830px in a 960-1280px column. Now it only leaves room for the top of the card
 	   (100px); the rest of the band scrolls inside the column. */
 	.cn-layout--hero .scrim-hero.is-framed .scrim-hero-media {

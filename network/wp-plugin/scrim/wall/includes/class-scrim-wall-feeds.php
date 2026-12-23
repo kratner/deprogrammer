@@ -1,7 +1,7 @@
 <?php
 /**
- * FILE: class-cn-feeds.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-feeds.php
+ * FILE: class-scrim-wall-feeds.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-feeds.php
  *
  * Fetches each channel's latest uploads in the background (WP-Cron) and caches them in the
  * cn_videos option. Page views only read the cache, so visitors never wait on YouTube.
@@ -18,12 +18,12 @@
  * Shorts: RSS marks them with a /shorts/ link. The API doesn't, so each new API video gets
  * one HEAD request to youtube.com/shorts/<id> (200 = Short, redirect = not), cached forever.
  *
- * Vimeo channels (1.30.0, #98): a lineup id "vimeo:<user>" or "vimeo:channels/<name>" is
+ * Vimeo channels (1.30.0): a lineup id "vimeo:<user>" or "vimeo:channels/<name>" is
  * read from Vimeo's public RSS feed whatever the source setting (there's no key to use).
  * Its videos are stored as "vimeo:<id>" with their picture and length, are never Shorts,
  * and the feed's picture is the channel's avatar.
  *
- * Test mode: when CN_FIXTURE_DIR is defined, feeds are read from <dir>/<channelId>.xml
+ * Test mode: when SCRIM_WALL_FIXTURE_DIR is defined, feeds are read from <dir>/<channelId>.xml
  * instead of the network (dev/docker-compose.yml sets it). A Vimeo id's file name has
  * ":" and "/" turned into "_" (vimeo_staff.xml).
  */
@@ -32,11 +32,11 @@ defined( 'ABSPATH' ) || exit;
 
 use WpOrg\Requests\Requests;
 
-final class CN_Feeds {
+final class Scrim_Wall_Feeds {
 
-	const OPTION_VIDEOS = 'cn_videos';
-	const OPTION_SHORTS = 'cn_shorts';
-	const LOCK          = 'cn_refresh_lock';
+	const OPTION_VIDEOS = 'scrim_wall_videos';
+	const OPTION_SHORTS = 'scrim_wall_shorts';
+	const LOCK          = 'scrim_wall_refresh_lock';
 	const UA            = 'Mozilla/5.0 (compatible; ScrimWall/1.0)';
 
 	/** Vimeo channel avatars read from their feeds during this refresh. */
@@ -59,8 +59,8 @@ final class CN_Feeds {
 		}
 		set_transient( self::LOCK, 1, 5 * MINUTE_IN_SECONDS );
 
-		$source   = CN_Settings::effective_source();
-		$channels = CN_Lineup::channels();
+		$source   = Scrim_Wall_Settings::effective_source();
+		$channels = Scrim_Wall_Lineup::channels();
 		$cache    = self::cache();
 		$now      = time();
 		$errors   = [];
@@ -72,7 +72,7 @@ final class CN_Feeds {
 		foreach ( $channels as $ch ) {
 			$id   = $ch['channelId'];
 			$prev = $cache['channels'][ $id ] ?? [ 'videos' => [], 'success_at' => 0 ];
-			$res  = $results[ $id ] ?? new WP_Error( 'cn_missing', 'No response' );
+			$res  = $results[ $id ] ?? new WP_Error( 'scrim_wall_missing', 'No response' );
 			if ( is_wp_error( $res ) ) {
 				$errors[ $ch['name'] ] = $res->get_error_message();
 				$fresh[ $id ]          = [
@@ -96,7 +96,7 @@ final class CN_Feeds {
 			}
 		}
 
-		if ( 'api' === $source && CN_Settings::get( 'exclude_shorts' ) && ! defined( 'CN_FIXTURE_DIR' ) ) {
+		if ( 'api' === $source && Scrim_Wall_Settings::get( 'exclude_shorts' ) && ! defined( 'SCRIM_WALL_FIXTURE_DIR' ) ) {
 			self::classify_shorts( $fresh );
 		}
 
@@ -116,12 +116,12 @@ final class CN_Feeds {
 	private static function fetch_many( array $ids, $source ) {
 		$out                = [];
 		self::$feed_avatars = [];
-		if ( defined( 'CN_FIXTURE_DIR' ) ) {
+		if ( defined( 'SCRIM_WALL_FIXTURE_DIR' ) ) {
 			foreach ( $ids as $id ) {
-				$file       = trailingslashit( CN_FIXTURE_DIR ) . str_replace( [ ':', '/' ], '_', $id ) . '.xml';
+				$file       = trailingslashit( SCRIM_WALL_FIXTURE_DIR ) . str_replace( [ ':', '/' ], '_', $id ) . '.xml';
 				$out[ $id ] = is_readable( $file )
 					? self::parse_for( $id, (string) file_get_contents( $file ), 'rss' )
-					: new WP_Error( 'cn_http', 'HTTP 404 (no fixture)' );
+					: new WP_Error( 'scrim_wall_http', 'HTTP 404 (no fixture)' );
 			}
 			return $out;
 		}
@@ -138,9 +138,9 @@ final class CN_Feeds {
 			$responses = self::request_multiple( $batch );
 			foreach ( $responses as $id => $r ) {
 				if ( $r instanceof Exception ) {
-					$out[ $id ] = new WP_Error( 'cn_http', $r->getMessage() );
+					$out[ $id ] = new WP_Error( 'scrim_wall_http', $r->getMessage() );
 				} elseif ( 200 !== (int) $r->status_code ) {
-					$out[ $id ] = new WP_Error( 'cn_http', 'HTTP ' . $r->status_code . self::api_error_reason( $r->body ) );
+					$out[ $id ] = new WP_Error( 'scrim_wall_http', 'HTTP ' . $r->status_code . self::api_error_reason( $r->body ) );
 				} else {
 					$out[ $id ] = self::parse_for( $id, $r->body, $source );
 				}
@@ -205,7 +205,7 @@ final class CN_Feeds {
 					'part'       => 'snippet,contentDetails',
 					'maxResults' => 15,
 					'playlistId' => 'UU' . substr( $channel_id, 2 ),
-					'key'        => CN_Settings::api_key(),
+					'key'        => Scrim_Wall_Settings::api_key(),
 				],
 				'https://www.googleapis.com/youtube/v3/playlistItems'
 			);
@@ -227,7 +227,7 @@ final class CN_Feeds {
 		libxml_clear_errors();
 		libxml_use_internal_errors( $prev );
 		if ( ! $doc ) {
-			return new WP_Error( 'cn_parse', 'Feed is not valid XML' );
+			return new WP_Error( 'scrim_wall_parse', 'Feed is not valid XML' );
 		}
 		$doc->registerXPathNamespace( 'a', 'http://www.w3.org/2005/Atom' );
 		$videos = [];
@@ -266,7 +266,7 @@ final class CN_Feeds {
 		libxml_clear_errors();
 		libxml_use_internal_errors( $prev );
 		if ( ! $doc || ! isset( $doc->channel ) ) {
-			return new WP_Error( 'cn_parse', 'Feed is not valid RSS' );
+			return new WP_Error( 'scrim_wall_parse', 'Feed is not valid RSS' );
 		}
 		$m      = 'http://search.yahoo.com/mrss/';
 		$videos = [];
@@ -306,7 +306,7 @@ final class CN_Feeds {
 	public static function parse_api( $json ) {
 		$j = json_decode( (string) $json, true );
 		if ( ! is_array( $j ) || ! isset( $j['items'] ) ) {
-			return new WP_Error( 'cn_parse', 'Unexpected API response' );
+			return new WP_Error( 'scrim_wall_parse', 'Unexpected API response' );
 		}
 		$videos = [];
 		foreach ( $j['items'] as $item ) {
@@ -327,7 +327,7 @@ final class CN_Feeds {
 	private static function classify_shorts( array &$fresh ) {
 		$known   = get_option( self::OPTION_SHORTS, [] );
 		$known   = is_array( $known ) ? $known : [];
-		$cutoff  = time() - CN_Settings::get( 'max_age_days' ) * DAY_IN_SECONDS;
+		$cutoff  = time() - Scrim_Wall_Settings::get( 'max_age_days' ) * DAY_IN_SECONDS;
 		$unknown = [];
 		foreach ( $fresh as $ch ) {
 			foreach ( $ch['videos'] as $v ) {
@@ -365,7 +365,7 @@ final class CN_Feeds {
 	}
 
 	/**
-	 * The stream shown on the page, ranked by Keith's viewing habits blended with recency.
+	 * The stream shown on the page, ranked by the curator's viewing habits blended with recency.
 	 *
 	 *   score = (weight/100 + 0.05)^S / (age_hours + 2)^1.3     S = habit_strength / 10
 	 *
@@ -380,13 +380,13 @@ final class CN_Feeds {
 	public static function stream() {
 		$cache    = self::cache();
 		$now      = time();
-		$cutoff   = $now - CN_Settings::get( 'max_age_days' ) * DAY_IN_SECONDS;
-		$max_slot = CN_Settings::get( 'per_channel' );
-		$shorts   = (bool) CN_Settings::get( 'exclude_shorts' );
-		$strength = CN_Settings::get( 'habit_strength' ) / 10;
+		$cutoff   = $now - Scrim_Wall_Settings::get( 'max_age_days' ) * DAY_IN_SECONDS;
+		$max_slot = Scrim_Wall_Settings::get( 'per_channel' );
+		$shorts   = (bool) Scrim_Wall_Settings::get( 'exclude_shorts' );
+		$strength = Scrim_Wall_Settings::get( 'habit_strength' ) / 10;
 		$out      = [];
-		foreach ( CN_Lineup::channels() as $ch ) {
-			$w      = CN_Lineup::weight( $ch );
+		foreach ( Scrim_Wall_Lineup::channels() as $ch ) {
+			$w      = Scrim_Wall_Lineup::weight( $ch );
 			$slots  = max( 1, min( $max_slot, (int) round( 1 + 4 * $w / 100 ) ) );
 			$videos = $cache['channels'][ $ch['channelId'] ]['videos'] ?? [];
 			$videos = array_filter( $videos, static fn( $v ) => $v['published'] >= $cutoff && ! ( $shorts && true === $v['short'] ) );
@@ -416,10 +416,10 @@ final class CN_Feeds {
 	public static function latest( $limit = 40, $hours = 48, $per_channel = 3, $per_category = 12 ) {
 		$cache  = self::cache();
 		$cutoff = time() - $hours * HOUR_IN_SECONDS;
-		$shorts = (bool) CN_Settings::get( 'exclude_shorts' );
+		$shorts = (bool) Scrim_Wall_Settings::get( 'exclude_shorts' );
 		$all    = [];
 		$keep   = [];
-		foreach ( CN_Lineup::channels() as $ch ) {
+		foreach ( Scrim_Wall_Lineup::channels() as $ch ) {
 			$videos = $cache['channels'][ $ch['channelId'] ]['videos'] ?? [];
 			$videos = array_filter( $videos, static fn( $v ) => $v['published'] >= $cutoff && ! ( $shorts && true === $v['short'] ) );
 			usort( $videos, static fn( $a, $b ) => $b['published'] <=> $a['published'] );
@@ -442,28 +442,28 @@ final class CN_Feeds {
 		return array_values( array_filter( $all, static fn( $v ) => isset( $keep[ $v['id'] ] ) ) );
 	}
 
-	const OPTION_META = 'cn_channel_meta';
+	const OPTION_META = 'scrim_wall_channel_meta';
 
 	/**
 	 * Channel avatars, refreshed once a day through the Data API (channels.list, 1 unit per
 	 * 50 channels). Without a key, avatars stay empty and the page shows monograms.
-	 * In fixture mode they come from <CN_FIXTURE_DIR>/_channels.json.
+	 * In fixture mode they come from <SCRIM_WALL_FIXTURE_DIR>/_channels.json.
 	 */
 	public static function maybe_refresh_meta( $force = false ) {
 		$meta = get_option( self::OPTION_META, [] );
-		$ids  = array_values( array_filter( wp_list_pluck( CN_Lineup::channels(), 'channelId' ), static fn( $id ) => ! Scrim_Providers::is_channel_id( $id ) ) ); // Vimeo's come from its feeds
+		$ids  = array_values( array_filter( wp_list_pluck( Scrim_Wall_Lineup::channels(), 'channelId' ), static fn( $id ) => ! Scrim_Providers::is_channel_id( $id ) ) ); // Vimeo's come from its feeds
 		$have = is_array( $meta['channels'] ?? null ) ? $meta['channels'] : [];
 		$missing = array_diff( $ids, array_keys( $have ) );
 		if ( ! $force && ! $missing && ( time() - (int) ( $meta['fetched_at'] ?? 0 ) ) < DAY_IN_SECONDS ) {
 			return;
 		}
-		if ( defined( 'CN_FIXTURE_DIR' ) ) {
-			$file = trailingslashit( CN_FIXTURE_DIR ) . '_channels.json';
+		if ( defined( 'SCRIM_WALL_FIXTURE_DIR' ) ) {
+			$file = trailingslashit( SCRIM_WALL_FIXTURE_DIR ) . '_channels.json';
 			$data = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : [];
 			update_option( self::OPTION_META, [ 'fetched_at' => time(), 'channels' => is_array( $data ) ? $data : [] ], false );
 			return;
 		}
-		$key = CN_Settings::api_key();
+		$key = Scrim_Wall_Settings::api_key();
 		if ( '' === $key ) {
 			return;
 		}
@@ -496,24 +496,24 @@ final class CN_Feeds {
 	/**
 	 * Called on page view. If the cache is older than the refresh interval, start a refresh
 	 * in the background with a non-blocking loopback request (the viewer isn't kept waiting).
-	 * This works even when WP-Cron is disabled, as it is on deprogrammer.org's host
-	 * (DISABLE_WP_CRON, and the server cron only runs the main site every 6 hours). WP-Cron
+	 * This works even when WP-Cron is disabled, as it is on some hosts
+	 * (DISABLE_WP_CRON, with a server cron that may only run the main site every few hours). WP-Cron
 	 * stays scheduled too, for hosts where it runs.
 	 */
 	public static function maybe_queue_refresh() {
 		$age = time() - (int) self::cache()['refreshed_at'];
-		if ( $age < CN_Settings::get( 'refresh_minutes' ) * MINUTE_IN_SECONDS || get_transient( self::LOCK ) || get_transient( 'cn_kick' ) ) {
+		if ( $age < Scrim_Wall_Settings::get( 'refresh_minutes' ) * MINUTE_IN_SECONDS || get_transient( self::LOCK ) || get_transient( 'scrim_wall_kick' ) ) {
 			return;
 		}
-		set_transient( 'cn_kick', 1, 2 * MINUTE_IN_SECONDS ); // one kick at a time
+		set_transient( 'scrim_wall_kick', 1, 2 * MINUTE_IN_SECONDS ); // one kick at a time
 		$t = (string) time();
 		wp_remote_post(
-			rest_url( 'channel-network/v1/refresh' ),
+			rest_url( 'scrim-wall/v1/refresh' ),
 			[
 				'blocking'  => false,
 				'timeout'   => 0.01,
 				'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
-				'body'      => [ 't' => $t, 'sig' => hash_hmac( 'sha256', $t, wp_salt( 'auth' ) . 'cn_refresh' ) ],
+				'body'      => [ 't' => $t, 'sig' => hash_hmac( 'sha256', $t, wp_salt( 'auth' ) . 'scrim_wall_refresh' ) ],
 			]
 		);
 	}
@@ -521,14 +521,14 @@ final class CN_Feeds {
 	/** REST target for the loopback above. Signed, so outsiders can't trigger refreshes. */
 	public static function register_routes() {
 		register_rest_route(
-			'channel-network/v1',
+			'scrim-wall/v1',
 			'/refresh',
 			[
 				'methods'             => 'POST',
 				'permission_callback' => static function ( WP_REST_Request $r ) {
 					$t = (string) $r['t'];
 					return preg_match( '/^\d{10}$/', $t ) && abs( time() - (int) $t ) < 300
-						&& hash_equals( hash_hmac( 'sha256', $t, wp_salt( 'auth' ) . 'cn_refresh' ), (string) $r['sig'] );
+						&& hash_equals( hash_hmac( 'sha256', $t, wp_salt( 'auth' ) . 'scrim_wall_refresh' ), (string) $r['sig'] );
 				},
 				'callback'            => static function () {
 					ignore_user_abort( true );
@@ -536,9 +536,9 @@ final class CN_Feeds {
 						@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 					}
 					$r = self::refresh_all();
-					if ( time() - (int) get_option( 'cn_last_prune', 0 ) > DAY_IN_SECONDS ) {
-						CN_Suggestions::prune_personal_data();
-						update_option( 'cn_last_prune', time(), false );
+					if ( time() - (int) get_option( 'scrim_wall_last_prune', 0 ) > DAY_IN_SECONDS ) {
+						Scrim_Wall_Suggestions::prune_personal_data();
+						update_option( 'scrim_wall_last_prune', time(), false );
 					}
 					return new WP_REST_Response( [ 'ok' => $r['ok'], 'failed' => $r['failed'] ], 200 );
 				},
@@ -547,4 +547,4 @@ final class CN_Feeds {
 	}
 }
 
-add_action( 'rest_api_init', [ 'CN_Feeds', 'register_routes' ] );
+add_action( 'rest_api_init', [ 'Scrim_Wall_Feeds', 'register_routes' ] );

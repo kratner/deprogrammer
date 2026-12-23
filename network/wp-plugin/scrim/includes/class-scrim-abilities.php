@@ -3,8 +3,8 @@
  * FILE: class-scrim-abilities.php
  * PATH: network/wp-plugin/scrim/includes/class-scrim-abilities.php
  *
- * Scrim operations as WordPress abilities (core Abilities API, WP 6.9+). Keith,
- * 2026-12-10: "Let's mcp and cli enable the platform wherever possible."
+ * Scrim operations as WordPress abilities (core Abilities API, WP 6.9+), so the platform
+ * can be driven from MCP and WP-CLI wherever possible.
  *
  * One registry, three ways in: the REST API (wp-abilities/v1), WP-CLI
  * (wp scrim ability list|run, and the friendlier wp scrim pane|stage commands), and MCP
@@ -130,7 +130,7 @@ class Scrim_Abilities {
 		self::add( 'scrim/import', 'Import a bundle', 'Applies a bundle from scrim/export: creates new documents, updates changed ones (matched by uid), deletes nothing. Use dry_run first to see what would change.',
 			static fn( $in ) => Scrim_Sync::import( $in['bundle'] ?? null, ! empty( $in['dry_run'] ) ), self::req( [ 'bundle' => [ 'type' => 'object', 'additionalProperties' => true, 'description' => 'A bundle from scrim/export.' ], 'dry_run' => [ 'type' => 'boolean', 'default' => false ] ], [ 'bundle' ] ), [ 'idempotent' => true ] );
 
-		// Guided tour (#105): one user's progress, and starting it over.
+		// Guided tour: one user's progress, and starting it over.
 		$tuser = [ 'type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => 'User id (0 = you).' ];
 		self::add( 'scrim/tour-status', 'Guided tour progress', 'Where a user is in the guided tour: status (new, running, paused, done or dismissed), the current step, and every step id and title.',
 			static function ( $in = null ) {

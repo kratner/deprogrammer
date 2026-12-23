@@ -3,7 +3,7 @@
  * FILE: class-scrim-providers.php
  * PATH: network/wp-plugin/scrim/includes/class-scrim-providers.php
  *
- * Video providers (1.29.0, kratner/planning #98: "provider interface, Vimeo first").
+ * Video providers (1.29.0): a provider interface, Vimeo first.
  *
  * One place that knows each video host: how to read a link to one of its videos, how to
  * name a video in storage, where to watch it, its picture and its title. The page, the
@@ -20,8 +20,8 @@
  * player, so its panes go around the video (Scrim_Model::overlays_ok).
  *
  * Vimeo: public videos by numeric id. Unlisted videos (a link with a privacy hash) are a
- * later step of #98. Vimeo channels can be in the lineup (1.30.0): channel_id() and
- * channel_feed() below, read by CN_Feeds.
+ * later step. Vimeo channels can be in the lineup (1.30.0): channel_id() and
+ * channel_feed() below, read by Scrim_Wall_Feeds.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -91,7 +91,7 @@ final class Scrim_Providers {
 
 	/**
 	 * Read a link (or a key) to one video on a hosted provider: [provider, id], or null.
-	 * YouTube: every link form CN_Highlights accepted before. Vimeo: vimeo.com/ID,
+	 * YouTube: every link form Scrim_Wall_Highlights accepted before. Vimeo: vimeo.com/ID,
 	 * vimeo.com/channels/NAME/ID, vimeo.com/groups/NAME/videos/ID, player.vimeo.com/video/ID.
 	 *
 	 * @return array{0:string,1:string}|null
@@ -196,7 +196,7 @@ final class Scrim_Providers {
 	/**
 	 * What the host says about a video: title, channel (its author), channel_url, thumb,
 	 * duration (seconds), or null when it doesn't know it. Cached a day. YouTube keeps its
-	 * own richer lookups (CN_Highlights::lookup, Scrim_Model::video_meta); this covers the rest.
+	 * own richer lookups (Scrim_Wall_Highlights::lookup, Scrim_Model::video_meta); this covers the rest.
 	 *
 	 * @return array{title:string,channel:string,channel_url:string,thumb:string,duration:int}|null
 	 */
@@ -204,8 +204,8 @@ final class Scrim_Providers {
 	const VIMEO_NOT_USERS = [ 'about', 'album', 'api', 'apps', 'blog', 'business', 'categories', 'channels', 'cookie_policy', 'create', 'embed', 'enterprise', 'event', 'events', 'explore', 'features', 'groups', 'help', 'home', 'integrations', 'jobs', 'join', 'live', 'log_in', 'manage', 'ondemand', 'partners', 'people', 'plans', 'pricing', 'privacy', 'search', 'settings', 'showcase', 'site_map', 'solutions', 'stock', 'terms', 'upgrade', 'upload', 'video', 'watch', 'webinars' ];
 
 	/**
-	 * A channel on another host (1.30.0, #98): its lineup id from a link, or ''. YouTube
-	 * channels keep their UC… ids and are resolved by CN_Lineup_Admin.
+	 * A channel on another host (1.30.0): its lineup id from a link, or ''. YouTube
+	 * channels keep their UC… ids and are resolved by Scrim_Wall_Lineup_Admin.
 	 *   vimeo.com/<user>            → vimeo:<user>
 	 *   vimeo.com/channels/<name>   → vimeo:channels/<name>
 	 * A Vimeo video link isn't a channel: look the video up first (lookup() gives channel_url).

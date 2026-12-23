@@ -1,24 +1,24 @@
 <?php
 /**
- * FILE: class-cn-lineup.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-lineup.php
+ * FILE: class-scrim-wall-lineup.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-lineup.php
  *
  * Reads the lineup (categories + channels) from data/channels.json.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Lineup {
+final class Scrim_Wall_Lineup {
 
 	private static $data = null;
 
 	private static function load() {
 		if ( null === self::$data ) {
-			$dir  = CN_Plugin::data_dir(); // the host's lineup (scrim_wall_data_dir)
+			$dir  = Scrim_Wall_Plugin::data_dir(); // the host's lineup (scrim_wall_data_dir)
 			$file = '' !== $dir ? $dir . 'channels.json' : '';
 			$json = '' !== $file && is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 			self::$data = is_array( $json ) ? $json : [ 'categories' => [], 'channels' => [] ];
-			self::$data = apply_filters( 'cn_lineup', self::$data );
+			self::$data = apply_filters( 'scrim_wall_lineup', self::$data );
 		}
 		return self::$data;
 	}
@@ -47,24 +47,24 @@ final class CN_Lineup {
 	private static $watched = null;
 
 	/**
-	 * Keith's recently watched news videos (data/watched.json, built by
+	 * The site owner's recently watched news videos (data/watched.json, built by
 	 * `channels.mjs watched` + build-plugin.mjs), most recent watch first. Items whose
 	 * channel has since left the lineup are dropped.
 	 *
-	 * Pinned videos (CN_Wall, 1.14.0) come first, in the curator's order, and stay when a
+	 * Pinned videos (Scrim_Wall_Wall, 1.14.0) come first, in the curator's order, and stay when a
 	 * history refresh no longer lists them; they carry 'pinned' => true.
 	 *
 	 * @return array{updated:string, items:array<int, array>}
 	 */
 	public static function watched() {
 		if ( null === self::$watched ) {
-			$dir  = CN_Plugin::data_dir();
+			$dir  = Scrim_Wall_Plugin::data_dir();
 			$file = '' !== $dir ? $dir . 'watched.json' : '';
 			$json = '' !== $file && is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 			$byid = self::by_id();
 			$ok   = static fn( $it ) => is_array( $it ) && isset( $byid[ $it['channelId'] ?? '' ] ) && preg_match( '/^[\w-]{11}$/', $it['id'] ?? '' );
 			$rows = array_values( array_filter( is_array( $json ) ? ( $json['items'] ?? [] ) : [], $ok ) );
-			$pins = class_exists( 'CN_Wall' ) ? CN_Wall::watched_pins() : [];
+			$pins = class_exists( 'Scrim_Wall_Wall' ) ? Scrim_Wall_Wall::watched_pins() : [];
 			$byv  = array_column( $rows, null, 'id' );
 			$top  = [];
 			foreach ( $pins as $p ) {
@@ -82,7 +82,7 @@ final class CN_Lineup {
 		return self::$watched;
 	}
 
-	/** Habit weight 1-100 (from Keith's viewing history; see scripts/channels.mjs weights). */
+	/** Habit weight 1-100 (from the site owner's viewing history; see scripts/channels.mjs weights). */
 	public static function weight( array $channel ) {
 		return max( 1, min( 100, (int) ( $channel['weight'] ?? 50 ) ) );
 	}

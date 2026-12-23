@@ -1,7 +1,7 @@
 <?php
 /**
- * FILE: class-cn-history.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-history.php
+ * FILE: class-scrim-wall-history.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-history.php
  *
  * The full watch history at <network page>/history/: every network video the curator has
  * watched, grouped by day, with a draggable date scrubber on the right.
@@ -21,9 +21,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_History {
+final class Scrim_Wall_History {
 
-	const QV = 'cn_history';
+	const QV = 'scrim_wall_history';
 
 	private static $index = false;
 
@@ -35,7 +35,7 @@ final class CN_History {
 		add_action( 'init', [ __CLASS__, 'rewrites' ], 20 );
 		// The page list is cached; drop it when a page or its network-page flag changes.
 		$forget = static function () {
-			delete_transient( 'cn_history_pages' );
+			delete_transient( 'scrim_wall_history_pages' );
 		};
 		add_action( 'save_post_page', $forget );
 		add_action( 'deleted_post', $forget );
@@ -50,7 +50,7 @@ final class CN_History {
 			[
 				'post_type'      => 'page',
 				'post_status'    => 'publish',
-				'meta_key'       => CN_Page::META, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_key'       => Scrim_Wall_Page::META, // phpcs:ignore WordPress.DB.SlowDBQuery
 				'meta_value'     => '1', // phpcs:ignore WordPress.DB.SlowDBQuery
 				'fields'         => 'ids',
 				'posts_per_page' => 5,
@@ -65,10 +65,10 @@ final class CN_History {
 	}
 
 	public static function rewrites() {
-		$pages = get_transient( 'cn_history_pages' );
+		$pages = get_transient( 'scrim_wall_history_pages' );
 		if ( ! is_array( $pages ) ) {
 			$pages = self::pages();
-			set_transient( 'cn_history_pages', $pages, $pages ? DAY_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
+			set_transient( 'scrim_wall_history_pages', $pages, $pages ? DAY_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
 		}
 		foreach ( $pages as $id => $uri ) {
 			if ( $uri ) {
@@ -76,16 +76,16 @@ final class CN_History {
 			}
 		}
 		// Flush once whenever the rules we add would change (new page, renamed slug, update).
-		$sig = md5( CN_VERSION . wp_json_encode( $pages ) );
-		if ( get_option( 'cn_history_rw' ) !== $sig ) {
-			update_option( 'cn_history_rw', $sig, false );
+		$sig = md5( SCRIM_WALL_VERSION . wp_json_encode( $pages ) );
+		if ( get_option( 'scrim_wall_history_rw' ) !== $sig ) {
+			update_option( 'scrim_wall_history_rw', $sig, false );
 			flush_rewrite_rules( false );
 		}
 	}
 
 	/** Is this request the history view of a network page? */
 	public static function is_view() {
-		return CN_Page::is_network_page() && get_query_var( self::QV );
+		return Scrim_Wall_Page::is_network_page() && get_query_var( self::QV );
 	}
 
 	/** URL of the history view for a network page. */
@@ -100,7 +100,7 @@ final class CN_History {
 	/** The history index, or null when no history has been built. */
 	public static function index() {
 		if ( false === self::$index ) {
-			$dir         = CN_Plugin::data_dir(); // the host's history (scrim_wall_data_dir)
+			$dir         = Scrim_Wall_Plugin::data_dir(); // the host's history (scrim_wall_data_dir)
 			$file        = '' !== $dir ? $dir . 'history/index.json' : '';
 			$json        = '' !== $file && is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 			self::$index = ( is_array( $json ) && ! empty( $json['days'] ) ) ? $json : null;
@@ -123,9 +123,9 @@ final class CN_History {
 		if ( ! $i ) {
 			return null;
 		}
-		$labels = CN_Lineup::category_labels();
+		$labels = Scrim_Wall_Lineup::category_labels();
 		$byid   = [];
-		foreach ( CN_Lineup::channels() as $c ) {
+		foreach ( Scrim_Wall_Lineup::channels() as $c ) {
 			$byid[ $c['channelId'] ] = $c;
 		}
 		$cats = [];
@@ -138,12 +138,12 @@ final class CN_History {
 		}
 		$up = [];
 		foreach ( $i['up'] as [ $id, $name, $chi ] ) {
-			[ $mono, $hue ] = CN_Page::monogram( (string) $name );
-			$up[] = [ $id, $name, (int) $chi, (string) CN_Feeds::avatar( $id ), $mono, $hue ];
+			[ $mono, $hue ] = Scrim_Wall_Page::monogram( (string) $name );
+			$up[] = [ $id, $name, (int) $chi, (string) Scrim_Wall_Feeds::avatar( $id ), $mono, $hue ];
 		}
 		$months = [];
 		foreach ( $i['months'] as $m => $hash ) {
-			$months[ $m ] = CN_Plugin::data_url() . 'history/' . $m . '.json?v=' . rawurlencode( $hash );
+			$months[ $m ] = Scrim_Wall_Plugin::data_url() . 'history/' . $m . '.json?v=' . rawurlencode( $hash );
 		}
 		return [
 			'updated' => $i['updated'],
@@ -175,7 +175,7 @@ final class CN_History {
 		}
 		$title = static function () {
 			/* translators: 1: the wall's name, 2: site name */
-			return sprintf( __( 'Watch history · %1$s · %2$s', 'channel-network' ), CN_Plugin::name(), get_bloginfo( 'name' ) );
+			return sprintf( __( 'Watch history · %1$s · %2$s', 'scrim' ), Scrim_Wall_Plugin::name(), get_bloginfo( 'name' ) );
 		};
 		$url = static function () {
 			return self::url();
@@ -189,9 +189,9 @@ final class CN_History {
 		$desc = static function () {
 			return sprintf(
 				/* translators: 1: number of videos, 2: the wall's name */
-				__( 'All %1$d videos the curator has watched from the %2$s network, day by day.', 'channel-network' ),
+				__( 'All %1$d videos the curator has watched from the %2$s network, day by day.', 'scrim' ),
 				self::total(),
-				CN_Plugin::name()
+				Scrim_Wall_Plugin::name()
 			);
 		};
 		add_filter( 'wpseo_metadesc', $desc, 99 );

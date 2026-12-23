@@ -3,8 +3,8 @@
  * FILE: class-scrim-sync.php
  * PATH: network/wp-plugin/scrim/includes/class-scrim-sync.php
  *
- * Scrim import / export (kratner/planning #81 follow-up). Keith, 2026-12-10: "Can we build
- * an import/export overlays feature so we can test locally and sync with the live site?"
+ * Scrim import / export: move overlays between sites, so they can be built and tested
+ * locally and synced with the live site.
  *
  * A bundle is one JSON file with every pane and stage (or one video's stage and the panes
  * it uses). Each document carries a permanent uid (meta _scrim_uid), and references

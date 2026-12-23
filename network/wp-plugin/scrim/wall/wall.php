@@ -3,11 +3,10 @@
  * FILE: wall.php
  * PATH: network/wp-plugin/scrim/wall/wall.php
  *
- * The video wall (kratner/planning #98 step 2, Scrim 1.23.0): the page of videos (hero,
- * Highlighted, The Latest, Showcase, Recently watched, Latest from the network, history),
- * its feeds, settings, suggestion queues, member accounts, wp-admin screens, abilities and
- * `wp channel-network`. Moved here from the channel-network plugin, which now only supplies
- * Deprogrammer's data and brand through these filters:
+ * The video wall: the page of videos (hero, Highlighted, The Latest, Showcase, Recently
+ * watched, Latest from the network, history), its feeds, settings, suggestion queues,
+ * member accounts, wp-admin screens, abilities and `wp scrim wall`. A host plugin can
+ * supply its own data and brand through these filters:
  *
  *   scrim_wall_data_dir  path to a folder with channels.json, watched.json, history/
  *   scrim_wall_data_url  that folder's URL (the history view fetches month files from it)
@@ -15,43 +14,42 @@
  *   scrim_wall_logo      [ 'light' => url, 'dark' => url, 'mark' => url ] for the top bar
  *                        (default: none; the top bar shows the name)
  *
- * Keith, 2026-12-13: keep the stored names for now (cn_* options, the cn_suggestions table,
- * REST channel-network/v1, abilities channel-network/*, `wp channel-network`), so the live
- * site needs no migration. The code kept its CN_* class and constant names for the same
- * reason; both get Scrim names, with a one-time migration, before the theme ships publicly.
+ * Before 1.32.0 its stored data used cn_* names; Scrim_Wall_Migrate copies it to
+ * scrim_wall_* once per site and leaves the old rows in place.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CN_VERSION', SCRIM_VERSION );
-define( 'CN_DIR', SCRIM_DIR . 'wall/' );
-define( 'CN_URL', SCRIM_URL . 'wall/' );
+define( 'SCRIM_WALL_VERSION', SCRIM_VERSION );
+define( 'SCRIM_WALL_DIR', SCRIM_DIR . 'wall/' );
+define( 'SCRIM_WALL_URL', SCRIM_URL . 'wall/' );
 
-require_once CN_DIR . 'includes/class-cn-lineup.php';
-require_once CN_DIR . 'includes/class-cn-lineup-admin.php';
-require_once CN_DIR . 'includes/class-cn-library.php'; // scrim-library.json import/export (1.25.0)
-require_once CN_DIR . 'includes/class-cn-categories.php'; // category configurator (1.27.0)
-require_once CN_DIR . 'includes/class-cn-settings.php';
-require_once CN_DIR . 'includes/class-cn-feeds.php';
-require_once CN_DIR . 'includes/class-cn-suggestions.php';
-require_once CN_DIR . 'includes/class-cn-highlights.php';
-require_once CN_DIR . 'includes/class-cn-page.php';
-require_once CN_DIR . 'includes/class-cn-history.php';
-require_once CN_DIR . 'includes/class-cn-showcase.php'; // Showcase row: overlay demos (1.18.0)
-require_once CN_DIR . 'includes/class-cn-wall.php'; // the page as a wall: order + pins (Scrim Studio home)
-require_once CN_DIR . 'includes/class-cn-members.php';
-require_once CN_DIR . 'includes/class-cn-admin.php';
-require_once CN_DIR . 'includes/class-cn-library-admin.php';
-require_once CN_DIR . 'includes/class-cn-categories-admin.php';
-require_once CN_DIR . 'includes/class-cn-abilities.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-lineup.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-lineup-admin.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-library.php'; // scrim-library.json import/export (1.25.0)
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-categories.php'; // category configurator (1.27.0)
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-settings.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-feeds.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-suggestions.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-highlights.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-page.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-history.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-showcase.php'; // Showcase row: overlay demos (1.18.0)
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-wall.php'; // the page as a wall: order + pins (Scrim Studio home)
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-members.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-admin.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-library-admin.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-categories-admin.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-abilities.php';
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-migrate.php';
 
-final class CN_Plugin {
+final class Scrim_Wall_Plugin {
 
-	const CRON_HOOK = 'cn_refresh_feeds';
+	const CRON_HOOK = 'scrim_wall_refresh_feeds';
 
 	/** Activation (from scrim.php): the suggestions table and the feed refresh job. */
 	public static function activate() {
-		CN_Suggestions::install();
+		Scrim_Wall_Suggestions::install();
 		self::schedule();
 	}
 
@@ -72,9 +70,9 @@ final class CN_Plugin {
 		return '' === $u ? '' : trailingslashit( $u );
 	}
 
-	/** The page's name in text and emails ("Deprogramming" on deprogrammer.org). */
+	/** The page's name in text and emails (for example, "Daily Briefing"). */
 	public static function name() {
-		$own = trim( (string) CN_Settings::get( 'wall_name' ) ); // Scrim → Settings → Wall (1.28.0)
+		$own = trim( (string) Scrim_Wall_Settings::get( 'wall_name' ) ); // Scrim → Settings → Wall (1.28.0)
 		if ( '' !== $own ) {
 			return $own;
 		}
@@ -97,9 +95,9 @@ final class CN_Plugin {
 			// SVGs get no image sizes, so fall back to the file's own address.
 			return (string) ( wp_get_attachment_image_url( $id, 'full' ) ?: ( 'image/svg+xml' === get_post_mime_type( $id ) ? wp_get_attachment_url( $id ) : '' ) );
 		};
-		$dark = $url( CN_Settings::get( 'logo_dark' ) );
-		$mark = $url( CN_Settings::get( 'logo_mark' ) );
-		$mine = $url( CN_Settings::get( 'logo' ) );
+		$dark = $url( Scrim_Wall_Settings::get( 'logo_dark' ) );
+		$mark = $url( Scrim_Wall_Settings::get( 'logo_mark' ) );
+		$mine = $url( Scrim_Wall_Settings::get( 'logo' ) );
 		if ( '' !== $mine ) {
 			return [ 'light' => $mine, 'dark' => $dark ?: $mine, 'mark' => $mark ];
 		}
@@ -117,25 +115,25 @@ final class CN_Plugin {
 
 	/** Studio, the tour and the overlays on this site's page. */
 	public static function studio() {
-		CN_Abilities::init();
-		add_filter( 'scrim_cli_categories', static fn( $c ) => array_merge( (array) $c, [ 'channel-network' ] ) );
-		add_filter( 'scrim_tour_steps', [ 'CN_Admin', 'tour_steps' ] );
-		add_filter( 'scrim_tour_site_url', static fn() => CN_Page::url() );
-		add_action( 'scrim_studio_canvas', [ 'CN_Page', 'studio_canvas' ], 10, 2 );
-		add_filter( 'scrim_studio_site', static fn() => [ 'captions' => CN_Settings::get( 'hero_captions' ), 'ccGuard' => CN_Settings::get( 'hero_cc_guard' ), 'name' => get_bloginfo( 'name' ) ] );
+		Scrim_Wall_Abilities::init();
+		add_filter( 'scrim_cli_categories', static fn( $c ) => array_merge( (array) $c, [ 'scrim-wall' ] ) );
+		add_filter( 'scrim_tour_steps', [ 'Scrim_Wall_Admin', 'tour_steps' ] );
+		add_filter( 'scrim_tour_site_url', static fn() => Scrim_Wall_Page::url() );
+		add_action( 'scrim_studio_canvas', [ 'Scrim_Wall_Page', 'studio_canvas' ], 10, 2 );
+		add_filter( 'scrim_studio_site', static fn() => [ 'captions' => Scrim_Wall_Settings::get( 'hero_captions' ), 'ccGuard' => Scrim_Wall_Settings::get( 'hero_cc_guard' ), 'name' => get_bloginfo( 'name' ) ] );
 		add_filter( 'scrim_studio_videos', static function () {
-			$cur = CN_Highlights::current();
+			$cur = Scrim_Wall_Highlights::current();
 			$out = array_map( static fn( $h ) => [ 'id' => $h['id'], 'title' => $h['title'], 'note' => 'Highlight on the page now' ], $cur );
-			foreach ( array_slice( CN_Highlights::archive( $cur ), 0, 15 ) as $h ) {
+			foreach ( array_slice( Scrim_Wall_Highlights::archive( $cur ), 0, 15 ) as $h ) {
 				$out[] = [ 'id' => $h['id'], 'title' => $h['title'], 'note' => 'Earlier highlight' ];
 			}
 			return $out;
 		} );
-		add_filter( 'scrim_studio_wall', [ 'CN_Wall', 'sections' ] );
-		add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'channel-network/order-videos', 'pin' => 'channel-network/pin-video', 'list' => 'channel-network/page-videos', 'remove' => 'channel-network/showcase-remove', 'add' => 'channel-network/add-video' ] );
-		add_filter( 'scrim_studio_ability_prefixes', static fn( $p ) => array_merge( (array) $p, [ 'channel-network/' ] ) );
-		add_filter( 'scrim_youtube_api_key', static fn() => CN_Settings::api_key() );
-		add_filter( 'scrim_admin_parent', static fn() => CN_Admin::SLUG );
+		add_filter( 'scrim_studio_wall', [ 'Scrim_Wall_Wall', 'sections' ] );
+		add_filter( 'scrim_studio_wall_actions', static fn() => [ 'order' => 'scrim-wall/order-videos', 'pin' => 'scrim-wall/pin-video', 'list' => 'scrim-wall/page-videos', 'remove' => 'scrim-wall/showcase-remove', 'add' => 'scrim-wall/add-video' ] );
+		add_filter( 'scrim_studio_ability_prefixes', static fn( $p ) => array_merge( (array) $p, [ 'scrim-wall/' ] ) );
+		add_filter( 'scrim_youtube_api_key', static fn() => Scrim_Wall_Settings::api_key() );
+		add_filter( 'scrim_admin_parent', static fn() => Scrim_Wall_Admin::SLUG );
 	}
 
 	public static function deactivate() {
@@ -144,40 +142,41 @@ final class CN_Plugin {
 
 	public static function schedule() {
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
-			wp_schedule_event( time() + 60, 'cn_interval', self::CRON_HOOK );
+			wp_schedule_event( time() + 60, 'scrim_wall_interval', self::CRON_HOOK );
 		}
 	}
 
 	public static function init() {
 		add_filter( 'cron_schedules', static function ( $schedules ) {
-			$schedules['cn_interval'] = [
-				'interval' => CN_Settings::get( 'refresh_minutes' ) * MINUTE_IN_SECONDS,
+			$schedules['scrim_wall_interval'] = [
+				'interval' => Scrim_Wall_Settings::get( 'refresh_minutes' ) * MINUTE_IN_SECONDS,
 				'display'  => 'Scrim wall feed refresh',
 			];
 			return $schedules;
 		} );
-		add_action( self::CRON_HOOK, [ 'CN_Feeds', 'refresh_all' ] );
-		add_action( self::CRON_HOOK, [ 'CN_Suggestions', 'prune_personal_data' ] );
+		add_action( self::CRON_HOOK, [ 'Scrim_Wall_Feeds', 'refresh_all' ] );
+		add_action( self::CRON_HOOK, [ 'Scrim_Wall_Suggestions', 'prune_personal_data' ] );
 		add_action( 'init', [ __CLASS__, 'schedule' ] );
 
-		CN_Lineup_Admin::init(); // before anything reads the lineup
-		CN_Library::init();
-		CN_Suggestions::init();
-		CN_Highlights::init();
-		CN_Members::init();
-		CN_Page::init();
-		CN_History::init();
+		Scrim_Wall_Lineup_Admin::init(); // before anything reads the lineup
+		Scrim_Wall_Library::init();
+		Scrim_Wall_Suggestions::init();
+		Scrim_Wall_Highlights::init();
+		Scrim_Wall_Members::init();
+		Scrim_Wall_Page::init();
+		Scrim_Wall_History::init();
 		self::studio();
 		if ( is_admin() ) {
-			CN_Admin::init();
-			CN_Library_Admin::init();
-			CN_Categories_Admin::init();
+			Scrim_Wall_Admin::init();
+			Scrim_Wall_Library_Admin::init();
+			Scrim_Wall_Categories_Admin::init();
 		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			require_once CN_DIR . 'includes/class-cn-cli.php';
-			WP_CLI::add_command( 'channel-network', 'CN_CLI' );
+			require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-cli.php';
+			WP_CLI::add_command( 'scrim wall', 'Scrim_Wall_CLI' );
 		}
 	}
 }
 
-CN_Plugin::init();
+Scrim_Wall_Migrate::maybe_run(); // 1.32.0: cn_* data → scrim_wall_*, once per site
+Scrim_Wall_Plugin::init();

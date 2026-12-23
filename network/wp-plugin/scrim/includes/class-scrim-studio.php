@@ -3,7 +3,7 @@
  * FILE: class-scrim-studio.php
  * PATH: network/wp-plugin/scrim/includes/class-scrim-studio.php
  *
- * Scrim Studio (kratner/planning #82): the overlay editor in wp-admin.
+ * Scrim Studio: the overlay editor in wp-admin.
  * - Library of panes and stages (open, duplicate, delete; drag a pane onto a stage).
  * - Pane Designer: element types from scrim/types.json, compound panes with nested and
  *   saved panes, drag and resize children, its own keyframe timeline.
@@ -62,9 +62,8 @@ class Scrim_Studio {
 		}
 		$url = SCRIM_URL . 'assets/';
 		$ver = SCRIM_VERSION;
-		wp_enqueue_style( 'scrim-studio-inter', 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap', [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style( 'scrim-panes', $url . 'scrim-panes.css', [], $ver );
-		wp_enqueue_style( 'scrim-studio', $url . 'studio.css', [ 'scrim-panes', 'scrim-studio-inter' ], $ver );
+		wp_enqueue_style( 'scrim-studio', $url . 'studio.css', [ 'scrim-panes', 'scrim-inter' ], $ver );
 		wp_enqueue_script( 'scrim', $url . 'scrim.js', [], $ver, true );
 		wp_enqueue_script( 'scrim-panes', $url . 'scrim-panes.js', [ 'scrim' ], $ver, true );
 		wp_enqueue_script( 'scrim-studio-panels', $url . 'studio-panels.js', [], $ver, true );

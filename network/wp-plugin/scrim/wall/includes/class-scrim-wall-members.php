@@ -1,7 +1,7 @@
 <?php
 /**
- * FILE: class-cn-members.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-members.php
+ * FILE: class-scrim-wall-members.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-members.php
  *
  * Member accounts for the network page: sign in with Google or with an emailed link,
  * then follow channels and save videos.
@@ -19,18 +19,18 @@
  * - Members never see wp-admin or the admin bar; they can delete their account from the
  *   page. Follows and saves are covered by WordPress's privacy export/erase tools.
  *
- * Dev: with CN_DEV_FAKE_GOOGLE defined, a credential "dev:<email>" stands in for a Google
- * token; with CN_DEV_MAIL_LOG defined, emails are appended to that file instead of sent.
+ * Dev: with SCRIM_WALL_DEV_FAKE_GOOGLE defined, a credential "dev:<email>" stands in for a Google
+ * token; with SCRIM_WALL_DEV_MAIL_LOG defined, emails are appended to that file instead of sent.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Members {
+final class Scrim_Wall_Members {
 
-	const META_GOOGLE = 'cn_google_sub';
-	const META_FOLLOWS = 'cn_follows';
-	const META_SAVED   = 'cn_saved';
-	const META_LAYOUT  = 'cn_layout';
+	const META_GOOGLE = 'scrim_wall_google_sub';
+	const META_FOLLOWS = 'scrim_wall_follows';
+	const META_SAVED   = 'scrim_wall_saved';
+	const META_LAYOUT  = 'scrim_wall_layout';
 	const MAX_SAVED    = 200;
 	const LINK_TTL     = 20 * MINUTE_IN_SECONDS;
 
@@ -45,14 +45,14 @@ final class CN_Members {
 		}
 		add_filter( 'wp_privacy_personal_data_exporters', [ __CLASS__, 'register_exporter' ] );
 		add_filter( 'wp_privacy_personal_data_erasers', [ __CLASS__, 'register_eraser' ] );
-		if ( defined( 'CN_DEV_MAIL_LOG' ) ) {
+		if ( defined( 'SCRIM_WALL_DEV_MAIL_LOG' ) ) {
 			add_filter( 'pre_wp_mail', [ __CLASS__, 'dev_mail_log' ], 10, 2 );
 		}
 	}
 
 	/** The Google OAuth client ID: our setting, else the one Site Kit's Sign in with Google uses. */
 	public static function google_client_id() {
-		$id = (string) CN_Settings::get( 'google_client_id' );
+		$id = (string) Scrim_Wall_Settings::get( 'google_client_id' );
 		if ( '' === $id ) {
 			$sk = get_option( 'googlesitekit_sign-in-with-google_settings', [] );
 			$id = is_array( $sk ) ? (string) ( $sk['clientID'] ?? '' ) : '';
@@ -61,7 +61,7 @@ final class CN_Members {
 	}
 
 	public static function enabled() {
-		return (bool) CN_Settings::get( 'members_enabled' );
+		return (bool) Scrim_Wall_Settings::get( 'members_enabled' );
 	}
 
 	/** Members = signed-in users who can't edit posts (subscribers). */
@@ -105,7 +105,7 @@ final class CN_Members {
 	// ------------------------------------------------------------------------------- REST
 
 	public static function register_routes() {
-		$ns = 'channel-network/v1';
+		$ns = 'scrim-wall/v1';
 		$public = '__return_true';
 		$member = static fn() => is_user_logged_in();
 		register_rest_route( $ns, '/auth/google', [ 'methods' => 'POST', 'permission_callback' => $public, 'callback' => [ __CLASS__, 'auth_google' ] ] );
@@ -124,7 +124,7 @@ final class CN_Members {
 
 	private static function rate_ok( $bucket, $limit, $window ) {
 		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$key = 'cn_rl_' . $bucket . '_' . substr( hash_hmac( 'sha256', $ip, wp_salt( 'auth' ) ), 0, 24 );
+		$key = 'scrim_wall_rl_' . $bucket . '_' . substr( hash_hmac( 'sha256', $ip, wp_salt( 'auth' ) ), 0, 24 );
 		$n   = (int) get_transient( $key );
 		if ( $n >= $limit ) {
 			return false;
@@ -135,21 +135,21 @@ final class CN_Members {
 
 	public static function auth_google( WP_REST_Request $req ) {
 		if ( ! self::enabled() ) {
-			return self::fail( __( 'Sign-in is not available yet.', 'channel-network' ), 403, 'disabled' );
+			return self::fail( __( 'Sign-in is not available yet.', 'scrim' ), 403, 'disabled' );
 		}
 		if ( ! self::rate_ok( 'g', 20, HOUR_IN_SECONDS ) ) {
-			return self::fail( __( 'Too many attempts. Please try again later.', 'channel-network' ), 429, 'rate_limited' );
+			return self::fail( __( 'Too many attempts. Please try again later.', 'scrim' ), 429, 'rate_limited' );
 		}
 		$claims = self::verify_google_token( (string) $req['credential'] );
 		if ( is_wp_error( $claims ) ) {
-			return self::fail( __( 'Google sign-in could not be verified. Please try again.', 'channel-network' ), 401, 'unverified' );
+			return self::fail( __( 'Google sign-in could not be verified. Please try again.', 'scrim' ), 401, 'unverified' );
 		}
 		$user = self::find_or_create_user( $claims['email'], $claims['name'] ?? '', $claims['sub'] );
 		if ( is_wp_error( $user ) ) {
 			return self::fail( $user->get_error_message(), 403, $user->get_error_code() );
 		}
-		$created = (bool) get_user_meta( $user->ID, '_cn_just_created', true );
-		delete_user_meta( $user->ID, '_cn_just_created' );
+		$created = (bool) get_user_meta( $user->ID, '_scrim_wall_just_created', true );
+		delete_user_meta( $user->ID, '_scrim_wall_just_created' );
 		if ( ! empty( $req['newsletter'] ) ) {
 			self::subscribe_newsletter( $user->user_email );
 		}
@@ -169,7 +169,7 @@ final class CN_Members {
 
 	/** @return array|WP_Error verified claims */
 	private static function verify_google_token( $credential ) {
-		if ( defined( 'CN_DEV_FAKE_GOOGLE' ) && CN_DEV_FAKE_GOOGLE && 0 === strpos( $credential, 'dev:' ) ) {
+		if ( defined( 'SCRIM_WALL_DEV_FAKE_GOOGLE' ) && SCRIM_WALL_DEV_FAKE_GOOGLE && in_array( wp_get_environment_type(), [ 'local', 'development' ], true ) && 0 === strpos( $credential, 'dev:' ) ) {
 			$email = sanitize_email( substr( $credential, 4 ) );
 			return is_email( $email ) ? [ 'email' => $email, 'name' => strstr( $email, '@', true ), 'sub' => 'dev-' . md5( $email ) ] : new WP_Error( 'bad' );
 		}
@@ -207,7 +207,7 @@ final class CN_Members {
 			// Staff (anyone who can edit posts, on any site of the network) never get a session
 			// through the public member sign-in; they use the normal WordPress login.
 			if ( user_can( $user, 'edit_posts' ) || is_super_admin( $user->ID ) ) {
-				return new WP_Error( 'staff', __( 'That account is one of this site\'s admin or editor accounts, so it can\'t be used as a member account. Staff sign in through the regular WordPress login.', 'channel-network' ) );
+				return new WP_Error( 'staff', __( 'That account is one of this site\'s admin or editor accounts, so it can\'t be used as a member account. Staff sign in through the regular WordPress login.', 'scrim' ) );
 			}
 			if ( $google_sub && ! get_user_meta( $user->ID, self::META_GOOGLE, true ) ) {
 				update_user_meta( $user->ID, self::META_GOOGLE, $google_sub );
@@ -229,10 +229,10 @@ final class CN_Members {
 				]
 			);
 			if ( is_wp_error( $id ) ) {
-				return new WP_Error( 'create_failed', __( 'We could not create your account. Please try again.', 'channel-network' ) );
+				return new WP_Error( 'create_failed', __( 'We could not create your account. Please try again.', 'scrim' ) );
 			}
 			$user = get_user_by( 'id', $id );
-			update_user_meta( $id, '_cn_just_created', 1 );
+			update_user_meta( $id, '_scrim_wall_just_created', 1 );
 			if ( $google_sub ) {
 				update_user_meta( $id, self::META_GOOGLE, $google_sub );
 			}
@@ -244,33 +244,33 @@ final class CN_Members {
 	}
 
 	public static function auth_email( WP_REST_Request $req ) {
-		$generic = new WP_REST_Response( [ 'ok' => true, 'status' => 'sent', 'message' => __( 'Check your inbox for a sign-in link. It works once and expires in 20 minutes.', 'channel-network' ) ], 200 );
+		$generic = new WP_REST_Response( [ 'ok' => true, 'status' => 'sent', 'message' => __( 'Check your inbox for a sign-in link. It works once and expires in 20 minutes.', 'scrim' ) ], 200 );
 		if ( ! self::enabled() ) {
-			return self::fail( __( 'Sign-in is not available yet.', 'channel-network' ), 403, 'disabled' );
+			return self::fail( __( 'Sign-in is not available yet.', 'scrim' ), 403, 'disabled' );
 		}
 		if ( '' !== trim( (string) $req['website'] ) ) {
 			return $generic; // honeypot
 		}
 		$email = sanitize_email( (string) $req['email'] );
 		if ( ! is_email( $email ) ) {
-			return self::fail( __( 'Please enter a valid email address.', 'channel-network' ), 400, 'invalid_email' );
+			return self::fail( __( 'Please enter a valid email address.', 'scrim' ), 400, 'invalid_email' );
 		}
 		if ( ! self::rate_ok( 'e', 5, HOUR_IN_SECONDS ) || ! self::rate_ok( 'em' . md5( strtolower( $email ) ), 3, HOUR_IN_SECONDS ) ) {
-			return self::fail( __( 'Too many sign-in emails requested. Please try again in an hour.', 'channel-network' ), 429, 'rate_limited' );
+			return self::fail( __( 'Too many sign-in emails requested. Please try again in an hour.', 'scrim' ), 429, 'rate_limited' );
 		}
 		$token = bin2hex( random_bytes( 32 ) );
-		set_transient( 'cn_ml_' . hash( 'sha256', $token ), [ 'email' => $email, 'newsletter' => ! empty( $req['newsletter'] ) ? 1 : 0 ], self::LINK_TTL );
-		$link = add_query_arg( 'cn_login', $token, CN_Page::url() ?: home_url( '/' ) );
+		set_transient( 'scrim_wall_ml_' . hash( 'sha256', $token ), [ 'email' => $email, 'newsletter' => ! empty( $req['newsletter'] ) ? 1 : 0 ], self::LINK_TTL );
+		$link = add_query_arg( 'scrim_wall_login', $token, Scrim_Wall_Page::url() ?: home_url( '/' ) );
 		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$body = sprintf(
 			/* translators: 1: the wall's name, 2: site name, 3: link */
-			__( "Here's your link to sign in to %1\$s on %2\$s:\n\n%3\$s\n\nIt works once and expires in 20 minutes. If you didn't ask for it, ignore this email; nothing happens without the link.", 'channel-network' ),
-			CN_Plugin::name(),
+			__( "Here's your link to sign in to %1\$s on %2\$s:\n\n%3\$s\n\nIt works once and expires in 20 minutes. If you didn't ask for it, ignore this email; nothing happens without the link.", 'scrim' ),
+			Scrim_Wall_Plugin::name(),
 			$site,
 			$link
 		);
 		/* translators: %s: site name */
-		self::mail( $email, sprintf( __( 'Your sign-in link for %s', 'channel-network' ), $site ), $body );
+		self::mail( $email, sprintf( __( 'Your sign-in link for %s', 'scrim' ), $site ), $body );
 		return $generic;
 	}
 
@@ -286,18 +286,18 @@ final class CN_Members {
 			$phpmailer->Sender = $from; // phpcs:ignore WordPress.NamingConventions.ValidVariableName
 		};
 		add_action( 'phpmailer_init', $set );
-		$sent = wp_mail( $to, $subject, $body, [ 'From: ' . str_replace( [ '<', '>', '"', "\r", "\n" ], '', CN_Plugin::name() ) . ' <' . $from . '>' ] );
+		$sent = wp_mail( $to, $subject, $body, [ 'From: ' . str_replace( [ '<', '>', '"', "\r", "\n" ], '', Scrim_Wall_Plugin::name() ) . ' <' . $from . '>' ] );
 		remove_action( 'phpmailer_init', $set );
 		return $sent;
 	}
 
 	/** Visiting /network/?cn_login=<token>: sign in once, then redirect to a clean URL. */
 	public static function maybe_consume_link() {
-		if ( empty( $_GET['cn_login'] ) || ! self::enabled() ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( empty( $_GET['scrim_wall_login'] ) || ! self::enabled() ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
-		$token = sanitize_text_field( wp_unslash( $_GET['cn_login'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
-		$key   = 'cn_ml_' . hash( 'sha256', $token );
+		$token = sanitize_text_field( wp_unslash( $_GET['scrim_wall_login'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$key   = 'scrim_wall_ml_' . hash( 'sha256', $token );
 		$data  = preg_match( '/^[a-f0-9]{64}$/', $token ) ? get_transient( $key ) : false;
 		$to    = home_url( '/network/' );
 		if ( ! is_array( $data ) ) {
@@ -310,8 +310,8 @@ final class CN_Members {
 			wp_safe_redirect( add_query_arg( 'signin', 'staff' === $user->get_error_code() ? 'staff' : 'failed', $to ) );
 			exit;
 		}
-		$created = (bool) get_user_meta( $user->ID, '_cn_just_created', true );
-		delete_user_meta( $user->ID, '_cn_just_created' );
+		$created = (bool) get_user_meta( $user->ID, '_scrim_wall_just_created', true );
+		delete_user_meta( $user->ID, '_scrim_wall_just_created' );
 		if ( ! empty( $data['newsletter'] ) ) {
 			self::subscribe_newsletter( $user->user_email );
 		}
@@ -327,7 +327,7 @@ final class CN_Members {
 
 	public static function follow( WP_REST_Request $req ) {
 		$id = (string) $req['channelId'];
-		if ( ! isset( CN_Lineup::by_id()[ $id ] ) ) {
+		if ( ! isset( Scrim_Wall_Lineup::by_id()[ $id ] ) ) {
 			return self::fail( 'Unknown channel.' );
 		}
 		$uid  = get_current_user_id();
@@ -355,7 +355,7 @@ final class CN_Members {
 				[
 					'id'        => $vid,
 					'title'     => mb_substr( sanitize_text_field( (string) $req['title'] ), 0, 200 ),
-					'channelId' => isset( CN_Lineup::by_id()[ $ch ] ) ? $ch : '',
+					'channelId' => isset( Scrim_Wall_Lineup::by_id()[ $ch ] ) ? $ch : '',
 					'channel'   => mb_substr( sanitize_text_field( (string) $req['channel'] ), 0, 100 ),
 					'savedAt'   => time(),
 				]
@@ -374,7 +374,7 @@ final class CN_Members {
 		$known = [ 'highlights', 'latest', 'showcase', 'watched', 'uploads', 'saved', 'lineup', 'suggest' ];
 		$keep  = static fn( $list ) => array_values( array_unique( array_intersect( array_map( 'strval', (array) $list ), $known ) ) );
 		$cat   = (string) ( $raw['cat'] ?? 'all' );
-		if ( ! in_array( $cat, [ 'all', 'mine' ], true ) && ! isset( CN_Lineup::category_labels()[ $cat ] ) ) {
+		if ( ! in_array( $cat, [ 'all', 'mine' ], true ) && ! isset( Scrim_Wall_Lineup::category_labels()[ $cat ] ) ) {
 			$cat = 'all';
 		}
 		return [
@@ -398,7 +398,7 @@ final class CN_Members {
 	public static function delete_account() {
 		$user = wp_get_current_user();
 		if ( ! self::is_member( $user ) ) {
-			return self::fail( __( 'Staff accounts are managed in wp-admin.', 'channel-network' ), 403, 'staff' );
+			return self::fail( __( 'Staff accounts are managed in wp-admin.', 'scrim' ), 403, 'staff' );
 		}
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		$uid = $user->ID;
@@ -407,7 +407,7 @@ final class CN_Members {
 		foreach ( [ self::META_FOLLOWS, self::META_SAVED, self::META_GOOGLE, self::META_LAYOUT ] as $k ) {
 			delete_user_meta( $uid, $k );
 		}
-		CN_Suggestions::forget_user( $uid ); // highlight suggestions stay, unlinked from them
+		Scrim_Wall_Suggestions::forget_user( $uid ); // highlight suggestions stay, unlinked from them
 		if ( is_multisite() ) {
 			require_once ABSPATH . 'wp-admin/includes/ms.php';
 			remove_user_from_blog( $uid, get_current_blog_id() );
@@ -428,26 +428,26 @@ final class CN_Members {
 		}
 		$subs = Jetpack_Subscriptions::init();
 		if ( $subs && method_exists( $subs, 'subscribe' ) ) {
-			$subs->subscribe( $email, 0, true, [ 'source' => sanitize_title( CN_Plugin::name() ) . '-network' ] ); // WordPress.com emails a confirmation
+			$subs->subscribe( $email, 0, true, [ 'source' => sanitize_title( Scrim_Wall_Plugin::name() ) . '-network' ] ); // WordPress.com emails a confirmation
 		}
 	}
 
 	// --------------------------------------------------------------------------- dev
 
 	public static function dev_mail_log( $null, $atts ) {
-		file_put_contents( CN_DEV_MAIL_LOG, gmdate( 'c' ) . "\nTO: " . implode( ',', (array) $atts['to'] ) . "\nSUBJECT: " . $atts['subject'] . "\n" . $atts['message'] . "\n---\n", FILE_APPEND ); // phpcs:ignore
+		file_put_contents( SCRIM_WALL_DEV_MAIL_LOG, gmdate( 'c' ) . "\nTO: " . implode( ',', (array) $atts['to'] ) . "\nSUBJECT: " . $atts['subject'] . "\n" . $atts['message'] . "\n---\n", FILE_APPEND ); // phpcs:ignore
 		return true;
 	}
 
 	// ------------------------------------------------------------------ privacy tools
 
 	public static function register_exporter( $exporters ) {
-		$exporters['channel-network-members'] = [ 'exporter_friendly_name' => sprintf( /* translators: %s: the wall's name */ __( '%s: follows and saved videos', 'channel-network' ), CN_Plugin::name() ), 'callback' => [ __CLASS__, 'export' ] ];
+		$exporters['scrim-wall-members'] = [ 'exporter_friendly_name' => sprintf( /* translators: %s: the wall's name */ __( '%s: follows and saved videos', 'scrim' ), Scrim_Wall_Plugin::name() ), 'callback' => [ __CLASS__, 'export' ] ];
 		return $exporters;
 	}
 
 	public static function register_eraser( $erasers ) {
-		$erasers['channel-network-members'] = [ 'eraser_friendly_name' => sprintf( /* translators: %s: the wall's name */ __( '%s: follows and saved videos', 'channel-network' ), CN_Plugin::name() ), 'callback' => [ __CLASS__, 'erase' ] ];
+		$erasers['scrim-wall-members'] = [ 'eraser_friendly_name' => sprintf( /* translators: %s: the wall's name */ __( '%s: follows and saved videos', 'scrim' ), Scrim_Wall_Plugin::name() ), 'callback' => [ __CLASS__, 'erase' ] ];
 		return $erasers;
 	}
 
@@ -460,13 +460,13 @@ final class CN_Members {
 		return [
 			'data' => [
 				[
-					'group_id'    => 'channel-network-members',
-					'group_label' => sprintf( /* translators: %s: the wall's name */ __( '%s network', 'channel-network' ), CN_Plugin::name() ),
+					'group_id'    => 'scrim-wall-members',
+					'group_label' => sprintf( /* translators: %s: the wall's name */ __( '%s network', 'scrim' ), Scrim_Wall_Plugin::name() ),
 					'item_id'     => 'cn-member-' . $u->ID,
 					'data'        => [
-						[ 'name' => __( 'Followed channels', 'channel-network' ), 'value' => implode( ', ', (array) ( get_user_meta( $u->ID, self::META_FOLLOWS, true ) ?: [] ) ) ],
-						[ 'name' => __( 'Saved videos', 'channel-network' ), 'value' => implode( ', ', array_column( is_array( $saved ) ? $saved : [], 'id' ) ) ],
-						[ 'name' => __( 'Signed in with Google', 'channel-network' ), 'value' => get_user_meta( $u->ID, self::META_GOOGLE, true ) ? __( 'yes', 'channel-network' ) : __( 'no', 'channel-network' ) ],
+						[ 'name' => __( 'Followed channels', 'scrim' ), 'value' => implode( ', ', (array) ( get_user_meta( $u->ID, self::META_FOLLOWS, true ) ?: [] ) ) ],
+						[ 'name' => __( 'Saved videos', 'scrim' ), 'value' => implode( ', ', array_column( is_array( $saved ) ? $saved : [], 'id' ) ) ],
+						[ 'name' => __( 'Signed in with Google', 'scrim' ), 'value' => get_user_meta( $u->ID, self::META_GOOGLE, true ) ? __( 'yes', 'scrim' ) : __( 'no', 'scrim' ) ],
 					],
 				],
 			],

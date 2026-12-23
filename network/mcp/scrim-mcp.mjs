@@ -54,12 +54,24 @@ function wp(site, args, stdin = '') {
   });
 }
 
+// Scrim 1.32.0 renamed the wall's abilities channel-network/* → scrim-wall/*. Tool names stay
+// channel_network_*, and a site still on 1.31.x is asked for the old name.
+const altName = (name) => name.startsWith('scrim-wall/') ? 'channel-network/' + name.slice(11) : name.startsWith('channel-network/') ? 'scrim-wall/' + name.slice(16) : null;
+
 async function runAbility(site, name, input) {
-  const out = await wp(site, ['scrim', 'ability', 'run', name, ...(input ? ['--input=-'] : [])], input ? JSON.stringify(input) : '');
+  const run = (n) => wp(site, ['scrim', 'ability', 'run', n, ...(input ? ['--input=-'] : [])], input ? JSON.stringify(input) : '');
+  let out;
+  try {
+    out = await run(name);
+  } catch (e) {
+    const alt = altName(name);
+    if (!alt || !/not found|doesn.t exist|no ability|unknown/i.test(String(e.message))) throw e;
+    out = await run(alt);
+  }
   return JSON.parse(out);
 }
 
-const toolName = (ability) => ability.replace(/[/-]/g, '_');
+const toolName = (ability) => ability.replace(/^scrim-wall\//, 'channel-network/').replace(/[/-]/g, '_');
 let abilities = null; // name -> ability row
 
 async function loadAbilities() {

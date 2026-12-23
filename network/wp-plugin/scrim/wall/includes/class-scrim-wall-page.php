@@ -1,7 +1,7 @@
 <?php
 /**
- * FILE: class-cn-page.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-page.php
+ * FILE: class-scrim-wall-page.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-page.php
  *
  * Renders the network page with its own look: any page with post meta _cn_network_page = 1
  * uses templates/network.php instead of the theme's template, and the theme's styles are
@@ -11,9 +11,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Page {
+final class Scrim_Wall_Page {
 
-	const META = '_cn_network_page';
+	const META = '_scrim_wall_network_page';
 
 	public static function init() {
 		add_filter( 'template_include', [ __CLASS__, 'template' ], 99 );
@@ -25,7 +25,7 @@ final class CN_Page {
 		add_filter(
 			'googlesitekit_sign-in-with-google_tag_blocked',
 			static function ( $blocked ) {
-				return ( CN_Members::enabled() && self::is_network_page() ) ? true : $blocked;
+				return ( Scrim_Wall_Members::enabled() && self::is_network_page() ) ? true : $blocked;
 			}
 		);
 	}
@@ -96,7 +96,7 @@ final class CN_Page {
 	}
 
 	public static function support_url() {
-		return (string) CN_Settings::get( 'support_url' );
+		return (string) Scrim_Wall_Settings::get( 'support_url' );
 	}
 
 	public static function is_network_page() {
@@ -109,11 +109,11 @@ final class CN_Page {
 			// script only adds weight here.
 			remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
 			remove_action( 'wp_print_styles', 'print_emoji_styles' );
-			if ( CN_History::is_view() ) {
-				return CN_DIR . 'templates/history.php';
+			if ( Scrim_Wall_History::is_view() ) {
+				return SCRIM_WALL_DIR . 'templates/history.php';
 			}
-			CN_Feeds::maybe_queue_refresh();
-			return CN_DIR . 'templates/network.php';
+			Scrim_Wall_Feeds::maybe_queue_refresh();
+			return SCRIM_WALL_DIR . 'templates/network.php';
 		}
 		return $template;
 	}
@@ -128,22 +128,21 @@ final class CN_Page {
 				wp_dequeue_style( $handle );
 			}
 		}
-		wp_enqueue_style( 'channel-network-inter', 'https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap', [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
-		wp_enqueue_style( 'channel-network', CN_URL . 'assets/network.css', [ 'channel-network-inter' ], CN_VERSION );
-		wp_add_inline_style( 'channel-network', self::brand_css() ); // the site's brand colors (scrim_wall_brand)
-		if ( CN_History::is_view() ) {
+		wp_enqueue_style( 'scrim-wall', SCRIM_WALL_URL . 'assets/network.css', [ 'scrim-inter' ], SCRIM_WALL_VERSION );
+		wp_add_inline_style( 'scrim-wall', self::brand_css() ); // the site's brand colors (scrim_wall_brand)
+		if ( Scrim_Wall_History::is_view() ) {
 			// The history view is its own small app: no members, forms or feeds code.
-			wp_enqueue_style( 'channel-network-history', CN_URL . 'assets/history.css', [ 'channel-network' ], CN_VERSION );
-			wp_enqueue_script( 'channel-network-history', CN_URL . 'assets/history.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+			wp_enqueue_style( 'scrim-wall-history', SCRIM_WALL_URL . 'assets/history.css', [ 'scrim-wall' ], SCRIM_WALL_VERSION );
+			wp_enqueue_script( 'scrim-wall-history', SCRIM_WALL_URL . 'assets/history.js', [], SCRIM_WALL_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
 			return;
 		}
-		if ( CN_Members::enabled() && CN_Members::google_client_id() && ! is_user_logged_in() ) {
+		if ( Scrim_Wall_Members::enabled() && Scrim_Wall_Members::google_client_id() && ! is_user_logged_in() ) {
 			wp_enqueue_script( 'google-gsi', 'https://accounts.google.com/gsi/client', [], null, [ 'strategy' => 'async', 'in_footer' => true ] ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		}
-		wp_enqueue_script( 'channel-network', CN_URL . 'assets/network.js', [], CN_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
-		// Scrims play on the hero and in the video player (Keith, 2026-12-11), so the pane
+		wp_enqueue_script( 'scrim-wall', SCRIM_WALL_URL . 'assets/network.js', [], SCRIM_WALL_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+		// Scrims play on the hero and in the video player, so the pane
 		// runtime loads whenever any video has a live stage (1.14.0).
-		$scrim_on = CN_Plugin::has_scrim(); // the Scrim plugin (1.22.0): without it, no hero or overlays
+		$scrim_on = Scrim_Wall_Plugin::has_scrim(); // the Scrim plugin (1.22.0): without it, no hero or overlays
 		$scrimmed = $scrim_on ? Scrim_Model::live_videos( 'youtube' ) : [];
 		if ( $scrim_on ) { // other hosts' scrims, by their card key ("vimeo:ID"), 1.29.0
 			foreach ( array_diff( Scrim_Providers::hosted(), [ 'youtube' ] ) as $p ) {
@@ -156,36 +155,36 @@ final class CN_Page {
 		$sv       = $scrim_on ? SCRIM_VERSION : '';
 		$canvas   = '' !== self::$canvas_video;
 		// Showcase (1.18.0): Scrim videos play in our own player, so the runtime loads for them.
-		$files    = array_values( array_filter( CN_Showcase::cards(), static fn( $c ) => 'file' === $c['provider'] ) );
+		$files    = array_values( array_filter( Scrim_Wall_Showcase::cards(), static fn( $c ) => 'file' === $c['provider'] ) );
 		$has_hero = (bool) self::hero_ref();
 		if ( $canvas && $scrim_on ) {
 			// Studio's canvas: the whole Scrim runtime plus its editing layer.
-			wp_enqueue_style( 'scrim', $sa . 'scrim.css', [ 'channel-network' ], $sv );
-			wp_enqueue_style( 'scrim-panes', $sa . 'scrim-panes.css', [ 'channel-network' ], $sv );
+			wp_enqueue_style( 'scrim', $sa . 'scrim.css', [ 'scrim-wall' ], $sv );
+			wp_enqueue_style( 'scrim-panes', $sa . 'scrim-panes.css', [ 'scrim-wall' ], $sv );
 			wp_enqueue_style( 'scrim-canvas', $sa . 'canvas.css', [ 'scrim' ], $sv );
 		}
 		if ( $has_hero ) {
-			wp_enqueue_style( 'scrim', $sa . 'scrim.css', [ 'channel-network' ], $sv );
+			wp_enqueue_style( 'scrim', $sa . 'scrim.css', [ 'scrim-wall' ], $sv );
 		}
 		if ( $scrim_on && ( $has_hero || $scrimmed || $canvas || $files ) ) {
 			wp_enqueue_script( 'scrim', $sa . 'scrim.js', [], $sv, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
 		if ( $scrim_on && ( self::hero_stage() || $scrimmed || $canvas || $files ) ) {
-			wp_enqueue_style( 'scrim-panes', $sa . 'scrim-panes.css', [ 'channel-network' ], $sv );
+			wp_enqueue_style( 'scrim-panes', $sa . 'scrim-panes.css', [ 'scrim-wall' ], $sv );
 			wp_enqueue_script( 'scrim-panes', $sa . 'scrim-panes.js', [ 'scrim' ], $sv, [ 'strategy' => 'defer', 'in_footer' => true ] );
 		}
 		wp_localize_script(
-			'channel-network',
-			'CN',
+			'scrim-wall',
+			'ScrimWall',
 			[
-				'suggestUrl' => esc_url_raw( rest_url( 'channel-network/v1/suggest' ) ),
-				'feedbackUrl' => esc_url_raw( rest_url( 'channel-network/v1/feedback' ) ),
-				'rest'       => esc_url_raw( rest_url( 'channel-network/v1/' ) ),
-				'members'    => CN_Members::enabled(),
-				'clientId'   => CN_Members::google_client_id(),
-				'me'         => CN_Members::enabled() ? CN_Members::me() : [ 'loggedIn' => false ],
+				'suggestUrl' => esc_url_raw( rest_url( 'scrim-wall/v1/suggest' ) ),
+				'feedbackUrl' => esc_url_raw( rest_url( 'scrim-wall/v1/feedback' ) ),
+				'rest'       => esc_url_raw( rest_url( 'scrim-wall/v1/' ) ),
+				'members'    => Scrim_Wall_Members::enabled(),
+				'clientId'   => Scrim_Wall_Members::google_client_id(),
+				'me'         => Scrim_Wall_Members::enabled() ? Scrim_Wall_Members::me() : [ 'loggedIn' => false ],
 				'nonce'      => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-				'name'       => CN_Plugin::name(),
+				'name'       => Scrim_Wall_Plugin::name(),
 				'scrim'      => ( $scrimmed || $files ) ? [
 					'videos' => $scrimmed,
 					'files'  => array_values( Scrim_Model::live_videos( 'file' ) ), // Scrim videos with a live stage
@@ -205,7 +204,7 @@ final class CN_Page {
 	public static function ago( $ts ) {
 		$diff = time() - (int) $ts;
 		if ( $diff < 60 ) {
-			return __( 'just now', 'channel-network' );
+			return __( 'just now', 'scrim' );
 		}
 		if ( $diff < HOUR_IN_SECONDS ) {
 			return sprintf( '%dm ago', floor( $diff / 60 ) );
@@ -235,7 +234,7 @@ final class CN_Page {
 	public static $canvas = false;
 
 	/**
-	 * The live stage's settings for the built-in info card (Scrim Studio #82): show, text
+	 * The live stage's settings for the built-in info card (Scrim Studio): show, text
 	 * overrides and placement. Empty when there is no stage, and in the Studio canvas, which
 	 * applies the stage being edited itself.
 	 */
@@ -250,7 +249,7 @@ final class CN_Page {
 
 	/** Where the hero comes from: 'showcase' (when chosen and the Showcase has a video) or 'highlight'. */
 	public static function hero_source() {
-		return ( 'showcase' === CN_Settings::get( 'hero_source' ) && CN_Showcase::first() ) ? 'showcase' : 'highlight';
+		return ( 'showcase' === Scrim_Wall_Settings::get( 'hero_source' ) && Scrim_Wall_Showcase::first() ) ? 'showcase' : 'highlight';
 	}
 
 	/**
@@ -261,18 +260,18 @@ final class CN_Page {
 		if ( '' !== self::$canvas_video ) {
 			return [ 'provider' => self::$canvas_provider, 'id' => self::canvas_player_id() ];
 		}
-		if ( ! CN_Settings::get( 'hero' ) || ! CN_Plugin::has_scrim() ) { // the hero is Scrim's (1.22.0)
+		if ( ! Scrim_Wall_Settings::get( 'hero' ) || ! Scrim_Wall_Plugin::has_scrim() ) { // the hero is Scrim's (1.22.0)
 			return null;
 		}
 		if ( 'showcase' === self::hero_source() ) {
-			$c = CN_Showcase::first();
+			$c = Scrim_Wall_Showcase::first();
 			return [ 'provider' => $c['provider'], 'id' => $c['id'] ];
 		}
-		$cur = CN_Highlights::current();
+		$cur = Scrim_Wall_Highlights::current();
 		if ( ! $cur ) {
 			return null;
 		}
-		[ $prov, $vid ] = CN_Highlights::provider_of( $cur[0]['id'] ); // "vimeo:ID" since 1.29.0
+		[ $prov, $vid ] = Scrim_Wall_Highlights::provider_of( $cur[0]['id'] ); // "vimeo:ID" since 1.29.0
 		return [ 'provider' => $prov, 'id' => $vid ];
 	}
 
@@ -286,7 +285,7 @@ final class CN_Page {
 			return null;
 		}
 		if ( 'file' === $ref['provider'] ) {
-			$c = CN_Showcase::card( 'file', $ref['id'] );
+			$c = Scrim_Wall_Showcase::card( 'file', $ref['id'] );
 			if ( ! $c ) {
 				return null;
 			}
@@ -330,13 +329,13 @@ final class CN_Page {
 	private static $canvas_cc       = 'on';
 
 	/**
-	 * Scrim Studio's canvas on the real page (1.16.0, Keith 2026-12-11: "page preview should
-	 * mirror the appearance of the actual page"): /network/?scrim_canvas=VIDEO renders this
+	 * Scrim Studio's canvas on the real page (1.16.0), so the page preview
+	 * mirrors the appearance of the actual page: /network/?scrim_canvas=VIDEO renders this
 	 * page as it is (header, chips, sections), with VIDEO in the hero and no admin bar, for
 	 * an admin only. Studio mounts the stage being edited on that hero.
 	 */
 	public static function canvas_request() {
-		if ( ! isset( $_GET['scrim_canvas'] ) || ! current_user_can( 'manage_options' ) || ! CN_Plugin::has_scrim() ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! isset( $_GET['scrim_canvas'] ) || ! current_user_can( 'manage_options' ) || ! Scrim_Wall_Plugin::has_scrim() ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
 		$video = preg_replace( '/[^A-Za-z0-9_:-]/', '', wp_unslash( $_GET['scrim_canvas'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
@@ -381,22 +380,22 @@ final class CN_Page {
 
 	/** A hero card for any video: its highlight card when it is one, else built from its meta. */
 	private static function hero_card( $video ) {
-		foreach ( CN_Highlights::all() as $i => $x ) {
+		foreach ( Scrim_Wall_Highlights::all() as $i => $x ) {
 			if ( $x['id'] === $video ) {
-				return CN_Highlights::card( $x, $i );
+				return Scrim_Wall_Highlights::card( $x, $i );
 			}
 		}
-		[ $prov, $vid ] = CN_Highlights::provider_of( $video );
+		[ $prov, $vid ] = Scrim_Wall_Highlights::provider_of( $video );
 		if ( 'youtube' !== $prov ) {
 			$m = Scrim_Providers::lookup( $prov, $vid ) ?? [];
-			return CN_Highlights::card( [ 'id' => $video, 'title' => $m['title'] ?? $vid, 'channel' => $m['channel'] ?? '', 'channel_url' => $m['channel_url'] ?? '', 'thumb' => $m['thumb'] ?? '' ], 0 );
+			return Scrim_Wall_Highlights::card( [ 'id' => $video, 'title' => $m['title'] ?? $vid, 'channel' => $m['channel'] ?? '', 'channel_url' => $m['channel_url'] ?? '', 'thumb' => $m['thumb'] ?? '' ], 0 );
 		}
 		$m = Scrim_Model::video_meta( $video );
-		return CN_Highlights::card( [ 'id' => $video, 'title' => '' !== $m['title'] ? $m['title'] : $video, 'channel' => $m['channel'] ?? '', 'channel_id' => $m['channel_id'] ?? '' ], 0 );
+		return Scrim_Wall_Highlights::card( [ 'id' => $video, 'title' => '' !== $m['title'] ? $m['title'] : $video, 'channel' => $m['channel'] ?? '', 'channel_id' => $m['channel_id'] ?? '' ], 0 );
 	}
 
 	/**
-	 * Scrim Studio's canvas (#82). Since 1.16.0 it sends Studio's iframe to the real page in
+	 * Scrim Studio's canvas. Since 1.16.0 it sends Studio's iframe to the real page in
 	 * canvas mode (canvas_request). The placeholder page below is the fallback for a site
 	 * with no network page. Admins only (Scrim_Studio::canvas checks).
 	 */
@@ -410,17 +409,22 @@ final class CN_Page {
 		self::$canvas_video    = preg_replace( '/[^A-Za-z0-9_:-]/', '', (string) $video );
 		self::$canvas_provider = self::canvas_provider_of( self::$canvas_video );
 		self::$canvas_cc       = (string) $captions;
-		$cn_hero               = self::hero();
-		$v                   = SCRIM_VERSION; // Studio only calls this when Scrim is active
-		$scrim               = SCRIM_URL . 'assets/';
+		$scrim_wall_hero               = self::hero();
+		$v                     = SCRIM_VERSION; // Studio only calls this when Scrim is active
+		$scrim                 = SCRIM_URL . 'assets/';
+		wp_register_style( 'scrim-wall', SCRIM_WALL_URL . 'assets/network.css', [ 'scrim-inter' ], SCRIM_WALL_VERSION );
+		wp_register_style( 'scrim', $scrim . 'scrim.css', [ 'scrim-wall' ], $v );
+		wp_register_style( 'scrim-panes', $scrim . 'scrim-panes.css', [ 'scrim-wall' ], $v );
+		wp_register_style( 'scrim-canvas', $scrim . 'canvas.css', [ 'scrim', 'scrim-panes' ], $v );
+		wp_register_script( 'scrim', $scrim . 'scrim.js', [], $v, false );
+		wp_register_script( 'scrim-panes', $scrim . 'scrim-panes.js', [ 'scrim' ], $v, false );
+		$brand = self::brand_css();
+		if ( '' !== $brand ) {
+			wp_add_inline_style( 'scrim-canvas', $brand );
+		}
 		?><!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scrim canvas</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&amp;display=swap">
-<link rel="stylesheet" href="<?php echo esc_url( CN_URL . 'assets/network.css?ver=' . CN_VERSION ); ?>">
-<link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim.css?ver=' . $v ); ?>">
-<link rel="stylesheet" href="<?php echo esc_url( $scrim . 'scrim-panes.css?ver=' . $v ); ?>">
-<link rel="stylesheet" href="<?php echo esc_url( $scrim . 'canvas.css?ver=' . $v ); ?>">
-<style><?php echo self::brand_css(); // phpcs:ignore WordPress.Security.EscapeOutput -- built from validated hex colors. ?></style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?php esc_html_e( 'Scrim canvas', 'scrim' ); ?></title>
+<?php wp_print_styles( [ 'scrim-canvas' ] ); ?>
 </head><body class="cn scrim-canvas">
 <header class="cn-top">
 	<div class="cn-wrap cn-top-row">
@@ -433,17 +437,16 @@ final class CN_Page {
 	<div class="cn-wrap scrim-canvas-chips"><span></span><span></span><span></span><span></span><span></span></div>
 </header>
 <div class="cn-layout cn-layout--hero">
-	<?php include CN_DIR . 'templates/hero.php'; ?>
+	<?php include SCRIM_WALL_DIR . 'templates/hero.php'; ?>
 	<div class="cn-flow"><div class="cn-wrap scrim-canvas-ghost" aria-hidden="true"><i></i><i></i><b></b><b></b><b></b><b></b></div></div>
 </div>
-<script src="<?php echo esc_url( $scrim . 'scrim.js?ver=' . $v ); ?>"></script>
-<script src="<?php echo esc_url( $scrim . 'scrim-panes.js?ver=' . $v ); ?>"></script>
+<?php wp_print_scripts( [ 'scrim-panes' ] ); ?>
 </body></html>
 		<?php
 	}
 
 	/**
-	 * Brand colors (#98, 1.24.0): the 'scrim_wall_brand' filter gives [ 'accent' => light-mode
+	 * Brand colors (1.24.0): the 'scrim_wall_brand' filter gives [ 'accent' => light-mode
 	 * accent, 'accent_dark' => dark-mode and overlay accent ] as #rgb/#rrggbb; the Scrim theme
 	 * fills it from the Site Editor's palette (Accent, Accent (dark mode); theme 0.4.0). Missing or invalid values keep network.css
 	 * and scrim.css's own greens. Returns CSS for after network.css ('' when nothing is set).
@@ -486,9 +489,9 @@ final class CN_Page {
 	 * light and dark wordmarks plus a round mark for phones), or the page's name as text.
 	 */
 	public static function logo_html( $alt = '' ) {
-		$l = CN_Plugin::logo();
+		$l = Scrim_Wall_Plugin::logo();
 		if ( ! $l ) {
-			return '<span class="cn-logo-text">' . esc_html( CN_Plugin::name() ) . '</span>';
+			return '<span class="cn-logo-text">' . esc_html( Scrim_Wall_Plugin::name() ) . '</span>';
 		}
 		$mark = '' !== (string) $l['mark'] ? $l['mark'] : $l['light'];
 		return '<img class="cn-logo-light" src="' . esc_url( $l['light'] ) . '" alt="' . esc_attr( $alt ) . '" width="137" height="34">'
@@ -501,11 +504,11 @@ final class CN_Page {
 		$ref = self::hero_ref();
 		$doc = $ref ? Scrim_Model::stage_for( $ref['provider'], $ref['id'] ) : null;
 		$c   = $doc['captions'] ?? 'inherit';
-		return in_array( $c, [ 'on', 'viewer', 'off' ], true ) ? $c : CN_Settings::get( 'hero_captions' );
+		return in_array( $c, [ 'on', 'viewer', 'off' ], true ) ? $c : Scrim_Wall_Settings::get( 'hero_captions' );
 	}
 
 	public static function avatar_html( array $channel, $size = 32, $class = 'cn-avatar', $eager = false ) {
-		$url = CN_Feeds::avatar( $channel['channelId'] );
+		$url = Scrim_Wall_Feeds::avatar( $channel['channelId'] );
 		if ( $url ) {
 			return sprintf(
 				'<img class="%s" src="%s" alt="" width="%d" height="%d" loading="%s" decoding="async" referrerpolicy="no-referrer">',
@@ -549,9 +552,9 @@ final class CN_Page {
 		if ( ! $ids ) {
 			return [];
 		}
-		mt_srand( (int) gmdate( 'Ymd' ) );
-		shuffle( $ids );
-		mt_srand();
+		// The same order all day, a new one tomorrow, without reseeding PHP's global random generator.
+		$day = gmdate( 'Ymd' );
+		usort( $ids, static fn( $a, $b ) => strcmp( md5( $day . ':' . $a ), md5( $day . ':' . $b ) ) );
 		return array_map( 'get_post', array_slice( $ids, 0, $count ) );
 	}
 }

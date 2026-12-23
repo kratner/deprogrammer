@@ -1,12 +1,10 @@
 <?php
 /**
- * Guided tour (kratner/planning #105, plugin 1.19.0).
+ * Guided tour (plugin 1.19.0).
  *
- * Keith, 2026-12-12: "The theme should offer new users a step-by-step walkthrough to help
- * them get the them up and running while pointing out the various features. The walkthrough
- * should be available to users if they want to launch it (could be a question mark or icon
- * of a character walking, something representing guided walkthrough; a question mark might
- * make users expect a help screen. We'll need help screens as well.)"
+ * A step-by-step walkthrough that helps new users get up and running while pointing out the
+ * various features. Users can launch it whenever they want, from an icon of a walking figure
+ * (a question mark would make users expect a help screen, which is separate).
  *
  * - Steps come from the 'scrim_tour_steps' filter, so the host (Channel Network today, the
  *   Scrim theme later) adds its own. A step: id, order, title, text, screen (where it runs:
@@ -14,10 +12,10 @@
  *   it), target (CSS selector of the real control; none = centered), and optional link
  *   [ label, url ].
  * - Launcher: a walking figure in the toolbar (admin bar, front and back) and in Studio's
- *   header. Not a question mark: that is for help (#106).
+ *   header. Not a question mark: that is for help.
  * - Progress is per user (user meta): status new | running | paused | done | dismissed, and
  *   the current step. A first-run notice offers the tour until it is started or dismissed.
- * - All text is translatable here; the script gets it from the boot data (#104).
+ * - All text is translatable here; the script gets it from the boot data.
  * - Reachable from MCP / WP-CLI: abilities scrim/tour-status and scrim/tour-reset,
  *   `wp scrim tour status|reset`.
  */

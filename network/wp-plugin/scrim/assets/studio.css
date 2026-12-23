@@ -1,6 +1,6 @@
 /* FILE: studio.css
    PATH: network/wp-plugin/scrim/assets/studio.css
-   Scrim Studio (#82) in wp-admin: a dark, full-height workspace in the Scrim look.
+   Scrim Studio in wp-admin: a dark, full-height workspace in the Scrim look.
    Everything is scoped under .sst so wp-admin screens are untouched. */
 
 body.scrim-studio-page #wpcontent { padding-left: 0; }
@@ -173,8 +173,8 @@ body.scrim-studio-page { background: #05070a; }
 .sst-backdrop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 6px; background: #0a0d12 center / cover no-repeat; box-shadow: 0 0 0 1px var(--line); }
 .sst-backdrop::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgb(3 5 8 / 70%), rgb(3 5 8 / 35%)); }
 .sst-pe-frame { position: relative; z-index: 1; }
-/* Edit mode (1.21.0, Keith 2026-12-13: "the panel should have a distinctive border representing edit mode,
-   perhaps a zebra-striped thick pulsing glowing border"): marching stripes around the pane, glowing in and out. */
+/* Edit mode (1.21.0): a distinctive border marks edit mode,
+   a thick, zebra-striped, pulsing glow: marching stripes around the pane, glowing in and out. */
 .sst-pe-frame.is-editing::before {
 	content: "";
 	position: absolute;
@@ -477,10 +477,10 @@ details.sst-ws[open] > summary h2::before { content: '▾'; }
 .sst-wc-media.is-pane { display: grid; place-items: center; background: radial-gradient(ellipse at center, #1a2230, #05070a 80%); container-type: inline-size; }
 .sst-wc-media.is-pane > .sst-mini { width: 100%; height: 100%; background: none; border-radius: 0; }
 .sst-wc-media.is-pane > .sst-mini > .scrim-node { width: 84%; max-height: 84%; }
-.sst-ws-panes .sst-ws-head .sst-row { margin: 0 0 16px; } /* room between "+ New pane" and the grid (Keith, 2026-12-13) */
+.sst-ws-panes .sst-ws-head .sst-row { margin: 0 0 16px; } /* room between "+ New pane" and the grid */
 
 /* Stage editor panels (1.17.0): docks at both sides of the work area, panels in them or
-   floating over it. Like Team Hub's Preflight. */
+   floating over it. */
 .sst-se.has-panels { grid-template-columns: 48px auto auto minmax(0, 1fr) auto auto; }
 .sst-se.has-panels > .sst-se-bar { grid-row: 2; grid-column: 1; }
 .sst-se.has-panels > .sst-dock.is-left { grid-row: 2; grid-column: 2; border-right: 1px solid var(--line); }

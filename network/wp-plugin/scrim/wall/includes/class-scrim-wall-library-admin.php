@@ -1,9 +1,9 @@
 <?php
 /**
- * FILE: class-cn-library-admin.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-library-admin.php
+ * FILE: class-scrim-wall-library-admin.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-library-admin.php
  *
- * The "Import / export" tab of Channel Network's admin page (#98, Scrim 1.25.0).
+ * The "Import / export" tab of Channel Network's admin page (Scrim 1.25.0).
  *
  * - Export downloads the wall's scrim-library.json.
  * - Import is two steps: upload a file, see what it would add, update and skip (a dry run,
@@ -13,9 +13,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Library_Admin {
+final class Scrim_Wall_Library_Admin {
 
-	const PENDING = 'cn_library_pending_';
+	const PENDING = 'scrim_wall_library_pending_';
 
 	public static function init() {
 		add_action( 'admin_post_cn_library_export', [ __CLASS__, 'handle_export' ] );
@@ -24,7 +24,7 @@ final class CN_Library_Admin {
 	}
 
 	private static function url( $args = [] ) {
-		return add_query_arg( $args + [ 'page' => CN_Admin::SLUG, 'tab' => 'library' ], admin_url( 'admin.php' ) );
+		return add_query_arg( $args + [ 'page' => Scrim_Wall_Admin::SLUG, 'tab' => 'library' ], admin_url( 'admin.php' ) );
 	}
 
 	private static function guard( $nonce ) {
@@ -35,24 +35,24 @@ final class CN_Library_Admin {
 	}
 
 	public static function handle_export() {
-		self::guard( 'cn_library_export' );
+		self::guard( 'scrim_wall_library_export' );
 		$host = preg_replace( '/[^a-z0-9.-]/', '', strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="scrim-library-' . $host . '-' . gmdate( 'Y-m-d' ) . '.json"' );
-		echo wp_json_encode( CN_Library::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_json_encode( Scrim_Wall_Library::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput
 		exit;
 	}
 
 	public static function handle_preview() {
-		self::guard( 'cn_library_preview' );
+		self::guard( 'scrim_wall_library_preview' );
 		$f    = $_FILES['library'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$text = is_array( $f ) && UPLOAD_ERR_OK === (int) $f['error'] && (int) $f['size'] <= 5 * MB_IN_BYTES && is_uploaded_file( $f['tmp_name'] ) ? (string) file_get_contents( $f['tmp_name'] ) : ''; // phpcs:ignore
 		$lib  = json_decode( $text, true );
-		$res  = CN_Library::import( $lib, true );
+		$res  = Scrim_Wall_Library::import( $lib, true );
 		if ( is_wp_error( $res ) || '' === $text ) {
 			$msg = '' === $text ? 'Choose a scrim-library .json file (5 MB at most).' : ( is_wp_error( $res ) ? $res->get_error_message() : 'That file isn\'t valid JSON.' );
-			wp_safe_redirect( self::url( [ 'cn_err' => rawurlencode( $msg ) ] ) );
+			wp_safe_redirect( self::url( [ 'scrim_wall_err' => rawurlencode( $msg ) ] ) );
 			exit;
 		}
 		set_transient( self::PENDING . get_current_user_id(), [ 'library' => $lib, 'name' => sanitize_file_name( (string) $f['name'] ) ], HOUR_IN_SECONDS );
@@ -61,27 +61,27 @@ final class CN_Library_Admin {
 	}
 
 	public static function handle_apply() {
-		self::guard( 'cn_library_apply' );
+		self::guard( 'scrim_wall_library_apply' );
 		$key     = self::PENDING . get_current_user_id();
 		$pending = get_transient( $key );
 		if ( ! is_array( $pending ) ) {
-			wp_safe_redirect( self::url( [ 'cn_err' => rawurlencode( 'The uploaded file expired. Upload it again.' ) ] ) );
+			wp_safe_redirect( self::url( [ 'scrim_wall_err' => rawurlencode( 'The uploaded file expired. Upload it again.' ) ] ) );
 			exit;
 		}
 		delete_transient( $key );
 		if ( ! empty( $_POST['cancel'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- verified in guard().
-			wp_safe_redirect( self::url( [ 'cn_msg' => rawurlencode( 'Import cancelled. Nothing changed.' ) ] ) );
+			wp_safe_redirect( self::url( [ 'scrim_wall_msg' => rawurlencode( 'Import cancelled. Nothing changed.' ) ] ) );
 			exit;
 		}
-		$res = CN_Library::import( $pending['library'], false );
-		$msg = is_wp_error( $res ) ? $res->get_error_message() : 'Imported. ' . implode( '. ', CN_Library::summary( $res ) ) . '.' . ( ! empty( $res['next'] ) ? ' ' . $res['next'] : '' );
-		wp_safe_redirect( self::url( [ is_wp_error( $res ) ? 'cn_err' : 'cn_msg' => rawurlencode( $msg ) ] ) );
+		$res = Scrim_Wall_Library::import( $pending['library'], false );
+		$msg = is_wp_error( $res ) ? $res->get_error_message() : 'Imported. ' . implode( '. ', Scrim_Wall_Library::summary( $res ) ) . '.' . ( ! empty( $res['next'] ) ? ' ' . $res['next'] : '' );
+		wp_safe_redirect( self::url( [ is_wp_error( $res ) ? 'scrim_wall_err' : 'scrim_wall_msg' => rawurlencode( $msg ) ] ) );
 		exit;
 	}
 
 	public static function render() {
-		if ( isset( $_GET['cn_err'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( sanitize_text_field( wp_unslash( $_GET['cn_err'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( isset( $_GET['scrim_wall_err'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( sanitize_text_field( wp_unslash( $_GET['scrim_wall_err'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}
 		$pending = get_transient( self::PENDING . get_current_user_id() );
 		if ( ! empty( $_GET['preview'] ) && is_array( $pending ) ) { // phpcs:ignore WordPress.Security.NonceVerification
@@ -89,17 +89,17 @@ final class CN_Library_Admin {
 			return;
 		}
 		$post = admin_url( 'admin-post.php' );
-		$n    = [ count( CN_Lineup::categories() ), count( CN_Lineup::channels() ), count( CN_Highlights::all() ) ];
+		$n    = [ count( Scrim_Wall_Lineup::categories() ), count( Scrim_Wall_Lineup::channels() ), count( Scrim_Wall_Highlights::all() ) ];
 		echo '<h2>Export</h2>';
 		printf( '<p>Download this wall\'s library as a <code>scrim-library.json</code> file: %d categories, %d channels and %d highlighted videos. Import it on another site to give it the same lineup.</p>', (int) $n[0], (int) $n[1], (int) $n[2] );
-		printf( '<form method="post" action="%s"><input type="hidden" name="action" value="cn_library_export">%s<p><button class="button">Download scrim-library.json</button></p></form>', esc_url( $post ), wp_nonce_field( 'cn_library_export', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		printf( '<form method="post" action="%s"><input type="hidden" name="action" value="scrim_wall_library_export">%s<p><button class="button">Download scrim-library.json</button></p></form>', esc_url( $post ), wp_nonce_field( 'scrim_wall_library_export', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '<h2>Import</h2>';
 		echo '<p>Add categories, channels and highlighted videos from a <code>scrim-library.json</code> file. Rows that are already here are updated if the file changes them; nothing is deleted. You\'ll see what the file would change before anything is saved. Only YouTube rows are imported for now.</p>';
-		printf( '<form method="post" action="%s" enctype="multipart/form-data"><input type="hidden" name="action" value="cn_library_preview">%s<p><input type="file" name="library" accept=".json,application/json" required> <button class="button button-primary">Preview import</button></p></form>', esc_url( $post ), wp_nonce_field( 'cn_library_preview', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		printf( '<form method="post" action="%s" enctype="multipart/form-data"><input type="hidden" name="action" value="scrim_wall_library_preview">%s<p><input type="file" name="library" accept=".json,application/json" required> <button class="button button-primary">Preview import</button></p></form>', esc_url( $post ), wp_nonce_field( 'scrim_wall_library_preview', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 
 	private static function render_preview( array $pending ) {
-		$res = CN_Library::import( $pending['library'], true );
+		$res = Scrim_Wall_Library::import( $pending['library'], true );
 		if ( is_wp_error( $res ) ) {
 			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $res->get_error_message() ) );
 			return;
@@ -126,7 +126,7 @@ final class CN_Library_Admin {
 				}
 			}
 		}
-		printf( '<form method="post" action="%s" style="margin-top:1.5em"><input type="hidden" name="action" value="cn_library_apply">%s', esc_url( admin_url( 'admin-post.php' ) ), wp_nonce_field( 'cn_library_apply', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		printf( '<form method="post" action="%s" style="margin-top:1.5em"><input type="hidden" name="action" value="scrim_wall_library_apply">%s', esc_url( admin_url( 'admin-post.php' ) ), wp_nonce_field( 'scrim_wall_library_apply', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 		if ( $any ) {
 			echo '<button class="button button-primary">Import</button> ';
 		} else {

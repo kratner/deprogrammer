@@ -1,42 +1,42 @@
 <?php
 /**
- * FILE: class-cn-wall.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-wall.php
+ * FILE: class-scrim-wall-wall.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-wall.php
  *
- * The page as a wall of videos, for Scrim Studio's home screen (1.14.0, kratner/planning #82).
- * Keith, 2026-12-11: "the main Scrim Studio admin screen should be the preview of the page
- * itself, each video being clickable and editable", with drag-and-drop order and pins.
+ * The page as a wall of videos, for Scrim Studio's home screen (1.14.0).
+ * The main Scrim Studio admin screen is a preview of the page itself, each video clickable
+ * and editable, with drag-and-drop order and pins.
  *
  * - Sections in page order: Highlighted (its first video is the hero), The Latest, Recently
  *   watched, Latest from the network, then earlier highlights. Each item: id, title,
  *   channel, and pinned / note / flags where they apply.
- * - Two sections can be ordered and pinned (Keith's answer: "Highlighted + Recently watched"):
- *   - Highlighted: the curator's order (CN_Highlights::reorder) and its existing pins
+ * - Two sections can be ordered and pinned (Highlighted and Recently watched):
+ *   - Highlighted: the curator's order (Scrim_Wall_Highlights::reorder) and its existing pins
  *     (a pinned highlight stays up front past FRESH_DAYS).
  *   - Recently watched: pins live in the cn_watched_pins option, an ordered list that keeps
  *     each video's card data, so a pinned video stays at the top, in the curator's order,
- *     after /deprogrammer-watched rebuilds watched.json, even once the history no longer
+ *     after watched.json is rebuilt, even once the history no longer
  *     lists it. Everything not pinned keeps the history's order.
  * - The other sections are automatic (feeds) and shown read-only.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Wall {
+final class Scrim_Wall_Wall {
 
-	const PINS     = 'cn_watched_pins';
+	const PINS     = 'scrim_wall_watched_pins';
 	const MAX_PINS = 30;
 	const EDITABLE = [ 'highlights', 'watched', 'showcase' ];
 
 	/** @return array<int, array{id:string,title:string,channelId:string,uploaderId?:string,uploaderName?:string,day?:string}> */
 	public static function watched_pins() {
 		$pins = get_option( self::PINS, [] );
-		return array_values( array_filter( is_array( $pins ) ? $pins : [], static fn( $p ) => is_array( $p ) && CN_Highlights::is_video_id( $p['id'] ?? '' ) ) );
+		return array_values( array_filter( is_array( $pins ) ? $pins : [], static fn( $p ) => is_array( $p ) && Scrim_Wall_Highlights::is_video_id( $p['id'] ?? '' ) ) );
 	}
 
 	private static function save_pins( array $pins ) {
 		update_option( self::PINS, array_slice( array_values( $pins ), 0, self::MAX_PINS ), false );
-		CN_Lineup::reset();
+		Scrim_Wall_Lineup::reset();
 	}
 
 	/** Only the fields a watched card needs, cleaned. */
@@ -61,13 +61,13 @@ final class CN_Wall {
 	public static function pin( $section, $id, $on ) {
 		if ( 'showcase' === $section ) {
 			// Everything in the Showcase is hand-placed: "unpin" takes a video out.
-			return $on ? in_array( $id, array_column( CN_Showcase::items(), 'id' ), true ) : CN_Showcase::remove( $id );
+			return $on ? in_array( $id, array_column( Scrim_Wall_Showcase::items(), 'id' ), true ) : Scrim_Wall_Showcase::remove( $id );
 		}
 		if ( 'highlights' === $section ) {
-			if ( ! CN_Highlights::is_highlighted( $id ) ) {
+			if ( ! Scrim_Wall_Highlights::is_highlighted( $id ) ) {
 				return false;
 			}
-			CN_Highlights::set_state( $id, $on ? 'pin' : 'unpin' );
+			Scrim_Wall_Highlights::set_state( $id, $on ? 'pin' : 'unpin' );
 			return true;
 		}
 		if ( 'watched' !== $section ) {
@@ -103,11 +103,11 @@ final class CN_Wall {
 	 */
 	public static function order( $section, array $ids ) {
 		if ( 'showcase' === $section ) {
-			return CN_Showcase::order( $ids );
+			return Scrim_Wall_Showcase::order( $ids );
 		}
-		$ids = array_values( array_unique( array_filter( array_map( 'strval', $ids ), [ 'CN_Highlights', 'is_video_id' ] ) ) );
+		$ids = array_values( array_unique( array_filter( array_map( 'strval', $ids ), [ 'Scrim_Wall_Highlights', 'is_video_id' ] ) ) );
 		if ( 'highlights' === $section ) {
-			return CN_Highlights::reorder( $ids );
+			return Scrim_Wall_Highlights::reorder( $ids );
 		}
 		if ( 'watched' !== $section ) {
 			return 0;
@@ -125,7 +125,7 @@ final class CN_Wall {
 	}
 
 	private static function watched_item( $id ) {
-		foreach ( CN_Lineup::watched()['items'] as $it ) {
+		foreach ( Scrim_Wall_Lineup::watched()['items'] as $it ) {
 			if ( $it['id'] === $id ) {
 				return $it;
 			}
@@ -137,18 +137,18 @@ final class CN_Wall {
 
 	/** What Scrim Studio shows (the scrim_studio_wall filter): sections in page order. */
 	public static function sections() {
-		CN_Lineup::reset();
-		$hero    = (bool) CN_Settings::get( 'hero' ) && 'showcase' !== CN_Page::hero_source();
-		$sc_hero = (bool) CN_Settings::get( 'hero' ) && 'showcase' === CN_Page::hero_source();
-		$current = CN_Highlights::current();
+		Scrim_Wall_Lineup::reset();
+		$hero    = (bool) Scrim_Wall_Settings::get( 'hero' ) && 'showcase' !== Scrim_Wall_Page::hero_source();
+		$sc_hero = (bool) Scrim_Wall_Settings::get( 'hero' ) && 'showcase' === Scrim_Wall_Page::hero_source();
+		$current = Scrim_Wall_Highlights::current();
 		$hl      = [];
 		foreach ( $current as $i => $h ) {
-			$card = CN_Highlights::card( $h, $i );
+			$card = Scrim_Wall_Highlights::card( $h, $i );
 			$flag = '';
 			if ( 0 === $i && $hero ) {
 				$flag = 'Hero';
-			} elseif ( $i >= CN_Highlights::SHOW ) {
-				$flag = 'Not shown (over ' . CN_Highlights::SHOW . ')';
+			} elseif ( $i >= Scrim_Wall_Highlights::SHOW ) {
+				$flag = 'Not shown (over ' . Scrim_Wall_Highlights::SHOW . ')';
 			}
 			$hl[] = [
 				'id'      => $h['id'],
@@ -160,17 +160,17 @@ final class CN_Wall {
 				'poster'  => 'youtube' === $card['provider'] ? '' : Scrim_Providers::thumbs( $card['provider'], $card['video'], $card['thumb'] )[0], // Vimeo (1.29.0)
 			];
 		}
-		$watched = CN_Lineup::watched();
+		$watched = Scrim_Wall_Lineup::watched();
 		$seen    = array_flip( array_column( $watched['items'], 'id' ) );
 		$feed    = static fn( $v ) => [ 'id' => $v['id'], 'title' => $v['title'], 'channel' => $v['channel']['name'] ?? '', 'poster' => (string) ( $v['thumb'] ?? '' ) ]; // Vimeo channels carry their picture (1.30.0)
-		$uploads = array_values( array_filter( CN_Feeds::stream(), static fn( $v ) => ! isset( $seen[ $v['id'] ] ) ) );
-		$archive = CN_Highlights::archive( array_slice( $current, 0, CN_Highlights::SHOW ) );
+		$uploads = array_values( array_filter( Scrim_Wall_Feeds::stream(), static fn( $v ) => ! isset( $seen[ $v['id'] ] ) ) );
+		$archive = Scrim_Wall_Highlights::archive( array_slice( $current, 0, Scrim_Wall_Highlights::SHOW ) );
 
 		return [
 			[
 				'key'   => 'highlights',
 				'label' => 'Highlighted',
-				'sub'   => $hero ? 'Hand-picked. The first one is the hero. Drag to reorder; a pin keeps one up front past ' . CN_Highlights::FRESH_DAYS . ' days.' : 'Hand-picked. Drag to reorder; a pin keeps one up front past ' . CN_Highlights::FRESH_DAYS . ' days.',
+				'sub'   => $hero ? 'Hand-picked. The first one is the hero. Drag to reorder; a pin keeps one up front past ' . Scrim_Wall_Highlights::FRESH_DAYS . ' days.' : 'Hand-picked. Drag to reorder; a pin keeps one up front past ' . Scrim_Wall_Highlights::FRESH_DAYS . ' days.',
 				'order' => true,
 				'pin'   => true,
 				'add'   => 'A YouTube or Vimeo link.', // Studio: "+ Add" (1.30.4)
@@ -180,7 +180,7 @@ final class CN_Wall {
 				'key'   => 'latest',
 				'label' => 'The Latest',
 				'sub'   => 'Newest uploads across the network. Automatic.',
-				'items' => array_map( $feed, array_slice( CN_Feeds::latest(), 0, 40 ) ),
+				'items' => array_map( $feed, array_slice( Scrim_Wall_Feeds::latest(), 0, 40 ) ),
 			],
 			[
 				'key'      => 'showcase',
@@ -197,8 +197,8 @@ final class CN_Wall {
 					'channel'  => $c['channel'],
 					'poster'   => $c['poster'],
 					'overlays' => $c['overlays'],
-					'flag'     => 0 === array_search( $c['id'], array_column( CN_Showcase::cards(), 'id' ), true ) && $sc_hero ? 'Hero' : '',
-				], CN_Showcase::cards() ),
+					'flag'     => 0 === array_search( $c['id'], array_column( Scrim_Wall_Showcase::cards(), 'id' ), true ) && $sc_hero ? 'Hero' : '',
+				], Scrim_Wall_Showcase::cards() ),
 			],
 			[
 				'key'   => 'watched',
@@ -226,7 +226,7 @@ final class CN_Wall {
 				'sub'       => 'Behind "See all highlights" on the page, newest first.',
 				'collapsed' => true,
 				'items'     => array_map( static function ( $h ) {
-					$c = CN_Highlights::card( $h, 0 );
+					$c = Scrim_Wall_Highlights::card( $h, 0 );
 					return [ 'id' => $h['id'], 'title' => $h['title'], 'channel' => $c['channel_name'], 'poster' => 'youtube' === $c['provider'] ? '' : Scrim_Providers::thumbs( $c['provider'], $c['video'], $c['thumb'] )[0] ];
 				}, array_slice( $archive, 0, 60 ) ),
 			],

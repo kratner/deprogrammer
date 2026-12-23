@@ -3,7 +3,7 @@
  * FILE: class-scrim-starter.php
  * PATH: network/wp-plugin/scrim/includes/class-scrim-starter.php
  *
- * The starter pane set (kratner/planning #83): ready-made panes (scrim/starter.json, a Scrim
+ * The starter pane set: ready-made panes (scrim/starter.json, a Scrim
  * bundle with fixed uids) so Studio has something to drop on a stage out of the box.
  *
  * - Installed once, the first time an admin screen loads after activation or an upgrade that

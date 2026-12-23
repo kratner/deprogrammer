@@ -1,14 +1,14 @@
 <?php
 /**
- * FILE: class-cn-highlights.php
- * PATH: network/wp-plugin/scrim/wall/includes/class-cn-highlights.php
+ * FILE: class-scrim-wall-highlights.php
+ * PATH: network/wp-plugin/scrim/wall/includes/class-scrim-wall-highlights.php
  *
  * Highlighted videos: the hand-picked section at the top of the network page.
  *
  * - The curator's list lives in one option (cn_highlights), in display order. Only an admin
  *   (manage_options) changes it: wp-admin → Channel Network → Highlights, or WP-CLI
- *   (`wp channel-network highlights …`).
- * - Signed-in members can suggest a video (POST /wp-json/channel-network/v1/highlight/suggest).
+ *   (`wp scrim wall highlights …`).
+ * - Signed-in members can suggest a video (POST /wp-json/scrim-wall/v1/highlight/suggest).
  *   Suggestions go into the same cn_suggestions table as channel suggestions, with
  *   kind = 'highlight', and appear in the Highlights tab's queue. Nothing is published until
  *   the curator approves it.
@@ -25,15 +25,15 @@
  *   first. If none are up front, the top one of the list still shows, so the section never empties.
  * - Any YouTube link form is accepted (watch?v=, youtu.be/, /live/, /shorts/, /embed/, with
  *   or without ?si= / ?is= / &t= tracking params) and reduced to the 11-character video id.
- * - Vimeo videos too (1.29.0, #98): stored as "vimeo:ID" (Scrim_Providers), with the picture
+ * - Vimeo videos too (1.29.0): stored as "vimeo:ID" (Scrim_Providers), with the picture
  *   and channel link Vimeo's oEmbed gives, since neither can be derived from the id.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-final class CN_Highlights {
+final class Scrim_Wall_Highlights {
 
-	const OPTION   = 'cn_highlights';
+	const OPTION   = 'scrim_wall_highlights';
 	const MAX        = 500; // most kept; past this, the oldest archived (never pinned) go first
 	const SHOW       = 9;   // most shown up front (the first is the feature)
 	const FRESH_DAYS = 14;  // days a highlight stays up front unless pinned
@@ -73,7 +73,7 @@ final class CN_Highlights {
 		update_option( self::OPTION, $list, false );
 	}
 
-	/** Replace the whole list (the library import, CN_Library). Same cap as every save. */
+	/** Replace the whole list (the library import, Scrim_Wall_Library). Same cap as every save. */
 	public static function put( array $list ) {
 		self::save( array_values( array_filter( $list, static fn( $h ) => is_array( $h ) && self::is_video_id( $h['id'] ?? '' ) ) ) );
 	}
@@ -180,13 +180,13 @@ final class CN_Highlights {
 			$m = Scrim_Providers::lookup( $prov, $vid );
 			return $m ? [ 'title' => $m['title'], 'channel' => $m['channel'], 'channel_id' => '', 'handle' => '', 'channel_url' => $m['channel_url'], 'thumb' => $m['thumb'] ] : null;
 		}
-		$ck  = 'cn_hl_meta_' . $id;
+		$ck  = 'scrim_wall_hl_meta_' . $id;
 		$hit = get_transient( $ck );
 		if ( is_array( $hit ) ) {
 			return $hit;
 		}
 		$out = null;
-		$key = CN_Settings::api_key();
+		$key = Scrim_Wall_Settings::api_key();
 		if ( '' !== $key ) {
 			$r = wp_remote_get( add_query_arg( [ 'part' => 'snippet', 'id' => $id, 'key' => $key ], 'https://www.googleapis.com/youtube/v3/videos' ), [ 'timeout' => 8 ] );
 			$j = 200 === wp_remote_retrieve_response_code( $r ) ? json_decode( wp_remote_retrieve_body( $r ), true ) : null;
@@ -225,7 +225,7 @@ final class CN_Highlights {
 	public static function add( $input, array $args = [] ) {
 		$id = self::video_id( $input );
 		if ( '' === $id ) {
-			return new WP_Error( 'invalid', __( 'That isn\'t a link to a YouTube or Vimeo video.', 'channel-network' ) );
+			return new WP_Error( 'invalid', __( 'That isn\'t a link to a YouTube or Vimeo video.', 'scrim' ) );
 		}
 		if ( self::is_highlighted( $id ) ) {
 			$list = self::all();
@@ -247,12 +247,12 @@ final class CN_Highlights {
 				self::save( $list );
 				return $item;
 			}
-			return new WP_Error( 'duplicate', __( 'That video is already highlighted.', 'channel-network' ) );
+			return new WP_Error( 'duplicate', __( 'That video is already highlighted.', 'scrim' ) );
 		}
 		$meta  = self::lookup( $id );
 		$title = trim( sanitize_text_field( (string) ( $args['title'] ?? '' ) ) ) ?: ( $meta['title'] ?? '' );
 		if ( '' === $title ) {
-			return new WP_Error( 'not_found', sprintf( /* translators: %s: YouTube or Vimeo */ __( '%s didn\'t return that video (private, removed, or the link is wrong). Enter a title to add it anyway.', 'channel-network' ), Scrim_Providers::label( self::provider_of( $id )[0] ) ) );
+			return new WP_Error( 'not_found', sprintf( /* translators: %s: YouTube or Vimeo */ __( '%s didn\'t return that video (private, removed, or the link is wrong). Enter a title to add it anyway.', 'scrim' ), Scrim_Providers::label( self::provider_of( $id )[0] ) ) );
 		}
 		$item = [
 			'id'         => $id,
@@ -338,7 +338,7 @@ final class CN_Highlights {
 	 */
 	public static function lineup_channel( array $h ) {
 		$cid = (string) ( $h['channel_id'] ?? '' );
-		foreach ( CN_Lineup::channels() as $c ) {
+		foreach ( Scrim_Wall_Lineup::channels() as $c ) {
 			if ( '' !== $cid && ( $c['channelId'] === $cid || in_array( $cid, array_column( $c['mergedFanChannels'] ?? [], 'channelId' ), true ) ) ) {
 				return $c;
 			}
@@ -357,7 +357,7 @@ final class CN_Highlights {
 		[ $prov, $vid ] = self::provider_of( $h['id'] );
 		$lc   = 'youtube' === $prov ? self::lineup_channel( $h ) : null;
 		$own  = $lc && ( '' === $h['channel_id'] || $lc['channelId'] === $h['channel_id'] );
-		$cats = CN_Lineup::category_labels();
+		$cats = Scrim_Wall_Lineup::category_labels();
 		$name = '' !== $h['channel'] ? $h['channel'] : ( $lc['name'] ?? '' );
 		$url  = $own ? $lc['url'] : ( 'youtube' !== $prov ? ( '' !== $h['channel_url'] ? $h['channel_url'] : self::watch_url( $h['id'] ) ) : ( '' !== $h['channel_id'] ? 'https://www.youtube.com/channel/' . $h['channel_id'] : ( '' !== $h['handle'] ? 'https://www.youtube.com/' . $h['handle'] : self::watch_url( $h['id'] ) ) ) );
 		return [
@@ -365,7 +365,7 @@ final class CN_Highlights {
 			'title'          => $h['title'],
 			'cat'            => $lc['category'] ?? '',
 			'channel_id'     => $lc['channelId'] ?? $h['channel_id'],
-			'cat_label'      => $lc ? ( $cats[ $lc['category'] ] ?? __( 'Highlight', 'channel-network' ) ) : __( 'Highlight', 'channel-network' ),
+			'cat_label'      => $lc ? ( $cats[ $lc['category'] ] ?? __( 'Highlight', 'scrim' ) ) : __( 'Highlight', 'scrim' ),
 			'ts'             => 0,
 			'avatar_channel' => $own ? $lc : [ 'name' => '' !== $name ? $name : Scrim_Providers::label( $prov ), 'channelId' => (string) $h['channel_id'] ],
 			'channel_name'   => $name,
@@ -383,7 +383,7 @@ final class CN_Highlights {
 
 	public static function register_routes() {
 		register_rest_route(
-			'channel-network/v1',
+			'scrim-wall/v1',
 			'/highlight/suggest',
 			[
 				'methods'             => 'POST',
@@ -409,7 +409,7 @@ final class CN_Highlights {
 	}
 
 	private static function rate_ok( $bucket, $limit ) {
-		$key = 'cn_rate_hl_' . substr( hash_hmac( 'sha256', $bucket, wp_salt( 'auth' ) ), 0, 24 );
+		$key = 'scrim_wall_rate_hl_' . substr( hash_hmac( 'sha256', $bucket, wp_salt( 'auth' ) ), 0, 24 );
 		$n   = (int) get_transient( $key );
 		if ( $n >= $limit ) {
 			return false;
@@ -419,9 +419,9 @@ final class CN_Highlights {
 	}
 
 	public static function handle_suggest( WP_REST_Request $req ) {
-		$thanks = self::reply( true, 'queued', __( 'Thanks! Your suggestion is in the queue. The curator reviews every one by hand.', 'channel-network' ) );
-		if ( ! CN_Members::enabled() ) {
-			return self::reply( false, 'disabled', __( 'Suggestions aren\'t open right now.', 'channel-network' ), 403 );
+		$thanks = self::reply( true, 'queued', __( 'Thanks! Your suggestion is in the queue. The curator reviews every one by hand.', 'scrim' ) );
+		if ( ! Scrim_Wall_Members::enabled() ) {
+			return self::reply( false, 'disabled', __( 'Suggestions aren\'t open right now.', 'scrim' ), 403 );
 		}
 		if ( '' !== trim( (string) $req['website'] ) ) {
 			return $thanks; // honeypot: look like success, store nothing
@@ -431,29 +431,29 @@ final class CN_Highlights {
 		$reason = trim( sanitize_textarea_field( (string) $req['reason'] ) );
 		$id     = strlen( $raw ) <= 300 ? self::video_id( $raw ) : '';
 		if ( '' === $id ) {
-			return self::reply( false, 'invalid', __( 'Please paste a link to a YouTube video.', 'channel-network' ), 400, 'url' );
+			return self::reply( false, 'invalid', __( 'Please paste a link to a YouTube video.', 'scrim' ), 400, 'url' );
 		}
 		if ( mb_strlen( $reason ) > 500 ) {
-			return self::reply( false, 'invalid', __( 'Please keep the note under 500 characters.', 'channel-network' ), 400, 'reason' );
+			return self::reply( false, 'invalid', __( 'Please keep the note under 500 characters.', 'scrim' ), 400, 'reason' );
 		}
 		if ( self::is_highlighted( $id ) ) {
-			return self::reply( true, 'listed', __( 'That video is already highlighted. Thanks!', 'channel-network' ) );
+			return self::reply( true, 'listed', __( 'That video is already highlighted. Thanks!', 'scrim' ) );
 		}
-		if ( CN_Suggestions::user_has_pending( $user->ID, self::KIND, 'v:' . $id ) ) {
-			return self::reply( true, 'queued', __( 'You already suggested that one. It\'s in the queue.', 'channel-network' ) );
+		if ( Scrim_Wall_Suggestions::user_has_pending( $user->ID, self::KIND, 'v:' . $id ) ) {
+			return self::reply( true, 'queued', __( 'You already suggested that one. It\'s in the queue.', 'scrim' ) );
 		}
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		if ( ! self::rate_ok( 'u' . $user->ID, 5 ) || ! self::rate_ok( 'ip' . $ip, 10 ) ) {
-			return self::reply( false, 'rate_limited', __( 'You\'ve sent several suggestions already. Please try again in an hour.', 'channel-network' ), 429 );
+			return self::reply( false, 'rate_limited', __( 'You\'ve sent several suggestions already. Please try again in an hour.', 'scrim' ), 429 );
 		}
 		$meta = self::lookup( $id );
 		if ( null === $meta ) {
-			return self::reply( false, 'not_found', __( 'We couldn\'t find that video on YouTube. Is it public?', 'channel-network' ), 400, 'url' );
+			return self::reply( false, 'not_found', __( 'We couldn\'t find that video on YouTube. Is it public?', 'scrim' ), 400, 'url' );
 		}
 		$anonymous = in_array( strtolower( (string) $req['anonymous'] ), [ '1', 'true', 'on', 'yes' ], true );
-		CN_Suggestions::insert_highlight( $user, self::watch_url( $id ), 'v:' . $id, $meta['title'], $reason, $req, $anonymous );
+		Scrim_Wall_Suggestions::insert_highlight( $user, self::watch_url( $id ), 'v:' . $id, $meta['title'], $reason, $req, $anonymous );
 		return $anonymous
-			? self::reply( true, 'queued', __( 'Thanks! Your suggestion is in the queue, sent anonymously. The curator reviews every one by hand.', 'channel-network' ) )
+			? self::reply( true, 'queued', __( 'Thanks! Your suggestion is in the queue, sent anonymously. The curator reviews every one by hand.', 'scrim' ) )
 			: $thanks;
 	}
 
@@ -463,14 +463,14 @@ final class CN_Highlights {
 	 */
 	public static function approve( array $suggestion_ids, array $args = [] ) {
 		$n = 0;
-		foreach ( CN_Suggestions::get_many( $suggestion_ids ) as $s ) {
+		foreach ( Scrim_Wall_Suggestions::get_many( $suggestion_ids ) as $s ) {
 			if ( self::KIND !== $s->kind ) {
 				continue;
 			}
 			// $args (from Quick approve): note, position, and a title that overrides the suggested one.
 			$r = self::add( $s->channel_input, [ 'title' => '' !== trim( (string) ( $args['title'] ?? '' ) ) ? $args['title'] : $s->title ] + $args );
 			if ( ! is_wp_error( $r ) || 'duplicate' === $r->get_error_code() ) {
-				CN_Suggestions::set_status( [ (int) $s->id ], 'added' );
+				Scrim_Wall_Suggestions::set_status( [ (int) $s->id ], 'added' );
 				$n += is_wp_error( $r ) ? 0 : 1;
 			}
 		}
