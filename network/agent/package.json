@@ -1,0 +1,8 @@
+{
+  "name": "scrim-agent",
+  "private": true,
+  "type": "module",
+  "description": "Scrim's CLI and MCP server (four-ounces-agent kit): one tool per WordPress ability, run through WP-CLI on the site you pick.",
+  "scripts": { "test": "node --no-warnings --test test/*.test.ts" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2", "zod": "^4.6.7" }
+}

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# bin/scrim — runs agent/cli.ts. Put it on PATH: ln -s "$PWD/bin/scrim" ~/.local/bin/scrim
+DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+exec node --no-warnings "$DIR/agent/cli.ts" "$@"
