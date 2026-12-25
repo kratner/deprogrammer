@@ -5,10 +5,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startMcp } from '../kit/testing.ts';
 
-const AGENT = new URL('..', import.meta.url).pathname;
-const FAKE = new URL('fake-wp.mjs', import.meta.url).pathname;
+// fileURLToPath, not .pathname: on Windows .pathname is "/C:/...", which node can't open.
+const AGENT = fileURLToPath(new URL('..', import.meta.url));
+const FAKE = fileURLToPath(new URL('fake-wp.mjs', import.meta.url));
 const home = mkdtempSync(join(tmpdir(), 'scrim-agent-'));
 const LOG = join(home, 'wp.log');
 const site = (name: string) => ({ cmd: [process.execPath, FAKE, name], url: `https://${name}.test/`, user: 'admin' });
