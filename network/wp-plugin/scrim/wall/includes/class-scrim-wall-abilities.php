@@ -6,7 +6,7 @@
  * Channel Network operations as WordPress abilities, beside Scrim's
  * (scrim/class-scrim-abilities.php), so the platform can be driven
  * from MCP and WP-CLI wherever possible. Reached through REST (wp-abilities/v1), WP-CLI
- * (wp scrim ability run scrim-wall/...) and MCP (network/mcp/scrim-mcp.mjs).
+ * (wp scrim ability run scrim-wall/...) and MCP and the scrim CLI (network/agent).
  *
  * Privacy: suggestion results leave out email addresses, and settings never return the
  * YouTube API key (only whether one is set).

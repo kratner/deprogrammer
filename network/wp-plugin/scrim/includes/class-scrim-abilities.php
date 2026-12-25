@@ -8,7 +8,7 @@
  *
  * One registry, three ways in: the REST API (wp-abilities/v1), WP-CLI
  * (wp scrim ability list|run, and the friendlier wp scrim pane|stage commands), and MCP
- * (network/mcp/scrim-mcp.mjs runs abilities through WP-CLI on the local or live site).
+ * (network/agent, the scrim CLI and MCP server, runs abilities through WP-CLI on the local or live site).
  * Every ability needs manage_options; documents are validated by Scrim_Model on save.
  */
 
