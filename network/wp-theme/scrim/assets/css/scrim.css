@@ -385,20 +385,41 @@ body:not(.editor-styles-wrapper):has(.is-style-scrim-backdrop) .wp-site-blocks >
 
 /* ---------- Title card (0.4.5) ----------
    A post with Title card on (Post settings → Title card) shows its title as this card, in real type,
-   in place of the plain title and the featured image (inc/title-card.php). Always dark, like a video
-   still; a site restyles it through the --scrim-card-* variables. Sizes are px/vw, never rem. */
+   in place of the plain title and the featured image (inc/title-card.php). Follows light/dark (0.4.9):
+   a white card with a hairline border in light, cinema black like a video still in dark. A site
+   restyles it through the --scrim-card-* variables. Sizes are px/vw, never rem. */
 .scrim-title-card {
-	--scrim-card-bg: #07080a;
-	--scrim-card-ink: #f4f1ea;
-	--scrim-card-dek: #c9c4b8;
-	--scrim-card-kicker: #c2b59b;
-	--scrim-card-accent: var(--wp--preset--color--accent-dark, #4db748);
+	--scrim-card-bg: #ffffff;
+	--scrim-card-line: #e2e5ea;
+	--scrim-card-ink: #0f1218;
+	--scrim-card-dek: #2b313b;
+	--scrim-card-kicker: #5f6774;
+	--scrim-card-accent: var(--wp--preset--color--accent, #046937);
 	box-sizing: border-box;
+	border: 1px solid var(--scrim-card-line);
 	margin-block: 0 var(--wp--preset--spacing--40, 24px);
 	padding: clamp(28px, 6vw, 64px) clamp(24px, 6vw, 64px);
 	border-radius: var(--scrim-r-lg, 18px);
 	background: var(--scrim-card-bg);
 	color: var(--scrim-card-ink);
+}
+:root[data-theme="dark"] .scrim-title-card {
+	--scrim-card-bg: #07080a;
+	--scrim-card-line: #07080a;
+	--scrim-card-ink: #f4f1ea;
+	--scrim-card-dek: #c9c4b8;
+	--scrim-card-kicker: #c2b59b;
+	--scrim-card-accent: var(--wp--preset--color--accent-dark, #4db748);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .scrim-title-card {
+		--scrim-card-bg: #07080a;
+		--scrim-card-line: #07080a;
+		--scrim-card-ink: #f4f1ea;
+		--scrim-card-dek: #c9c4b8;
+		--scrim-card-kicker: #c2b59b;
+		--scrim-card-accent: var(--wp--preset--color--accent-dark, #4db748);
+	}
 }
 .scrim-title-card__title { margin: 0; padding: 0; font-weight: 400; line-height: 1; }
 .scrim-title-card__kicker {
