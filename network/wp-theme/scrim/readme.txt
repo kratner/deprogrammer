@@ -3,7 +3,7 @@ Contributors: rats1966
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.8
+Stable tag: 0.4.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,10 @@ plugin's Footer credit setting turns it off.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.9 =
+* The title card follows light/dark: a white card with a thin border in light mode, the dark
+  video-still card in dark mode, as before. Sites that set the --scrim-card-* variables keep their colors.
 
 = 0.4.8 =
 * Works with the Scrim plugin's renamed video wall (Scrim 1.32.0) as well as earlier versions.
