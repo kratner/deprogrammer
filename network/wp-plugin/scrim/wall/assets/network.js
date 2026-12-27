@@ -116,6 +116,22 @@
 		b.innerHTML = SHARE_SVG;
 		host.appendChild(b);
 	});
+	/* The hero's info card gets a Share button beside Watch (1.33.2). For a YouTube or Vimeo hero
+	   that card sits below the player, never on it (their terms forbid covering the player). */
+	(function () {
+		var hero = document.querySelector('[data-scrim-hero]');
+		var actions = hero && hero.querySelector('.scrim-pane-actions');
+		var watch = actions && actions.querySelector('a[data-video], a[data-source]');
+		if (!watch) return;
+		var b = document.createElement('button');
+		b.type = 'button'; b.className = 'scrim-btn cn-hero-share';
+		b.setAttribute('aria-label', 'Share ' + (watch.getAttribute('data-title') || 'this video'));
+		b.innerHTML = SHARE_SVG + '<span class="scrim-btn-label">Share</span>';
+		actions.appendChild(b);
+		b.addEventListener('click', function () {
+			shareVideo(watch.getAttribute('data-video') || watch.getAttribute('data-source'), watch.getAttribute('data-title') || '', { section: 'hero', location: 'hero' });
+		});
+	})();
 	document.addEventListener('click', function (e) {
 		var b = e.target.closest && e.target.closest('.cn-share');
 		if (!b) return;

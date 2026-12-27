@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.33.1
+Stable tag: 1.33.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,11 @@ WordPress's personal data export and erase tools.
 
 == Changelog ==
 
+= 1.33.2 =
+* The hero's info card has a Share button beside Watch, so the highlighted video at the top
+  has a share link that stays put. For YouTube and Vimeo videos the card sits below the player,
+  never on top of it.
+
 = 1.33.1 =
 * Fixed: a PHP 8.4 deprecation notice (an implicitly nullable parameter in the abilities
   registration).
@@ -146,6 +151,9 @@ WordPress's personal data export and erase tools.
 * Settings: a searchable picker for the video wall page, and logo thumbnails.
 
 == Upgrade Notice ==
+
+= 1.33.2 =
+Adds a Share button to the hero's info card.
 
 = 1.33.1 =
 Removes a PHP 8.4 deprecation notice. No other changes.
