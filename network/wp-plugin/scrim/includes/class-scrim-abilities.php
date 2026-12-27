@@ -33,7 +33,7 @@ class Scrim_Abilities {
 	}
 
 	/** Shorthand for registering one ability. */
-	public static function add( $name, $label, $desc, $exec, array $input = null, array $ann = [], $category = 'scrim' ) {
+	public static function add( $name, $label, $desc, $exec, ?array $input = null, array $ann = [], $category = 'scrim' ) {
 		$args = [
 			'label'               => $label,
 			'description'         => $desc,

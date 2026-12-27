@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.33.0
+Stable tag: 1.33.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,10 @@ WordPress's personal data export and erase tools.
 
 == Changelog ==
 
+= 1.33.1 =
+* Fixed: a PHP 8.4 deprecation notice (an implicitly nullable parameter in the abilities
+  registration).
+
 = 1.33.0 =
 * New: shareable video links. Every card on the video wall, and the video player, has a Share
   button (the share sheet on phones, a copied link on computers). The link opens the wall
@@ -142,6 +146,9 @@ WordPress's personal data export and erase tools.
 * Settings: a searchable picker for the video wall page, and logo thumbnails.
 
 == Upgrade Notice ==
+
+= 1.33.1 =
+Removes a PHP 8.4 deprecation notice. No other changes.
 
 = 1.33.0 =
 Adds shareable video links: Share buttons on the wall's cards and player, and a Copy link on each highlight.
