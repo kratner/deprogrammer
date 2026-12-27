@@ -35,6 +35,7 @@ require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-highlights.php';
 require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-page.php';
 require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-history.php';
 require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-showcase.php'; // Showcase row: overlay demos (1.18.0)
+require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-share.php'; // shareable ?v= links (1.33.0)
 require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-wall.php'; // the page as a wall: order + pins (Scrim Studio home)
 require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-members.php';
 require_once SCRIM_WALL_DIR . 'includes/class-scrim-wall-admin.php';
@@ -165,6 +166,7 @@ final class Scrim_Wall_Plugin {
 		Scrim_Wall_Members::init();
 		Scrim_Wall_Page::init();
 		Scrim_Wall_History::init();
+		Scrim_Wall_Share::init();
 		self::studio();
 		if ( is_admin() ) {
 			Scrim_Wall_Admin::init();

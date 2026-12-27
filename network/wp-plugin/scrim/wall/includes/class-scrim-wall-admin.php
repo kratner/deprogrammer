@@ -458,7 +458,7 @@ final class Scrim_Wall_Admin {
 					: '<button class="button-link" name="op" value="restore|' . esc_attr( $h['id'] ) . '">Bring back</button> | <button class="button-link" name="op" value="pin|' . esc_attr( $h['id'] ) . '">Pin</button>' );
 				// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell is escaped where it is built (esc_html/esc_url/esc_attr, row_actions(), lineup_panel()).
 				printf(
-					'<tr><td>%1$d%2$s</td><td><a href="%3$s" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/%4$s/mqdefault.jpg" width="120" height="68" alt="" style="display:block;border-radius:4px"></a></td><td><a href="%3$s" target="_blank" rel="noopener"><strong>%5$s</strong></a><br><span class="description">%6$s%7$s</span></td><td><input type="text" class="regular-text" name="notes[%4$s]" value="%8$s" maxlength="280"></td><td>%9$s</td><td>%12$s</td><td>%10$s %11$s <button class="button-link-delete" name="op" value="remove|%4$s" onclick="return confirm(\'Remove this highlight?\')">Remove</button></td></tr>',
+					'<tr><td>%1$d%2$s</td><td><a href="%3$s" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/%4$s/mqdefault.jpg" width="120" height="68" alt="" style="display:block;border-radius:4px"></a></td><td><a href="%3$s" target="_blank" rel="noopener"><strong>%5$s</strong></a><br><span class="description">%6$s%7$s</span></td><td><input type="text" class="regular-text" name="notes[%4$s]" value="%8$s" maxlength="280"></td><td>%9$s</td><td>%12$s</td><td>%10$s %11$s <button class="button-link-delete" name="op" value="remove|%4$s" onclick="return confirm(\'Remove this highlight?\')">Remove</button><br><button type="button" class="button-link scrim-wall-copy" data-copy="%13$s" title="%13$s">Copy link</button></td></tr>',
 					(int) $i + 1,
 					'',
 					esc_url( Scrim_Wall_Highlights::watch_url( $h['id'] ) ),
@@ -470,11 +470,14 @@ final class Scrim_Wall_Admin {
 					esc_html( wp_date( 'M j, Y', (int) ( $h['added'] ?? 0 ) ) ),
 					$i > 0 ? '<button class="button button-small" name="op" value="up|' . esc_attr( $h['id'] ) . '" aria-label="Move up">↑</button>' : '',
 					$i < $last ? '<button class="button button-small" name="op" value="down|' . esc_attr( $h['id'] ) . '" aria-label="Move down">↓</button>' : '',
-					$state // escaped above
+					$state, // escaped above
+					esc_attr( Scrim_Wall_Share::url( $h['id'] ) ) // share link: the wall scrolled to this video (1.33.0)
 				);
 				// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			echo '</tbody></table><p><button class="button" name="op" value="notes">Save notes</button></p></form>';
+			// "Copy link" (1.33.0): the share link that opens the wall at this video.
+			echo '<script>document.addEventListener("click",function(e){var b=e.target.closest(".scrim-wall-copy");if(!b)return;e.preventDefault();var u=b.getAttribute("data-copy"),done=function(ok){var t=b.textContent;b.textContent=ok?"Copied":"Copy failed";setTimeout(function(){b.textContent=t;},1500);};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(u).then(function(){done(true);},function(){done(false);});}else{var a=document.createElement("textarea");a.value=u;document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand("copy");}catch(x){}a.remove();done(ok);}});</script>';
 		}
 		if ( ! $waiting ) {
 			self::render_hl_queue( 0 );
