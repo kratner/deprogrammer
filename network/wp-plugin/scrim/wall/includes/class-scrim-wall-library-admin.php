@@ -18,9 +18,9 @@ final class Scrim_Wall_Library_Admin {
 	const PENDING = 'scrim_wall_library_pending_';
 
 	public static function init() {
-		add_action( 'admin_post_cn_library_export', [ __CLASS__, 'handle_export' ] );
-		add_action( 'admin_post_cn_library_preview', [ __CLASS__, 'handle_preview' ] );
-		add_action( 'admin_post_cn_library_apply', [ __CLASS__, 'handle_apply' ] );
+		add_action( 'admin_post_scrim_wall_library_export', [ __CLASS__, 'handle_export' ] );
+		add_action( 'admin_post_scrim_wall_library_preview', [ __CLASS__, 'handle_preview' ] );
+		add_action( 'admin_post_scrim_wall_library_apply', [ __CLASS__, 'handle_apply' ] );
 	}
 
 	private static function url( $args = [] ) {

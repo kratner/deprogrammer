@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.32.1
+Stable tag: 1.32.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,11 @@ WordPress's personal data export and erase tools.
 
 == Changelog ==
 
+= 1.32.2 =
+* Fixed: the forms on the Scrim admin screens (Highlighted, suggestions, the lineup, Refresh now,
+  categories, channels and the library import/export) stopped at an empty error page. 1.32.0 renamed
+  what the forms send but not the handlers that receive it.
+
 = 1.32.1 =
 * The admin menu is now called Scrim (it was Channel Network).
 
@@ -128,6 +133,9 @@ WordPress's personal data export and erase tools.
 * Settings: a searchable picker for the video wall page, and logo thumbnails.
 
 == Upgrade Notice ==
+
+= 1.32.2 =
+Fixes the admin forms (Highlighted, suggestions, lineup, categories, library) that stopped at an empty error page in 1.32.0 and 1.32.1.
 
 = 1.32.0 =
 Renames the video wall's stored data to Scrim names. The upgrade copies it automatically and keeps the old rows.
