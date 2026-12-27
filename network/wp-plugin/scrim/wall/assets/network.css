@@ -829,6 +829,14 @@ body.admin-bar .cn-top { top: 32px; }
 .cn-card.is-lead .cn-share:hover, .cn-card.is-lead .cn-share:focus-visible { color: #fff; background: rgb(255 255 255 / 18%); }
 @media (hover: none) { .cn-share { width: 40px; height: 40px; margin: -10px -10px -10px auto; } }
 .cn-card-text > .cn-share, .cn-hl-body > .cn-share { margin: 4px 0 0; }
+/* The hero card's Share button: a quiet outline beside the Watch button. */
+.scrim-pane-actions .cn-hero-share {
+	background: transparent; color: var(--scrim-ink, currentColor);
+	border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+.scrim-pane-actions .cn-hero-share svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.scrim-pane-actions .cn-hero-share:hover { transform: translateY(-1px); border-color: currentColor; }
+@media (prefers-reduced-motion: reduce) { .scrim-pane-actions .cn-hero-share:hover { transform: none; } }
 /* Arriving from a share link: a glowing ring that pulses twice, then fades. */
 .cn-shared { position: relative; }
 .cn-shared::after {
