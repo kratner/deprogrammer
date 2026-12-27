@@ -23,10 +23,10 @@ final class Scrim_Wall_Admin {
 	public static function init() {
 		add_action( 'admin_menu', [ __CLASS__, 'menu' ] );
 		add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
-		add_action( 'admin_post_cn_suggestion_action', [ __CLASS__, 'handle_suggestion_action' ] );
-		add_action( 'admin_post_cn_refresh', [ __CLASS__, 'handle_refresh' ] );
-		add_action( 'admin_post_cn_highlight_action', [ __CLASS__, 'handle_highlight_action' ] );
-		add_action( 'admin_post_cn_row_action', [ __CLASS__, 'handle_row_action' ] );
+		add_action( 'admin_post_scrim_wall_suggestion_action', [ __CLASS__, 'handle_suggestion_action' ] );
+		add_action( 'admin_post_scrim_wall_refresh', [ __CLASS__, 'handle_refresh' ] );
+		add_action( 'admin_post_scrim_wall_highlight_action', [ __CLASS__, 'handle_highlight_action' ] );
+		add_action( 'admin_post_scrim_wall_row_action', [ __CLASS__, 'handle_row_action' ] );
 	}
 
 	/** Row-action ops per queue, as label => op. */

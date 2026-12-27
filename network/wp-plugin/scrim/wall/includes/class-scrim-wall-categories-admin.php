@@ -13,8 +13,8 @@ defined( 'ABSPATH' ) || exit;
 final class Scrim_Wall_Categories_Admin {
 
 	public static function init() {
-		add_action( 'admin_post_cn_categories_save', [ __CLASS__, 'handle_categories' ] );
-		add_action( 'admin_post_cn_channels_save', [ __CLASS__, 'handle_channels' ] );
+		add_action( 'admin_post_scrim_wall_categories_save', [ __CLASS__, 'handle_categories' ] );
+		add_action( 'admin_post_scrim_wall_channels_save', [ __CLASS__, 'handle_channels' ] );
 	}
 
 	private static function url( $args = [] ) {
