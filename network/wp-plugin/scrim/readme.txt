@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.32.2
+Stable tag: 1.33.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,15 @@ WordPress's personal data export and erase tools.
 
 == Changelog ==
 
+= 1.33.0 =
+* New: shareable video links. Every card on the video wall, and the video player, has a Share
+  button (the share sheet on phones, a copied link on computers). The link opens the wall
+  scrolled to that video, with a glowing ring that fades. If the video has since left the
+  page, it plays in the player instead. Links to videos the site never showed do nothing.
+* Shared links get their own link preview: the video's title and picture (through Yoast SEO
+  when it is active).
+* Scrim → Highlighted: a Copy link on each row.
+
 = 1.32.2 =
 * Fixed: the forms on the Scrim admin screens (Highlighted, suggestions, the lineup, Refresh now,
   categories, channels and the library import/export) stopped at an empty error page. 1.32.0 renamed
@@ -133,6 +142,9 @@ WordPress's personal data export and erase tools.
 * Settings: a searchable picker for the video wall page, and logo thumbnails.
 
 == Upgrade Notice ==
+
+= 1.33.0 =
+Adds shareable video links: Share buttons on the wall's cards and player, and a Copy link on each highlight.
 
 = 1.32.2 =
 Fixes the admin forms (Highlighted, suggestions, lineup, categories, library) that stopped at an empty error page in 1.32.0 and 1.32.1.

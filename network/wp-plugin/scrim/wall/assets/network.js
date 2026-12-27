@@ -49,6 +49,84 @@
 		};
 	}
 
+	/* Short status message at the bottom of the screen; optional action button. */
+	function toast(msg, action) {
+		var t = document.querySelector('.cn-toast');
+		if (!t) { t = document.createElement('div'); t.className = 'cn-toast'; t.setAttribute('role', 'status'); }
+		var host = document.querySelector('dialog[open]') || document.body; // an open player sits above the page
+		if (t.parentNode !== host) host.appendChild(t);
+		t.textContent = msg;
+		if (action) {
+			var b = document.createElement('button');
+			b.type = 'button'; b.className = 'cn-toast-act'; b.textContent = action.label;
+			b.addEventListener('click', function (e) { e.stopPropagation(); t.classList.remove('is-on'); action.run(); });
+			t.appendChild(b);
+		}
+		t.classList.add('is-on');
+		clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('is-on'); }, action ? 6000 : 3200);
+	}
+
+	/* ---- Share links (1.33.0): ?v=<video> on this page scrolls to that video's card ---- */
+	var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+	function shareUrl(id) {
+		var base = (window.ScrimWall && window.ScrimWall.pageUrl) || (location.origin + location.pathname);
+		try { var u = new URL(base, location.href); u.searchParams.set('v', id); return u.toString(); } catch (e) { return base + (base.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(id); }
+	}
+	function copyText(text) {
+		var fallback = function () {
+			var ta = document.createElement('textarea');
+			ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+			document.body.appendChild(ta); ta.select();
+			var ok = false;
+			try { ok = document.execCommand('copy'); } catch (e) { /* no clipboard */ }
+			ta.remove();
+			return ok;
+		};
+		if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
+		return Promise.resolve(fallback());
+	}
+	/* Phones get the share sheet; computers copy the link. */
+	function shareVideo(id, title, info) {
+		var url = shareUrl(id);
+		var params = Object.assign({ video_id: id, video_title: (title || '').slice(0, 100) }, info || {});
+		var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+		if (navigator.share && touch) {
+			navigator.share({ title: title || document.title, url: url })
+				.then(function () { track('share_video', Object.assign(params, { method: 'share_sheet' })); })
+				.catch(function () { /* closed the sheet */ });
+			return;
+		}
+		copyText(url).then(function (ok) {
+			toast(ok ? 'Link copied. Anyone who opens it lands on this video here.' : url);
+			track('share_video', Object.assign(params, { method: ok ? 'copy' : 'shown' }));
+		});
+	}
+	var SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+	/* A Share button on every card (and the Highlighted feature), at the end of the channel line. */
+	Array.prototype.forEach.call(document.querySelectorAll('.cn-card'), function (card) {
+		if (card.closest('.cn-saved-list')) return;
+		var link = card.querySelector('.cn-card-title a[data-video], .cn-card-title a[data-source]');
+		if (!link) return;
+		var host = card.querySelector('.cn-card-meta') || card.querySelector('.cn-card-text, .cn-hl-body');
+		if (!host) return;
+		var b = document.createElement('button');
+		b.type = 'button'; b.className = 'cn-share';
+		b.setAttribute('aria-label', 'Share ' + (link.getAttribute('data-title') || 'this video'));
+		b.title = 'Share';
+		b.innerHTML = SHARE_SVG;
+		host.appendChild(b);
+	});
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest && e.target.closest('.cn-share');
+		if (!b) return;
+		e.preventDefault();
+		var card = b.closest('.cn-card');
+		var link = card && card.querySelector('.cn-card-title a[data-video], .cn-card-title a[data-source]');
+		if (!link) return;
+		var info = link.hasAttribute('data-source') ? { section: 'showcase' } : cardInfo(link);
+		shareVideo(link.getAttribute('data-video') || link.getAttribute('data-source'), link.getAttribute('data-title') || '', { section: info.section || '', location: 'card' });
+	});
+
 	var chips = Array.prototype.slice.call(document.querySelectorAll('.cn-chip'));
 	var groups = Array.prototype.slice.call(document.querySelectorAll('.cn-lineup-group'));
 	var current = 'all';
@@ -204,6 +282,7 @@
 	setInterval(refreshTimes, 60000);
 
 	/* ---- Player ---- */
+	var openShared = null; /* set below when the player can run */
 	var dlg = document.querySelector('.cn-player');
 	if (dlg && typeof dlg.showModal === 'function') {
 		var frame = dlg.querySelector('.cn-player-frame');
@@ -211,7 +290,21 @@
 		var yt = dlg.querySelector('.cn-player-yt');
 		var opener = null;
 
-		var openedAt = 0, openInfo = null, ytLabel = yt.textContent;
+		var openedAt = 0, openInfo = null, ytLabel = yt.textContent, openKey = '', openTitle = '';
+		/* Share (1.33.0), beside "Open on YouTube". */
+		var shareBtn = document.createElement('button');
+		shareBtn.type = 'button'; shareBtn.className = 'cn-player-share';
+		shareBtn.innerHTML = SHARE_SVG + '<span>Share</span>';
+		yt.parentNode.insertBefore(shareBtn, yt);
+		shareBtn.addEventListener('click', function () {
+			if (openKey) shareVideo(openKey, openTitle, { section: (openInfo && openInfo.section) || '', location: 'player' });
+		});
+		var playerNote = null;
+		function setPlayerNote(text) {
+			if (!text) { if (playerNote) { playerNote.remove(); playerNote = null; } return; }
+			if (!playerNote) { playerNote = document.createElement('p'); playerNote.className = 'cn-player-note'; dlg.querySelector('.cn-player-inner').appendChild(playerNote); }
+			playerNote.textContent = text;
+		}
 		/* Scrim videos (1.18.0): Showcase cards and a Showcase hero open in our own player. */
 		document.addEventListener('click', function (e) {
 			var a = e.target.closest && e.target.closest('a[data-source]');
@@ -220,6 +313,7 @@
 			if (!/^[0-9a-f-]{36}$/.test(uid) || !scrimCfg || !scrimCfg.source || !window.Scrim || !window.Scrim.providers || !window.Scrim.providers.file || !window.fetch) return; /* the link plays the file */
 			e.preventDefault();
 			opener = a;
+			openKey = uid; openTitle = a.getAttribute('data-title') || '';
 			title.textContent = a.getAttribute('data-title') || '';
 			yt.hidden = true;
 			playFile(uid, a.getAttribute('data-title') || 'Video');
@@ -236,28 +330,41 @@
 			}
 			if (!a || e.defaultPrevented || e.button !== 0) return;
 			var id = a.getAttribute('data-video');
-			var v = videoOf(id);
-			if (!v) return;
+			if (!videoOf(id)) return;
 			e.preventDefault();
-			opener = a;
+			playVideo(id, a.getAttribute('data-title') || '', a, cardInfo(a));
+		});
+		/* Open a YouTube or Vimeo video in the player; also used for a shared link whose
+		   video has left the page (1.33.0). */
+		function playVideo(id, label, from, info) {
+			var v = videoOf(id);
+			if (!v) return false;
+			opener = from || null;
+			openKey = id; openTitle = label;
 			var scrim = hasScrim(id);
-			if (scrim) playScrim(id, a.getAttribute('data-title') || v.label);
+			if (scrim) playScrim(id, label || v.label);
 			else {
 				var iframe = document.createElement('iframe');
 				iframe.src = v.embed;
-				iframe.title = a.getAttribute('data-title') || v.label;
+				iframe.title = label || v.label;
 				iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
 				frame.replaceChildren(iframe);
 			}
-			title.textContent = a.getAttribute('data-title') || '';
+			title.textContent = label || '';
 			yt.hidden = false;
 			yt.textContent = v.provider === 'vimeo' ? (yt.getAttribute('data-label-vimeo') || 'Open on Vimeo') : ytLabel;
 			yt.href = v.watch;
 			dlg.showModal();
-			openInfo = cardInfo(a); openedAt = Date.now();
+			openInfo = info || {}; openedAt = Date.now();
 			if (scrim) openInfo.scrim = true;
 			track('video_play', openInfo);
-		});
+			return true;
+		}
+		openShared = function (shared) {
+			if (!playVideo(shared.id, shared.title || '', null, { video_id: shared.id, video_title: (shared.title || '').slice(0, 100), section: 'shared_link' })) return false;
+			setPlayerNote('This video has moved off the page, so it plays here.');
+			return true;
+		};
 
 		/* Scrims in the player (1.14.0): scrims play on the hero and in the video player. A video
 		   with a live stage plays in a YouTube API player (controls and sound, as usual) with
@@ -360,7 +467,8 @@
 		dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
 		dlg.addEventListener('close', function () {
 			if (openInfo) track('video_close', Object.assign({}, openInfo, { seconds_open: Math.round((Date.now() - openedAt) / 1000) }));
-			openInfo = null;
+			openInfo = null; openKey = ''; openTitle = '';
+			setPlayerNote('');
 			stopScrim();
 			frame.replaceChildren(); // stops playback
 			if (opener) opener.focus();
@@ -481,20 +589,6 @@
 			if (nonce) headers['X-WP-Nonce'] = nonce;
 			return fetch(ScrimWall.rest + path, { method: 'POST', credentials: 'same-origin', headers: headers, body: JSON.stringify(body || {}) })
 				.then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
-		};
-		/* Short status message at the bottom of the screen; optional action button. */
-		var toast = function (msg, action) {
-			var t = document.querySelector('.cn-toast');
-			if (!t) { t = document.createElement('div'); t.className = 'cn-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-			t.textContent = msg;
-			if (action) {
-				var b = document.createElement('button');
-				b.type = 'button'; b.className = 'cn-toast-act'; b.textContent = action.label;
-				b.addEventListener('click', function (e) { e.stopPropagation(); t.classList.remove('is-on'); action.run(); });
-				t.appendChild(b);
-			}
-			t.classList.add('is-on');
-			clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('is-on'); }, action ? 6000 : 3200);
 		};
 		var savedIds = function () { return (me.saved || []).map(function (s) { return s.id; }); };
 
@@ -929,6 +1023,7 @@
 		} catch (e) { /* ignore */ }
 	}
 	/* ---- Highlights: "See all highlights" expands the archive in place, 12 at a time (1.6.5) ---- */
+	var revealArchived = null; /* (li) → opens the archive far enough to show it (1.33.0) */
 	(function () {
 		var btn = document.querySelector('.cn-hl-all-btn');
 		if (!btn) return;
@@ -941,6 +1036,17 @@
 			moreRow.hidden = shown >= items.length;
 		}
 		if (!box.hidden) paint(); // opened by the server (the hero took the only current highlight)
+		revealArchived = function (li) {
+			var i = items.indexOf(li);
+			if (i === -1) return;
+			shown = Math.max(shown, Math.ceil((i + 1) / size) * size);
+			if (box.hidden) {
+				box.hidden = false;
+				btn.setAttribute('aria-expanded', 'true');
+				btn.textContent = btn.getAttribute('data-label-open');
+			}
+			paint();
+		};
 		btn.addEventListener('click', function () {
 			var open = box.hidden;
 			box.hidden = !open;
@@ -955,5 +1061,61 @@
 			var a = next && next.querySelector('.cn-card-title a');
 			if (a) a.focus();
 		});
+	})();
+
+	/* ---- Arriving from a share link (1.33.0) ----
+	   The server hands over ScrimWall.shared only for a video this site has shown, so an
+	   unknown ?v= does nothing. On the page: make its card visible (filter, Show more, the
+	   highlights archive), scroll to it and ring it. Gone from the page: play it here. */
+	(function () {
+		var shared = window.ScrimWall && window.ScrimWall.shared;
+		if (!shared || !shared.id) return;
+		var dropParam = function () {
+			try { var u = new URL(window.location.href); u.searchParams.delete('v'); history.replaceState(null, '', u); } catch (e) { /* ignore */ }
+		};
+		var target = null;
+		Array.prototype.some.call(document.querySelectorAll('a[data-video], a[data-source]'), function (a) {
+			if ((a.getAttribute('data-video') || a.getAttribute('data-source')) !== shared.id) return false;
+			var box = a.closest('[data-scrim-hero]') || a.closest('.cn-card');
+			if (!box || box.closest('.cn-saved-list')) return false;
+			var sec = box.closest('[data-section]');
+			if (sec && (sec.hidden || sec.classList.contains('cn-user-hidden'))) return false;
+			target = box;
+			return true;
+		});
+		if (target && target.classList.contains('cn-card')) {
+			var feed = feeds.filter(function (f) { return f.cards.indexOf(target) !== -1; })[0];
+			if (feed) {
+				if (!matches(target)) setFilter('all', true);
+				var at = feed.cards.filter(matches).indexOf(target);
+				if (at >= feed.shown) feed.shown = Math.ceil((at + 1) / feed.pageSize) * feed.pageSize;
+				render();
+			} else if (target.closest('.cn-hl-archive') && revealArchived) {
+				revealArchived(target);
+			}
+			if (target.hidden || target.offsetParent === null) target = null;
+		}
+		if (!target) {
+			track('share_arrival', { video_id: shared.id, found: openShared && openShared(shared) ? 'player' : 'none' });
+			dropParam();
+			return;
+		}
+		var info = target.hasAttribute('data-scrim-hero') ? { section: 'hero' } : cardInfo(target.querySelector('[data-video], [data-source]'));
+		track('share_arrival', { video_id: shared.id, found: 'card', section: info.section || '' });
+		dropParam();
+		var ring = function () {
+			target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center', inline: 'center' });
+			target.classList.remove('cn-shared');
+			void target.offsetWidth; // restart the animation
+			target.classList.add('cn-shared');
+			target.addEventListener('animationend', function done(e) {
+				if (e.animationName.indexOf('cn-shared-ring') !== 0) return;
+				target.classList.remove('cn-shared');
+				target.removeEventListener('animationend', done);
+			});
+		};
+		/* After layout settles (fonts, the hero), so the card lands in the middle. */
+		if (document.readyState === 'complete') setTimeout(ring, 150);
+		else window.addEventListener('load', function () { setTimeout(ring, 150); }, { once: true });
 	})();
 })();

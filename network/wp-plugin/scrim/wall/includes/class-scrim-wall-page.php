@@ -185,6 +185,8 @@ final class Scrim_Wall_Page {
 				'me'         => Scrim_Wall_Members::enabled() ? Scrim_Wall_Members::me() : [ 'loggedIn' => false ],
 				'nonce'      => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 				'name'       => Scrim_Wall_Plugin::name(),
+				'pageUrl'    => self::url(),
+				'shared'     => Scrim_Wall_Share::client_data(), // ?v= (1.33.0)
 				'scrim'      => ( $scrimmed || $files ) ? [
 					'videos' => $scrimmed,
 					'files'  => array_values( Scrim_Model::live_videos( 'file' ) ), // Scrim videos with a live stage

@@ -365,6 +365,10 @@ body.admin-bar .cn-top { top: 32px; }
 .cn-player-bar { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; background: #111; }
 .cn-player-title { margin: 0; flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cn-player-yt { font-size: 13px; color: #ddd; white-space: nowrap; }
+.cn-player-share { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: #ddd; font: 500 13px/1 var(--cn-sans); white-space: nowrap; cursor: pointer; }
+.cn-player-share:hover, .cn-player-share:focus-visible { background: #222; color: #fff; }
+.cn-player-share svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.cn-player-note { grid-column: 1 / -1; margin: 0; padding: 10px 16px; background: #111; color: #bbb; font-size: 13px; }
 .cn-player-close { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
 .cn-player-close:hover { background: #222; }
 .cn-player-frame { aspect-ratio: 16 / 9; }
@@ -809,4 +813,34 @@ body.admin-bar .cn-top { top: 32px; }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) .cn-footer .cn-foot-logo .cn-logo-light { display: none; }
 	:root:not([data-theme="light"]) .cn-footer .cn-foot-logo .cn-logo-dark { display: block; }
+}
+
+/* ---------- Share links (1.33.0) ---------- */
+/* The Share button at the end of each card's channel line. */
+.cn-share {
+	position: relative; z-index: 2; /* above the title link's whole-card click area */
+	display: inline-flex; align-items: center; justify-content: center; align-self: center; flex: none;
+	width: 32px; height: 32px; margin: -6px -6px -6px auto; padding: 0; border: 0; border-radius: 50%;
+	background: transparent; color: var(--cn-muted); cursor: pointer; opacity: .75;
+}
+.cn-share svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.cn-share:hover, .cn-share:focus-visible { opacity: 1; color: var(--cn-ink); background: var(--cn-line); }
+.cn-card.is-lead .cn-share { color: rgb(255 255 255 / 86%); pointer-events: auto; } /* the lead's text layer passes clicks through */
+.cn-card.is-lead .cn-share:hover, .cn-card.is-lead .cn-share:focus-visible { color: #fff; background: rgb(255 255 255 / 18%); }
+@media (hover: none) { .cn-share { width: 40px; height: 40px; margin: -10px -10px -10px auto; } }
+.cn-card-text > .cn-share, .cn-hl-body > .cn-share { margin: 4px 0 0; }
+/* Arriving from a share link: a glowing ring that pulses twice, then fades. */
+.cn-shared { position: relative; }
+.cn-shared::after {
+	content: ""; position: absolute; inset: -6px; z-index: 3; border-radius: 16px; pointer-events: none;
+	box-shadow: 0 0 0 3px var(--cn-accent), 0 0 28px 6px color-mix(in srgb, var(--cn-accent) 55%, transparent);
+	animation: cn-shared-ring 5.5s ease-out forwards;
+}
+.scrim-hero.cn-shared::after { inset: 4px; }
+@keyframes cn-shared-ring {
+	0% { opacity: 0; } 8% { opacity: 1; } 22% { opacity: .45; } 36% { opacity: 1; } 50% { opacity: .45; } 64% { opacity: 1; } 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.cn-shared::after { animation-name: cn-shared-ring-still; }
+	@keyframes cn-shared-ring-still { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 }
