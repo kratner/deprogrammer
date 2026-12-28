@@ -114,9 +114,9 @@
 		note.className = 'scrim-tc-preview__note';
 		note.appendChild(doc.createTextNode(__('Preview of the title card. Edit the title in the box below: ', 'scrim')));
 		var b = doc.createElement('b');
-		b.textContent = __('the words before its first colon become the small line', 'scrim');
+		b.textContent = __('the words before its first colon become the small line (the eyebrow)', 'scrim');
 		note.appendChild(b);
-		note.appendChild(doc.createTextNode(card.kicker ? '.' : __(' (this title has none).', 'scrim')));
+		note.appendChild(doc.createTextNode(card.kicker ? '.' : __('; this title has none.', 'scrim')));
 		box.appendChild(note);
 
 		if (old) { old.replaceWith(box); } else { title.parentNode.insertBefore(box, title); }

@@ -3,7 +3,7 @@ Contributors: rats1966
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.9
+Stable tag: 0.4.10
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,10 @@ plugin's Footer credit setting turns it off.
 Ready for translation: text domain `scrim`, template in `languages/scrim.pot`.
 
 == Changelog ==
+
+= 0.4.10 =
+* The title card preview in the editor names the small line: "the words before its first colon become
+  the small line (the eyebrow)".
 
 = 0.4.9 =
 * The title card follows light/dark: a white card with a thin border in light mode, the dark
