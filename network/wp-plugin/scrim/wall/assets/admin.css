@@ -1,0 +1,38 @@
+/*
+ * FILE: admin.css
+ * PATH: network/wp-plugin/scrim/wall/assets/admin.css
+ *
+ * Scrim admin page (Scrim → Settings and its tabs). Moved out of inline tags in 1.33.3,
+ * enqueued by Scrim_Wall_Admin::assets().
+ */
+
+/* Quick approve panel. */
+.cn-qa{margin:8px 0 4px;padding:10px 12px;background:#f6f7f7;border:1px solid #c3c4c7}.cn-qa p{margin:6px 0}.cn-q-url{font-size:12px;word-break:break-all;color:#50575e}.row-actions .cn-approve a{color:#007017;font-weight:600}
+
+		.cn-combo { position: relative; display: inline-block; }
+		.cn-combo-input { padding-right: 28px; }
+		.cn-combo::after { content: ""; position: absolute; right: 11px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid #50575e; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+		.cn-combo-list { position: absolute; z-index: 100; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px 0; max-height: 320px; overflow-y: auto; background: #fff; border: 1px solid #8c8f94; border-radius: 4px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15); list-style: none; }
+		.cn-combo-list[hidden] { display: none; }
+		.cn-combo-list li { margin: 0; padding: 7px 12px; cursor: pointer; }
+		.cn-combo-list li[aria-selected="true"] { background: #2271b1; color: #fff; }
+		.cn-combo-list li.is-current { font-weight: 600; }
+		.cn-combo-list li .cn-combo-state { opacity: .7; font-weight: 400; }
+		.cn-combo-list li.cn-combo-note { cursor: default; color: #646970; }
+
+		.cn-logo-pick { display: block; }
+		.cn-logo-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 240px; height: 84px; padding: 10px 14px 26px; margin: 0 12px 0 0; vertical-align: middle; background: #f6f7f7; border: 1px solid #c3c4c7; border-radius: 6px; cursor: pointer; overflow: hidden; }
+		.cn-logo-tile.is-dark { background: #1a1d22; border-color: #1a1d22; }
+		.cn-logo-tile.is-mark { width: 120px; }
+		.cn-logo-tile.is-empty { border-style: dashed; padding-bottom: 10px; }
+		.cn-logo-tile img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+		.cn-logo-tile img[hidden] { display: none; }
+		.cn-logo-tile-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; line-height: 1.4; font-weight: 600; color: #fff; background: rgba(29, 35, 39, .78); transition: background .15s; }
+		.cn-logo-tile.is-empty .cn-logo-tile-label { position: static; padding: 0; color: #2271b1; background: none; font-size: 13px; }
+		.cn-logo-tile:hover, .cn-logo-tile:focus-visible { border-color: #2271b1; }
+		.cn-logo-tile:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+		.cn-logo-tile:hover .cn-logo-tile-label, .cn-logo-tile:focus-visible .cn-logo-tile-label { background: #2271b1; }
+		.cn-logo-tile.is-empty:hover .cn-logo-tile-label, .cn-logo-tile.is-empty:focus-visible .cn-logo-tile-label { background: none; text-decoration: underline; }
+		.cn-logo-side { display: inline-flex; flex-direction: column; gap: 4px; vertical-align: middle; color: #646970; }
+		.cn-logo-side [hidden] { display: none; }
+		.cn-logo-pick .description { margin-top: 8px; }

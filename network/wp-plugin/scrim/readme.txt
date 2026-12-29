@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.33.2
+Stable tag: 1.33.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,13 @@ WordPress's personal data export and erase tools.
 
 == Changelog ==
 
+= 1.33.3 =
+* WordPress.org review fixes: the Settings page's CSS and JS are enqueued files instead of
+  inline tags; form input is sanitized as it arrives; the contact email link is escaped.
+* The footer credit shows only when you tick it in Settings. Upgrading from Channel Network no
+  longer turns it on, and the tour's first-run notice stays on Scrim's own screens.
+* WP-CLI exports are written only to wp-content/uploads/scrim/ (as <name>.json).
+
 = 1.33.2 =
 * The hero's info card has a Share button beside Watch, so the highlighted video at the top
   has a share link that stays put. For YouTube and Vimeo videos the card sits below the player,
@@ -151,6 +158,9 @@ WordPress's personal data export and erase tools.
 * Settings: a searchable picker for the video wall page, and logo thumbnails.
 
 == Upgrade Notice ==
+
+= 1.33.3 =
+Security and guideline fixes from the WordPress.org review. No new features.
 
 = 1.33.2 =
 Adds a Share button to the hero's info card.

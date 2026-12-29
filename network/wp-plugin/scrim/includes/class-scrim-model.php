@@ -372,8 +372,14 @@ class Scrim_Model {
 		if ( ! wp_verify_nonce( sanitize_key( $_POST['scrim_nonce'] ), 'scrim_save' ) || ! current_user_can( 'manage_options' ) ) {
 			return $data;
 		}
-		$raw = json_decode( wp_unslash( $_POST['scrim_json'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitized by type below.
-		$doc = self::sanitize_any( $data['post_type'], $raw );
+		/*
+		 * The box holds a JSON document, which may carry an HTML pane's markup, so it can't go
+		 * through a text sanitizer whole. Instead every field of the decoded document is
+		 * sanitized by type (sanitize_text_field, esc_url_raw, a pattern for ids and colors, HTML only from users with unfiltered_html, numbers
+		 * clamped, unknown keys dropped) in sanitize_any() before anything is stored. 1.33.3.
+		 */
+		$json = is_string( $_POST['scrim_json'] ) ? wp_unslash( $_POST['scrim_json'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded, then every field sanitized by sanitize_any() on the next line.
+		$doc  = self::sanitize_any( $data['post_type'], json_decode( $json, true ) );
 		if ( ! $doc ) {
 			set_transient( 'scrim_err_' . get_current_user_id(), 'That JSON isn’t a valid Scrim ' . self::kind( $data['post_type'] ) . ', so nothing was changed.', 60 );
 			return $data;

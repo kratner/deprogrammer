@@ -20,7 +20,8 @@
  *   page. Follows and saves are covered by WordPress's privacy export/erase tools.
  *
  * Dev: with SCRIM_WALL_DEV_FAKE_GOOGLE defined, a credential "dev:<email>" stands in for a Google
- * token; with SCRIM_WALL_DEV_MAIL_LOG defined, emails are appended to that file instead of sent.
+ * token; with SCRIM_WALL_DEV_MAIL_LOG defined, emails are appended to uploads/scrim/dev-mail.log
+ * instead of sent (1.33.3: always that file, whatever the constant says).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -435,7 +436,7 @@ final class Scrim_Wall_Members {
 	// --------------------------------------------------------------------------- dev
 
 	public static function dev_mail_log( $null, $atts ) {
-		file_put_contents( SCRIM_WALL_DEV_MAIL_LOG, gmdate( 'c' ) . "\nTO: " . implode( ',', (array) $atts['to'] ) . "\nSUBJECT: " . $atts['subject'] . "\n" . $atts['message'] . "\n---\n", FILE_APPEND ); // phpcs:ignore
+		Scrim_Files::write( 'dev-mail', gmdate( 'c' ) . "\nTO: " . implode( ',', (array) $atts['to'] ) . "\nSUBJECT: " . $atts['subject'] . "\n" . $atts['message'] . "\n---\n", 'log', true ); // test bed only: uploads/scrim/dev-mail.log (1.33.3)
 		return true;
 	}
 

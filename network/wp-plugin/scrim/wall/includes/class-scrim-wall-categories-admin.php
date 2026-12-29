@@ -33,7 +33,7 @@ final class Scrim_Wall_Categories_Admin {
 		check_admin_referer( 'scrim_wall_categories_save' );
 		$rows  = [];
 		$moves = [];
-		foreach ( (array) wp_unslash( $_POST['cat'] ?? [] ) as $r ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Scrim_Wall_Categories::save sanitizes.
+		foreach ( map_deep( (array) wp_unslash( $_POST['cat'] ?? [] ), 'sanitize_text_field' ) as $r ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- map_deep() applies sanitize_text_field.
 			$key   = sanitize_key( (string) ( $r['key'] ?? '' ) );
 			$label = trim( (string) ( $r['label'] ?? '' ) );
 			if ( '' === $key && '' === $label ) {
@@ -68,7 +68,7 @@ final class Scrim_Wall_Categories_Admin {
 		}
 		check_admin_referer( 'scrim_wall_channels_save' );
 		$map = [];
-		foreach ( (array) wp_unslash( $_POST['chan'] ?? [] ) as $id => $cat ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked in set_channels.
+		foreach ( map_deep( (array) wp_unslash( $_POST['chan'] ?? [] ), 'sanitize_text_field' ) as $id => $cat ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- map_deep() applies sanitize_text_field.
 			if ( Scrim_Wall_Lineup::valid_id( $id ) ) {
 				$map[ (string) $id ] = (string) $cat;
 			}
@@ -125,33 +125,6 @@ final class Scrim_Wall_Categories_Admin {
 			</table>
 			<p><button class="button button-primary">Save categories</button></p>
 		</form>
-		<script>
-		( function () {
-			var form = document.querySelector( '.cn-cat-form' );
-			if ( ! form ) { return; }
-			function renumber() {
-				// Rows are read in page order, so the field names just need unique indexes in that order.
-				form.querySelectorAll( '.cn-cat-row' ).forEach( function ( tr, i ) {
-					tr.querySelectorAll( '[name^="cat["]' ).forEach( function ( el ) { el.name = el.name.replace( /^cat\[\d+\]/, 'cat[' + i + ']' ); } );
-				} );
-			}
-			form.addEventListener( 'click', function ( e ) {
-				var b = e.target.closest( '.cn-cat-up, .cn-cat-down' );
-				if ( ! b ) { return; }
-				var tr = b.closest( 'tr' ), sib = b.classList.contains( 'cn-cat-up' ) ? tr.previousElementSibling : tr.nextElementSibling;
-				if ( ! sib ) { return; }
-				b.classList.contains( 'cn-cat-up' ) ? tr.parentNode.insertBefore( tr, sib ) : tr.parentNode.insertBefore( sib, tr );
-				renumber();
-				b.focus();
-			} );
-			form.addEventListener( 'change', function ( e ) {
-				if ( ! e.target.classList.contains( 'cn-cat-remove' ) ) { return; }
-				var tr = e.target.closest( 'tr' ), mv = tr.querySelector( '.cn-cat-move' ), name = tr.querySelector( 'input[type=text]' );
-				if ( mv ) { mv.hidden = ! e.target.checked; mv.querySelector( 'select' ).required = e.target.checked; }
-				if ( name ) { name.required = ! e.target.checked; }
-			} );
-		} )();
-		</script>
 
 		<h2 style="margin-top:2em">Channels</h2>
 		<p>Each channel's category. Moving a channel changes its videos' label and which filter shows them, from the next page load.</p>

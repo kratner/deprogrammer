@@ -22,6 +22,7 @@ final class Scrim_Wall_Admin {
 
 	public static function init() {
 		add_action( 'admin_menu', [ __CLASS__, 'menu' ] );
+		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'assets' ] );
 		add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
 		add_action( 'admin_post_scrim_wall_suggestion_action', [ __CLASS__, 'handle_suggestion_action' ] );
 		add_action( 'admin_post_scrim_wall_refresh', [ __CLASS__, 'handle_refresh' ] );
@@ -69,7 +70,8 @@ final class Scrim_Wall_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( 'Not allowed', 403 );
 		}
-		$kind = in_array( $_GET['kind'] ?? '', [ 'highlight', 'feedback' ], true ) ? sanitize_key( $_GET['kind'] ) : 'channel'; // phpcs:ignore WordPress.Security.NonceVerification -- verified below.
+		$kind = sanitize_key( $_GET['kind'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification -- verified below.
+		$kind = in_array( $kind, [ 'highlight', 'feedback' ], true ) ? $kind : 'channel';
 		$op   = sanitize_key( $_GET['op'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification
 		$id   = absint( $_GET['id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
 		check_admin_referer( 'scrim_wall_row_' . $op . '_' . $id );
@@ -92,6 +94,15 @@ final class Scrim_Wall_Admin {
 		}
 		wp_safe_redirect( self::url( $args ) );
 		exit;
+	}
+
+	/** The page's own CSS and JS (1.33.3: files, no longer inline tags), on this page only. */
+	public static function assets( $hook ) {
+		if ( 'toplevel_page_' . self::SLUG !== $hook ) {
+			return;
+		}
+		wp_enqueue_style( 'scrim-wall-admin', SCRIM_WALL_URL . 'assets/admin.css', [], SCRIM_WALL_VERSION );
+		wp_enqueue_script( 'scrim-wall-admin', SCRIM_WALL_URL . 'assets/admin.js', [], SCRIM_WALL_VERSION, true );
 	}
 
 	public static function menu() {
@@ -179,7 +190,7 @@ final class Scrim_Wall_Admin {
 				'text'  => __( 'A full-width video plays behind your page’s headline. Pick where it comes from: the first highlight (a YouTube video, shown framed, so nothing covers its player), or the first video in your Showcase, which can carry live overlays.', 'scrim' ) ],
 			[ 'id' => 'credit', 'order' => 35, 'screen' => $set, 'url' => $surl, 'target' => '[data-scrim-tour="credit"]',
 				'title' => __( 'The footer credit', 'scrim' ),
-				'text'  => __( '“Made with Scrim · A Four Ounces project” shows in the footer. It’s on by default; untick it to hide it.', 'scrim' ) ],
+				'text'  => __( '“Made with Scrim · A Four Ounces project” in the footer. It’s off unless you tick it here.', 'scrim' ) ],
 			[ 'id' => 'suggestions', 'order' => 40, 'screen' => [ 'page' => self::SLUG, 'tab' => 'suggestions', 'defaultTab' => 'suggestions' ], 'url' => self::url( [ 'tab' => 'suggestions' ] ), 'target' => '.nav-tab-wrapper',
 				'title' => __( 'What visitors send you', 'scrim' ),
 				'text'  => __( 'Visitors suggest channels, members suggest videos, and anyone can write in the suggestion box. Each lands in its own tab here, waiting for you to approve, reject or mark it as spam. Nothing goes on the page until you approve it.', 'scrim' ) ],
@@ -254,7 +265,6 @@ final class Scrim_Wall_Admin {
 			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</tbody></table></form>';
-		self::quick_approve_assets();
 		self::render_lineup_added();
 	}
 
@@ -371,14 +381,15 @@ final class Scrim_Wall_Admin {
 			} else {
 				if ( $sid ) {
 					$s     = Scrim_Wall_Suggestions::get_many( [ $sid ] )[0] ?? null;
-					$la    = (array) ( $_POST['la'][ $sid ] ?? [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitized below / in add().
+					$la    = map_deep( (array) wp_unslash( $_POST['la'][ $sid ] ?? [] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- map_deep() applies sanitize_text_field.
 					$input = $s ? $s->channel_input : '';
 					$cat   = sanitize_key( $la['category'] ?? '' );
-					$name  = (string) wp_unslash( $la['name'] ?? '' );
+					$name  = (string) ( $la['name'] ?? '' );
 				} else {
-					$input = (string) wp_unslash( $_POST['lm_input'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- reduced to a channel key in add().
+					// Decoded first, so sanitize_text_field() keeps an encoded handle's letters (@Caf%C3%A9 → @Café).
+					$input = sanitize_text_field( rawurldecode( wp_unslash( $_POST['lm_input'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_text_field() is the outer call.
 					$cat   = sanitize_key( $_POST['lm_category'] ?? '' );
-					$name  = (string) wp_unslash( $_POST['lm_name'] ?? '' );
+					$name  = sanitize_text_field( wp_unslash( $_POST['lm_name'] ?? '' ) );
 				}
 				$c = Scrim_Wall_Lineup_Admin::add( $input, $cat, $name, $sid );
 				if ( is_wp_error( $c ) ) {
@@ -476,8 +487,6 @@ final class Scrim_Wall_Admin {
 				// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			echo '</tbody></table><p><button class="button" name="op" value="notes">Save notes</button></p></form>';
-			// "Copy link" (1.33.0): the share link that opens the wall at this video.
-			echo '<script>document.addEventListener("click",function(e){var b=e.target.closest(".scrim-wall-copy");if(!b)return;e.preventDefault();var u=b.getAttribute("data-copy"),done=function(ok){var t=b.textContent;b.textContent=ok?"Copied":"Copy failed";setTimeout(function(){b.textContent=t;},1500);};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(u).then(function(){done(true);},function(){done(false);});}else{var a=document.createElement("textarea");a.value=u;document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand("copy");}catch(x){}a.remove();done(ok);}});</script>';
 		}
 		if ( ! $waiting ) {
 			self::render_hl_queue( 0 );
@@ -513,7 +522,6 @@ final class Scrim_Wall_Admin {
 		wp_nonce_field( 'scrim_wall_highlight_action' );
 		echo '<input type="hidden" name="action" value="scrim_wall_highlight_action"><input type="hidden" name="op" value="bulk"><input type="hidden" name="return_status" value="' . esc_attr( $status ) . '">';
 		echo '<div class="tablenav top"><select name="do"><option value="">Bulk action</option><option value="approve">Approve (highlight it)</option><option value="rejected">Reject</option><option value="duplicate">Mark duplicate</option><option value="spam">Mark spam</option><option value="new">Back to new</option><option value="delete">Delete permanently</option></select> <input type="submit" class="button" value="Apply"></div>';
-		self::quick_approve_assets();
 		echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" onclick="document.querySelectorAll(\'.cn-hcb\').forEach(c=>c.checked=this.checked)"></td><th>Submitted</th><th style="width:130px">Video</th><th style="width:34%">Title</th><th>Times suggested</th><th>Why</th><th>Member</th><th>Status</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$vid  = Scrim_Wall_Highlights::video_id( $r->channel_input );
@@ -554,10 +562,6 @@ final class Scrim_Wall_Admin {
 		);
 	}
 
-	private static function quick_approve_assets() {
-		echo '<style>.cn-qa{margin:8px 0 4px;padding:10px 12px;background:#f6f7f7;border:1px solid #c3c4c7}.cn-qa p{margin:6px 0}.cn-q-url{font-size:12px;word-break:break-all;color:#50575e}.row-actions .cn-approve a{color:#007017;font-weight:600}</style>';
-		echo '<script>document.addEventListener("click",function(e){var t=e.target.closest(".cn-qa-toggle,.cn-qa-cancel");if(!t)return;var p=t.classList.contains("cn-qa-cancel")?t.closest(".cn-qa"):document.getElementById(t.getAttribute("aria-controls"));if(!p)return;p.hidden=!p.hidden;var b=document.querySelector("[aria-controls=\'"+p.id+"\']");if(b)b.setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden){var i=p.querySelector("input");if(i)i.focus();}});</script>';
-	}
 
 	public static function handle_highlight_action() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -570,11 +574,11 @@ final class Scrim_Wall_Admin {
 		$msg  = '';
 		if ( 'add' === $verb ) {
 			$r   = Scrim_Wall_Highlights::add(
-				wp_unslash( $_POST['url'] ?? '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- reduced to a video id inside.
+				sanitize_text_field( wp_unslash( $_POST['url'] ?? '' ) ), // a link or a bare video id; reduced to an id inside
 				[
-					'title'    => wp_unslash( $_POST['title'] ?? '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitized inside.
-					'note'     => wp_unslash( $_POST['note'] ?? '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitized inside.
-					'position' => 'bottom' === ( $_POST['position'] ?? '' ) ? 'bottom' : 'top',
+					'title'    => sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) ),
+					'note'     => sanitize_text_field( wp_unslash( $_POST['note'] ?? '' ) ),
+					'position' => 'bottom' === sanitize_key( $_POST['position'] ?? '' ) ? 'bottom' : 'top',
 				]
 			);
 			$msg = is_wp_error( $r ) ? $r->get_error_message() : sprintf( 'Highlighted "%s".', $r['title'] );
@@ -585,12 +589,12 @@ final class Scrim_Wall_Admin {
 			$msg = Scrim_Wall_Highlights::remove( $id ) ? 'Highlight removed.' : 'Nothing removed.';
 		} elseif ( 'quick' === $verb ) {
 			$sid = absint( $id );
-			$qa  = (array) ( $_POST['qa'][ $sid ] ?? [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- each field sanitized in Scrim_Wall_Highlights::add().
+			$qa  = map_deep( (array) wp_unslash( $_POST['qa'][ $sid ] ?? [] ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- map_deep() applies sanitize_text_field.
 			$n   = $sid ? Scrim_Wall_Highlights::approve(
 				[ $sid ],
 				[
-					'note'     => (string) wp_unslash( $qa['note'] ?? '' ),
-					'title'    => (string) wp_unslash( $qa['title'] ?? '' ),
+					'note'     => (string) ( $qa['note'] ?? '' ),
+					'title'    => (string) ( $qa['title'] ?? '' ),
 					'position' => 'bottom' === ( $qa['position'] ?? '' ) ? 'bottom' : 'top',
 				]
 			) : 0;
@@ -600,7 +604,7 @@ final class Scrim_Wall_Admin {
 			Scrim_Wall_Highlights::set_state( $id, $verb );
 			$msg = [ 'pin' => 'Pinned: it stays up front until you unpin it.', 'unpin' => 'Unpinned: it moves to the archive when its time is up.', 'archive' => 'Moved to the archive.', 'restore' => 'Brought back up front.' ][ $verb ];
 		} elseif ( 'notes' === $verb ) {
-			Scrim_Wall_Highlights::set_notes( array_map( static fn( $v ) => (string) wp_unslash( $v ), (array) ( $_POST['notes'] ?? [] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitized inside.
+			Scrim_Wall_Highlights::set_notes( map_deep( (array) wp_unslash( $_POST['notes'] ?? [] ), 'sanitize_text_field' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- map_deep() applies sanitize_text_field.
 			$msg = 'Notes saved.';
 		} elseif ( 'bulk' === $verb ) {
 			$ids = array_map( 'absint', (array) ( $_POST['ids'] ?? [] ) );
@@ -746,123 +750,6 @@ final class Scrim_Wall_Admin {
 				</td></tr>
 			<?php endforeach; ?>
 		</table>
-		<style>
-		.cn-combo { position: relative; display: inline-block; }
-		.cn-combo-input { padding-right: 28px; }
-		.cn-combo::after { content: ""; position: absolute; right: 11px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid #50575e; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
-		.cn-combo-list { position: absolute; z-index: 100; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px 0; max-height: 320px; overflow-y: auto; background: #fff; border: 1px solid #8c8f94; border-radius: 4px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15); list-style: none; }
-		.cn-combo-list[hidden] { display: none; }
-		.cn-combo-list li { margin: 0; padding: 7px 12px; cursor: pointer; }
-		.cn-combo-list li[aria-selected="true"] { background: #2271b1; color: #fff; }
-		.cn-combo-list li.is-current { font-weight: 600; }
-		.cn-combo-list li .cn-combo-state { opacity: .7; font-weight: 400; }
-		.cn-combo-list li.cn-combo-note { cursor: default; color: #646970; }
-		</style>
-		<script>
-		(function () {
-			var box = document.querySelector('.cn-combo');
-			if (!box) return;
-			var hidden = box.querySelector('input[type=hidden]'), input = box.querySelector('.cn-combo-input'), list = box.querySelector('.cn-combo-list'),
-				view = document.querySelector('.cn-combo-view'), rest = box.getAttribute('data-rest'), nonce = box.getAttribute('data-nonce'),
-				chosen = input.value, items = [], active = -1, timer, seq = 0;
-			function label(p) { return p.title + (p.status && p.status !== 'publish' ? ' (' + p.status + ')' : ''); }
-			function open(on) { list.hidden = !on; input.setAttribute('aria-expanded', on ? 'true' : 'false'); if (!on) { active = -1; input.removeAttribute('aria-activedescendant'); } }
-			function draw(note) {
-				list.innerHTML = '';
-				items.forEach(function (p, i) {
-					var li = document.createElement('li');
-					li.id = 'cn-wall-opt-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === active ? 'true' : 'false');
-					if (String(p.id) === hidden.value) li.className = 'is-current';
-					li.textContent = p.title;
-					if (p.status && p.status !== 'publish') { var st = document.createElement('span'); st.className = 'cn-combo-state'; st.textContent = ' (' + p.status + ')'; li.appendChild(st); }
-					li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(p); });
-					list.appendChild(li);
-				});
-				if (note) { var n = document.createElement('li'); n.className = 'cn-combo-note'; n.setAttribute('role', 'presentation'); n.textContent = note; list.appendChild(n); }
-				open(true);
-			}
-			function search(q) {
-				var my = ++seq, url = rest + (rest.indexOf('?') < 0 ? '?' : '&') + 'per_page=20&orderby=' + (q ? 'relevance' : 'title') + '&order=asc&status=publish,draft,private,pending,future&_fields=id,title,status,link' + (q ? '&search=' + encodeURIComponent(q) : '');
-				draw('Searching\u2026');
-				fetch(url, { credentials: 'same-origin', headers: { 'X-WP-Nonce': nonce } }).then(function (r) { return r.json().then(function (d) { return { d: d, total: +r.headers.get('X-WP-Total') || 0 }; }); }).then(function (res) {
-					if (my !== seq) return;
-					var pages = Array.isArray(res.d) ? res.d.map(function (p) { return { id: p.id, title: (p.title && p.title.rendered ? p.title.rendered.replace(/<[^>]*>/g, '').replace(/&#8217;/g, '\u2019').replace(/&amp;/g, '&').replace(/&#8211;/g, '\u2013').replace(/&#8220;|&#8221;/g, '"') : '') || '(no title)', status: p.status, link: p.link }; }) : [];
-					items = (q ? [] : [{ id: 0, title: '\u2014 None \u2014' }]).concat(pages);
-					active = -1;
-					draw(!pages.length ? 'No pages match \u201c' + q + '\u201d.' : (res.total > pages.length ? 'Showing ' + pages.length + ' of ' + res.total + '. Type to narrow it down.' : ''));
-				}).catch(function () { if (my === seq) { items = []; draw('Couldn\u2019t load pages. Try again.'); } });
-			}
-			function pick(p) {
-				hidden.value = String(p.id);
-				input.value = chosen = p.id ? label(p) : '';
-				if (view) { if (p.id && p.link) { view.href = p.link; view.hidden = false; } else view.hidden = true; }
-				open(false);
-			}
-			function move(d) {
-				if (list.hidden) { search(input.value === chosen ? '' : input.value.trim()); return; }
-				if (!items.length) return;
-				active = (active + d + items.length) % items.length;
-				[].forEach.call(list.querySelectorAll('[role=option]'), function (li, i) { li.setAttribute('aria-selected', i === active ? 'true' : 'false'); });
-				var li = document.getElementById('cn-wall-opt-' + active);
-				if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
-			}
-			input.addEventListener('focus', function () { input.select(); });
-			input.addEventListener('click', function () { if (list.hidden) search(''); });
-			input.addEventListener('input', function () { clearTimeout(timer); var q = input.value.trim(); timer = setTimeout(function () { search(q); }, 200); });
-			input.addEventListener('keydown', function (e) {
-				if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
-				else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
-				else if (e.key === 'Enter') { if (!list.hidden) { e.preventDefault(); if (active >= 0 && items[active]) pick(items[active]); } }
-				else if (e.key === 'Escape') { if (!list.hidden) { e.preventDefault(); open(false); input.value = chosen; } }
-			});
-			input.addEventListener('blur', function () { setTimeout(function () { open(false); input.value = chosen; }, 0); });
-		}());
-		</script>
-		<style>
-		.cn-logo-pick { display: block; }
-		.cn-logo-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 240px; height: 84px; padding: 10px 14px 26px; margin: 0 12px 0 0; vertical-align: middle; background: #f6f7f7; border: 1px solid #c3c4c7; border-radius: 6px; cursor: pointer; overflow: hidden; }
-		.cn-logo-tile.is-dark { background: #1a1d22; border-color: #1a1d22; }
-		.cn-logo-tile.is-mark { width: 120px; }
-		.cn-logo-tile.is-empty { border-style: dashed; padding-bottom: 10px; }
-		.cn-logo-tile img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
-		.cn-logo-tile img[hidden] { display: none; }
-		.cn-logo-tile-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; line-height: 1.4; font-weight: 600; color: #fff; background: rgba(29, 35, 39, .78); transition: background .15s; }
-		.cn-logo-tile.is-empty .cn-logo-tile-label { position: static; padding: 0; color: #2271b1; background: none; font-size: 13px; }
-		.cn-logo-tile:hover, .cn-logo-tile:focus-visible { border-color: #2271b1; }
-		.cn-logo-tile:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
-		.cn-logo-tile:hover .cn-logo-tile-label, .cn-logo-tile:focus-visible .cn-logo-tile-label { background: #2271b1; }
-		.cn-logo-tile.is-empty:hover .cn-logo-tile-label, .cn-logo-tile.is-empty:focus-visible .cn-logo-tile-label { background: none; text-decoration: underline; }
-		.cn-logo-side { display: inline-flex; flex-direction: column; gap: 4px; vertical-align: middle; color: #646970; }
-		.cn-logo-side [hidden] { display: none; }
-		.cn-logo-pick .description { margin-top: 8px; }
-		</style>
-		<script>
-		document.querySelectorAll('.cn-logo-pick').forEach(function (cell) {
-			var input = cell.querySelector('input'), tile = cell.querySelector('.cn-logo-tile'), img = tile.querySelector('img'),
-				label = tile.querySelector('.cn-logo-tile-label'), from = cell.querySelector('.cn-logo-from'),
-				clear = cell.querySelector('.cn-logo-clear'), fallback = cell.getAttribute('data-fallback') || '', name = cell.previousElementSibling.textContent, frame;
-			function show(src, own) {
-				if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
-				tile.classList.toggle('is-empty', !src);
-				label.textContent = src ? 'Replace\u2026' : 'Choose image\u2026';
-				tile.setAttribute('aria-label', (src ? 'Replace: ' : 'Choose an image: ') + name);
-				from.hidden = own || !src;
-				clear.hidden = !own;
-			}
-			tile.addEventListener('click', function () {
-				if (!frame) {
-					frame = wp.media({ title: 'Choose a logo', library: { type: 'image' }, multiple: false, button: { text: 'Use this image' } });
-					frame.on('select', function () {
-						var a = frame.state().get('selection').first().toJSON();
-						input.value = a.id;
-						show(a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url, true);
-					});
-				}
-				frame.open();
-			});
-			clear.addEventListener('click', function () { input.value = '0'; show(fallback, false); tile.focus(); });
-		});
-		</script>
 		<h2>Videos and features</h2>
 		<table class="form-table" role="presentation">
 			<tr data-scrim-tour="source"><th scope="row">Video source</th><td>

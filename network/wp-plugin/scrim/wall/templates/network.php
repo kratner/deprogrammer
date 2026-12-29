@@ -546,7 +546,7 @@ $scrim_wall_intro    = trim( (string) $scrim_wall_page->post_content );
 						echo ' ' . sprintf(
 							/* translators: %s: the curator's email address, as a link */
 							esc_html__( 'Want to talk? Email %s.', 'scrim' ),
-							'<a href="mailto:' . $scrim_wall_contact_mail . '">' . $scrim_wall_contact_mail . '</a>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- antispambot() output of a sanitized email.
+							'<a href="' . esc_attr( 'mailto:' . $scrim_wall_contact_mail ) . '">' . esc_html( $scrim_wall_contact_mail ) . '</a>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- both parts escaped here (esc_attr / esc_html keep antispambot's entities).
 						);
 					} elseif ( '' !== $scrim_wall_contact ) {
 						$scrim_wall_contact_host = preg_replace( '/^www\./', '', (string) wp_parse_url( $scrim_wall_contact, PHP_URL_HOST ) );

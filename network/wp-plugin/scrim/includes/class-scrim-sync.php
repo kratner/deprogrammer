@@ -338,7 +338,7 @@ class Scrim_Sync {
 		if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'scrim_export' ) ) {
 			wp_die( 'Not allowed.' );
 		}
-		$v      = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) wp_unslash( $_POST['video'] ?? '' ) );
+		$v      = preg_replace( '/[^A-Za-z0-9_-]/', '', sanitize_text_field( wp_unslash( $_POST['video'] ?? '' ) ) );
 		$bundle = self::export( '' !== $v ? 'youtube:' . $v : '' );
 		$name   = 'scrim-' . sanitize_file_name( (string) $bundle['site'] ) . ( '' !== $v ? '-' . $v : '' ) . '-' . gmdate( 'Ymd-His' ) . '.json';
 		nocache_headers();
