@@ -124,15 +124,18 @@ class Scrim_CLI {
 	 * [--video=<id>]
 	 * : Only this YouTube video's stage and the panes it uses.
 	 * [--file=<path>]
-	 * : Write here instead of to stdout.
+	 * : Write to wp-content/uploads/scrim/<name>.json instead of to stdout.
 	 */
 	public function export( $args, $assoc ) {
 		$v      = (string) ( $assoc['video'] ?? '' );
 		$bundle = Scrim_Sync::export( '' !== $v ? Scrim_Abilities::video_meta_key( $v ) : '' );
 		$json   = wp_json_encode( $bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		if ( ! empty( $assoc['file'] ) ) {
-			file_put_contents( $assoc['file'], $json . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-			\WP_CLI::success( sprintf( '%d panes and %d stages written to %s.', count( $bundle['panes'] ), count( $bundle['stages'] ), $assoc['file'] ) );
+			$out = Scrim_Files::write( $assoc['file'], $json . "\n" ); // only inside uploads/scrim/ (1.33.3)
+			if ( '' === $out ) {
+				\WP_CLI::error( 'Couldn\'t write the file in the uploads folder.' );
+			}
+			\WP_CLI::success( sprintf( '%d panes and %d stages written to %s.', count( $bundle['panes'] ), count( $bundle['stages'] ), $out ) );
 		} else {
 			\WP_CLI::line( $json );
 		}

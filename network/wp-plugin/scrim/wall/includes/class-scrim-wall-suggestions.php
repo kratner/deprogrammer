@@ -204,9 +204,12 @@ final class Scrim_Wall_Suggestions {
 			return strtolower( $m[1] );
 		}
 		if ( preg_match( '~youtube\.com/(@[^/?#\s]+)~iu', $url, $m ) ) {
-			return strtolower( rawurldecode( $m[1] ) );
+			// The decoded handle must still be a plain handle (letters, digits, . _ -): it ends up
+			// in a request URL to YouTube (1.33.3).
+			$h = rawurldecode( $m[1] );
+			return preg_match( '/^@[\w.\-]{3,100}$/u', $h ) ? strtolower( $h ) : '';
 		}
-		if ( preg_match( '~youtube\.com/(c|user)/([^/?#\s]+)~i', $url, $m ) ) {
+		if ( preg_match( '~youtube\.com/(c|user)/([\w.\-]{1,100})(?:[/?#]|$)~iu', $url, $m ) ) {
 			return strtolower( $m[1] . '/' . $m[2] );
 		}
 		if ( preg_match( '~(?:youtu\.be/|[?&]v=|/shorts/|/live/)([\w-]{11})~', $url, $m ) ) {
@@ -331,13 +334,20 @@ final class Scrim_Wall_Suggestions {
 	 */
 	public static function query( $status = 'new', $limit = 200, $kind = 'channel' ) {
 		global $wpdb;
-		$t     = self::table();
-		$where = ( 'all' === $status ? "status <> 'spam'" : $wpdb->prepare( 'status = %s', $status ) ) . $wpdb->prepare( ' AND kind = %s', $kind );
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $t is our table, $where is prepared above.
-		return $wpdb->get_results(
+		$t = self::table();
+		// Fully prepared (1.33.3): %i for the table, and "all" = every status but spam.
+		$all = 'all' === $status;
+		return $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- our own table, read fresh for the admin queue.
 			$wpdb->prepare(
-				"SELECT s.*, (SELECT COUNT(*) FROM $t c WHERE c.channel_key = s.channel_key AND c.kind = s.kind AND c.status <> 'spam') AS times
-				 FROM $t s WHERE $where ORDER BY s.created_at DESC, s.id DESC LIMIT %d",
+				"SELECT s.*, (SELECT COUNT(*) FROM %i c WHERE c.channel_key = s.channel_key AND c.kind = s.kind AND c.status <> 'spam') AS times
+				 FROM %i s WHERE ( ( %d = 1 AND s.status <> 'spam' ) OR ( %d = 0 AND s.status = %s ) ) AND s.kind = %s
+				 ORDER BY s.created_at DESC, s.id DESC LIMIT %d",
+				$t,
+				$t,
+				$all ? 1 : 0,
+				$all ? 1 : 0,
+				$all ? '' : $status,
+				$kind,
 				$limit
 			)
 		);

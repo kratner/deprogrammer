@@ -126,7 +126,8 @@ class Scrim_Studio {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( 'Not allowed.', 403 );
 		}
-		$video = isset( $_GET['video'] ) ? preg_replace( '/[^A-Za-z0-9_:-]/', '', wp_unslash( $_GET['video'] ) ) : ''; // "vimeo:ID" too (1.29.0) // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		// A video id ("vimeo:ID" too, 1.29.0). Read-only preview; the capability is checked above.
+		$video = isset( $_GET['video'] ) ? preg_replace( '/[^A-Za-z0-9_:-]/', '', sanitize_text_field( wp_unslash( $_GET['video'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$cc    = isset( $_GET['captions'] ) ? sanitize_key( wp_unslash( $_GET['captions'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( '' === $video ) {
 			wp_die( 'No video.', 400 );

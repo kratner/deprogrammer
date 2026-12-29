@@ -340,7 +340,7 @@ final class Scrim_Wall_Page {
 		if ( ! isset( $_GET['scrim_canvas'] ) || ! current_user_can( 'manage_options' ) || ! Scrim_Wall_Plugin::has_scrim() ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
-		$video = preg_replace( '/[^A-Za-z0-9_:-]/', '', wp_unslash( $_GET['scrim_canvas'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		$video = preg_replace( '/[^A-Za-z0-9_:-]/', '', sanitize_text_field( wp_unslash( $_GET['scrim_canvas'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only preview of a public video id.
 		if ( '' === $video ) {
 			return;
 		}

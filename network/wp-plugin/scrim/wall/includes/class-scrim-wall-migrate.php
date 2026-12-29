@@ -55,9 +55,8 @@ final class Scrim_Wall_Migrate {
 			}
 			$autoload = in_array( $old->autoload, [ 'yes', 'on', 'auto-on', 'auto' ], true ) ? true : false;
 			$value = maybe_unserialize( $old->option_value );
-			if ( 'settings' === $name && is_array( $value ) && ! isset( $value['credit'] ) ) {
-				$value['credit'] = 1; // the footer credit used to default to on: keep what the site showed
-			}
+			// The footer credit is never switched on here (1.33.3): it shows only when an admin
+			// ticks Settings → Footer credit, as the WordPress.org guidelines require.
 			add_option( 'scrim_wall_' . $name, $value, '', $autoload );
 		}
 
@@ -84,10 +83,15 @@ final class Scrim_Wall_Migrate {
 		$old_table = $wpdb->prefix . 'cn_suggestions';
 		$new_table = Scrim_Wall_Suggestions::table();
 		if ( $old_table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $old_table ) ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-time migration.
-			&& 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$new_table}" ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from $wpdb.
-			$cols = implode( ', ', array_intersect( $wpdb->get_col( "SHOW COLUMNS FROM {$old_table}" ), $wpdb->get_col( "SHOW COLUMNS FROM {$new_table}" ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from $wpdb.
-			if ( '' !== $cols ) {
-				$wpdb->query( "INSERT INTO {$new_table} ({$cols}) SELECT {$cols} FROM {$old_table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table and column names from the database.
+			&& 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $new_table ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-time migration.
+			// Columns both tables have, each one checked to be a plain column name (1.33.3).
+			$cols = array_values( array_filter(
+				array_intersect( $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $old_table ) ), $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $new_table ) ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-time migration.
+				static fn( $c ) => (bool) preg_match( '/^[A-Za-z0-9_]+$/', (string) $c )
+			) );
+			if ( $cols ) {
+				$list = implode( ', ', array_fill( 0, count( $cols ), '%i' ) );
+				$wpdb->query( $wpdb->prepare( "INSERT INTO %i ({$list}) SELECT {$list} FROM %i", array_merge( [ $new_table ], $cols, $cols, [ $old_table ] ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $list is only %i placeholders, one per column, twice.
 			}
 		}
 

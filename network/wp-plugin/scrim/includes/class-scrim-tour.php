@@ -188,14 +188,14 @@ final class Scrim_Tour {
 		] );
 	}
 
-	/** First run: offer the tour on the dashboard and the plugin's own screens. */
+	/** First run: offer the tour on the plugin's own screens. */
 	public static function notice() {
 		if ( ! self::can() || 'new' !== self::state()['status'] ) {
 			return;
 		}
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$id     = $screen ? (string) $screen->id : '';
-		if ( 'dashboard' !== $id && false === strpos( $id, 'scrim' ) && false === strpos( $id, 'scrim' ) ) {
+		if ( false === strpos( $id, 'scrim' ) ) { // Scrim's own screens only, not the Dashboard (1.33.3)
 			return;
 		}
 		printf(
