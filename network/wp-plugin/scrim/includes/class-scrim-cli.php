@@ -124,7 +124,7 @@ class Scrim_CLI {
 	 * [--video=<id>]
 	 * : Only this YouTube video's stage and the panes it uses.
 	 * [--file=<path>]
-	 * : Write to wp-content/uploads/scrim/<name>.json instead of to stdout.
+	 * : Write to wp-content/uploads/scrim/<name>-<key>.json instead of to stdout (the key is random, per site).
 	 */
 	public function export( $args, $assoc ) {
 		$v      = (string) ( $assoc['video'] ?? '' );

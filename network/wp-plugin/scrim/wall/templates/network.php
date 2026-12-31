@@ -58,8 +58,6 @@ $scrim_wall_intro    = trim( (string) $scrim_wall_page->post_content );
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://i.ytimg.com">
-<link rel="preconnect" href="https://yt3.ggpht.com">
 <?php wp_print_inline_script_tag( "try{var t=localStorage.getItem('cn-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}" ); // a saved light/dark choice, before first paint (no flash) ?>
 <?php wp_head(); ?>
 </head>

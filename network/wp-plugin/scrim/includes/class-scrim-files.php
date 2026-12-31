@@ -5,8 +5,10 @@
  *
  * Where Scrim writes files (1.33.3): only inside the uploads directory, in its own "scrim"
  * folder (wp_upload_dir()/scrim/), resolved at runtime. The folder gets an index.php and an
- * .htaccess so its contents can't be listed or fetched directly. Used by the WP-CLI exports and
- * the test bed's mail log; nothing else in the plugin writes files.
+ * .htaccess so its contents can't be listed or fetched directly. Since 1.33.4 every file name
+ * also ends in a random key kept per site (option scrim_files_key), so a file can't be fetched
+ * by guessing its name on servers that ignore .htaccess (nginx). Used by the WP-CLI exports
+ * and the test bed's mail log; nothing else in the plugin writes files.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,6 +16,17 @@ defined( 'ABSPATH' ) || exit;
 final class Scrim_Files {
 
 	const DIR = 'scrim';
+	const KEY = 'scrim_files_key';
+
+	/** This site's random file-name key: made once, kept in an option that isn't autoloaded. */
+	private static function key() {
+		$key = (string) get_option( self::KEY, '' );
+		if ( ! preg_match( '/^[a-z0-9]{20}$/', $key ) ) {
+			$key = strtolower( wp_generate_password( 20, false, false ) );
+			update_option( self::KEY, $key, false );
+		}
+		return $key;
+	}
 
 	/** The scrim folder in uploads, created and protected on first use. '' if it can't be made. */
 	public static function dir() {
@@ -39,7 +52,8 @@ final class Scrim_Files {
 
 	/**
 	 * A safe path in the scrim folder for a file name someone gave: the directory part is
-	 * dropped, the name cleaned, and the extension forced to $ext. '' when there's no folder.
+	 * dropped, the name cleaned, the site's random key added, and the extension forced to $ext
+	 * (name "export" → export-<key>.json). '' when there's no folder.
 	 */
 	public static function path( $name, $ext = 'json' ) {
 		$dir = self::dir();
@@ -50,7 +64,7 @@ final class Scrim_Files {
 		if ( '' === $base ) {
 			$base = 'scrim-' . gmdate( 'Ymd-His' );
 		}
-		return $dir . '/' . $base . '.' . $ext;
+		return $dir . '/' . $base . '-' . self::key() . '.' . $ext;
 	}
 
 	/** Write $data to $name (see path()). Returns the full path, or '' on failure. */

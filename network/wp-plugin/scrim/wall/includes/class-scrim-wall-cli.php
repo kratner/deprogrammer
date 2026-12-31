@@ -295,7 +295,7 @@ class Scrim_Wall_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp scrim wall library export scrim-library.json   (written to wp-content/uploads/scrim/)
+	 *     wp scrim wall library export scrim-library.json   (written to wp-content/uploads/scrim/, as scrim-library-<key>.json)
 	 *     wp scrim wall library import scrim-library.json --dry-run
 	 *     wp scrim wall library import scrim-library.json
 	 */
@@ -308,7 +308,7 @@ class Scrim_Wall_CLI {
 				WP_CLI::line( $json );
 				return;
 			}
-			// Written only inside uploads/scrim/, as <name>.json (1.33.3).
+			// Written only inside uploads/scrim/, as <name>-<site key>.json (1.33.3; key 1.33.4).
 			$out = Scrim_Files::write( $file, $json );
 			'' === $out ? WP_CLI::error( "Couldn't write the file in the uploads folder." ) : WP_CLI::success( "Wrote $out." );
 			return;

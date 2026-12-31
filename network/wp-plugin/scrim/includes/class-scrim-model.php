@@ -379,7 +379,8 @@ class Scrim_Model {
 		 * clamped, unknown keys dropped) in sanitize_any() before anything is stored. 1.33.3.
 		 */
 		$json = is_string( $_POST['scrim_json'] ) ? wp_unslash( $_POST['scrim_json'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded, then every field sanitized by sanitize_any() on the next line.
-		$doc  = self::sanitize_any( $data['post_type'], json_decode( $json, true ) );
+		$raw  = json_decode( $json, true ); // not trusted: sanitize_any() rebuilds it field by field
+		$doc  = is_array( $raw ) ? self::sanitize_any( $data['post_type'], $raw ) : null;
 		if ( ! $doc ) {
 			set_transient( 'scrim_err_' . get_current_user_id(), 'That JSON isn’t a valid Scrim ' . self::kind( $data['post_type'] ) . ', so nothing was changed.', 60 );
 			return $data;

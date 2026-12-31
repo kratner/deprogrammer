@@ -48,7 +48,7 @@ final class Scrim_Wall_Library_Admin {
 		self::guard( 'scrim_wall_library_preview' );
 		$f    = $_FILES['library'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput,WordPress.Security.NonceVerification.Missing -- nonce checked in guard() above; only the uploaded temp file is read.
 		$text = is_array( $f ) && UPLOAD_ERR_OK === (int) $f['error'] && (int) $f['size'] <= 5 * MB_IN_BYTES && is_uploaded_file( $f['tmp_name'] ) ? (string) file_get_contents( $f['tmp_name'] ) : ''; // phpcs:ignore
-		$lib  = json_decode( $text, true );
+		$lib  = Scrim_Wall_Library::clean( json_decode( $text, true ) ); // only known fields, each sanitized, before it's kept
 		$res  = Scrim_Wall_Library::import( $lib, true );
 		if ( is_wp_error( $res ) || '' === $text ) {
 			$msg = '' === $text ? 'Choose a scrim-library .json file (5 MB at most).' : ( is_wp_error( $res ) ? $res->get_error_message() : 'That file isn\'t valid JSON.' );

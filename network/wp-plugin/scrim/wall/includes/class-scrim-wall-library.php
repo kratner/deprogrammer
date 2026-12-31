@@ -166,6 +166,82 @@ final class Scrim_Wall_Library {
 	// ----------------------------------------------------------------------------- import
 
 	/**
+	 * A decoded library file reduced to the fields import() reads, each sanitized (1.33.4).
+	 * The admin screen keeps the uploaded file between its preview and its apply step, so it
+	 * keeps this copy, never the raw upload. import() still checks every value itself.
+	 *
+	 * @param mixed $lib the decoded file.
+	 * @return array|null null when it isn't a list-shaped file at all.
+	 */
+	public static function clean( $lib ) {
+		if ( ! is_array( $lib ) ) {
+			return null;
+		}
+		$text = static fn( $v, $max ) => mb_substr( sanitize_text_field( is_scalar( $v ) ? (string) $v : '' ), 0, $max );
+		$rows = static function ( $list, $fields ) {
+			if ( ! is_array( $list ) ) {
+				return [];
+			}
+			$out = [];
+			foreach ( array_slice( $list, 0, self::MAX + 1 ) as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$keep = [];
+				foreach ( $fields as $k => $fn ) {
+					if ( array_key_exists( $k, $row ) ) {
+						$keep[ $k ] = $fn( $row[ $k ] );
+					}
+				}
+				$out[] = $keep;
+			}
+			return $out;
+		};
+		$key  = static fn( $v ) => sanitize_key( is_scalar( $v ) ? (string) $v : '' );
+		$url  = static fn( $v ) => esc_url_raw( is_scalar( $v ) ? (string) $v : '' );
+		$int  = static fn( $v ) => (int) ( is_scalar( $v ) ? $v : 0 );
+		$bool = static fn( $v ) => (bool) $v;
+		$str  = static fn( $max ) => static fn( $v ) => $text( $v, $max );
+		$out  = [
+			'format'  => $text( $lib['format'] ?? '', 40 ),
+			'version' => $int( $lib['version'] ?? 0 ),
+		];
+		if ( array_key_exists( 'categories', $lib ) ) {
+			$out['categories'] = $rows( $lib['categories'], [ 'key' => $key, 'label' => $str( 60 ) ] );
+		}
+		if ( array_key_exists( 'channels', $lib ) ) {
+			$out['channels'] = $rows( $lib['channels'], [
+				'provider' => $key,
+				'id'       => $str( 120 ),
+				'name'     => $str( 120 ),
+				'url'      => $url,
+				'category' => $key,
+				'weight'   => $int,
+				'network'  => $str( 120 ),
+				'also'     => static fn( $v ) => array_values( array_filter( array_map( static fn( $x ) => sanitize_text_field( is_scalar( $x ) ? (string) $x : '' ), is_array( $v ) ? array_slice( $v, 0, 50 ) : [] ) ) ),
+			] );
+		}
+		if ( array_key_exists( 'videos', $lib ) ) {
+			$out['videos'] = $rows( $lib['videos'], [
+				'provider'    => $key,
+				'id'          => $str( 120 ),
+				'url'         => $url,
+				'thumb'       => $url,
+				'channel_url' => $url,
+				'title'       => $str( 200 ),
+				'channel'     => $str( 120 ),
+				'channel_id'  => $str( 40 ),
+				'note'        => $str( 280 ),
+				'added'       => $str( 40 ),
+				'fresh_from'  => $str( 40 ),
+				'pinned'      => $bool,
+				'archived'    => $bool,
+			] );
+		}
+		return $out;
+	}
+
+	/**
 	 * Check a library file and, unless $dry_run, apply it.
 	 *
 	 * @param mixed $lib  the decoded file (array) or its JSON text.

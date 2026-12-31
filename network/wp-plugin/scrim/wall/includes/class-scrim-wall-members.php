@@ -20,7 +20,7 @@
  *   page. Follows and saves are covered by WordPress's privacy export/erase tools.
  *
  * Dev: with SCRIM_WALL_DEV_FAKE_GOOGLE defined, a credential "dev:<email>" stands in for a Google
- * token; with SCRIM_WALL_DEV_MAIL_LOG defined, emails are appended to uploads/scrim/dev-mail.log
+ * token; with SCRIM_WALL_DEV_MAIL_LOG defined, emails are appended to uploads/scrim/dev-mail-<site key>.log
  * instead of sent (1.33.3: always that file, whatever the constant says).
  */
 

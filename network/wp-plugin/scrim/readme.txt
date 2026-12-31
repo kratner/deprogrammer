@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.33.3
+Stable tag: 1.33.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,12 @@ WordPress's personal data export and erase tools.
 
 == Changelog ==
 
+= 1.33.4 =
+* WordPress.org review fixes, round 2: the wall and history pages no longer open early
+  connections to YouTube's image servers; upgrading from Channel Network always leaves the
+  footer credit off; file names written by WP-CLI exports and the test mail log end in a random
+  key kept per site; an uploaded library file is cleaned before it's kept for its preview.
+
 = 1.33.3 =
 * WordPress.org review fixes: the Settings page's CSS and JS are enqueued files instead of
   inline tags; form input is sanitized as it arrives; the contact email link is escaped.
@@ -158,6 +164,9 @@ WordPress's personal data export and erase tools.
 * Settings: a searchable picker for the video wall page, and logo thumbnails.
 
 == Upgrade Notice ==
+
+= 1.33.4 =
+More fixes from the WordPress.org review. No new features.
 
 = 1.33.3 =
 Security and guideline fixes from the WordPress.org review. No new features.

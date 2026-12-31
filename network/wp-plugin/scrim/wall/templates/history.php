@@ -32,8 +32,6 @@ $scrim_wall_fmt = static function ( $ymd, $fmt = 'M j, Y' ) {
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://i.ytimg.com">
-<link rel="preconnect" href="https://yt3.ggpht.com">
 <?php if ( $scrim_wall_preload ) : ?>
 <link rel="preload" as="fetch" type="application/json" crossorigin="anonymous" href="<?php echo esc_url( $scrim_wall_preload ); ?>">
 <?php endif; ?>

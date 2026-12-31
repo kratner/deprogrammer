@@ -55,8 +55,12 @@ final class Scrim_Wall_Migrate {
 			}
 			$autoload = in_array( $old->autoload, [ 'yes', 'on', 'auto-on', 'auto' ], true ) ? true : false;
 			$value = maybe_unserialize( $old->option_value );
-			// The footer credit is never switched on here (1.33.3): it shows only when an admin
-			// ticks Settings → Footer credit, as the WordPress.org guidelines require.
+			// The footer credit is never carried over (1.33.4): whatever the old settings held, it
+			// starts off here and shows only after an admin ticks Settings → Footer credit, as the
+			// WordPress.org guidelines require.
+			if ( 'settings' === $name && is_array( $value ) ) {
+				$value['credit'] = 0;
+			}
 			add_option( 'scrim_wall_' . $name, $value, '', $autoload );
 		}
 
