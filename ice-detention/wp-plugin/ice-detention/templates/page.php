@@ -112,17 +112,19 @@ $site_logo    = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site
 			<ul class="icd-key">
 				<li><span class="icd-sw icd-sw-habeas"></span><?php esc_html_e( 'Habeas petitions a month', 'ice-detention' ); ?></li>
 				<li><span class="icd-sw icd-sw-deaths"></span><?php esc_html_e( 'Deaths in custody (6-month average)', 'ice-detention' ); ?></li>
+				<li><span class="icd-sw icd-sw-bookins"></span><?php esc_html_e( 'People booked into detention a month', 'ice-detention' ); ?></li>
 				<li><span class="icd-sw icd-sw-held"></span><?php esc_html_e( 'People held (one-day counts)', 'ice-detention' ); ?></li>
 			</ul>
 			<figcaption class="icd-fine">
 				<?php
 				$icd_b = $icd['index']['base'] ?? [];
 				printf(
-					/* translators: 1: habeas base, 2: deaths base, 3: held base */
-					esc_html__( 'Each line is measured against its own 2024 level, so 1× is 2024 and 10× is ten times as much. 2024 levels: %1$s petitions a month (fiscal 2024 average), %2$s deaths a month (11 in the year), %3$s people held (average of 2024\'s counts). The scale multiplies at each step, so a line climbing from 1× to 10× rises as far as one climbing from 10× to 100×.', 'ice-detention' ),
+					/* translators: 1: habeas base, 2: deaths base, 3: held base, 4: book-ins base */
+					esc_html__( 'Each line is measured against its own 2024 level, so 1× is 2024 and 10× is ten times as much. 2024 levels: %1$s petitions a month (fiscal 2024 average), %2$s deaths a month (11 in the year), %3$s people held (average of 2024\'s counts), %4$s people booked in a month. The scale multiplies at each step, so a line climbing from 1× to 10× rises as far as one climbing from 10× to 100×.', 'ice-detention' ),
 					esc_html( number_format_i18n( (float) ( $icd_b['habeas'] ?? 0 ) ) ),
 					esc_html( number_format_i18n( (float) ( $icd_b['deaths'] ?? 0 ), 1 ) ),
-					esc_html( number_format_i18n( (float) ( $icd_b['held'] ?? 0 ) ) )
+					esc_html( number_format_i18n( (float) ( $icd_b['held'] ?? 0 ) ) ),
+					esc_html( number_format_i18n( (float) ( $icd_b['bookins'] ?? 0 ) ) )
 				);
 				?>
 			</figcaption>
@@ -255,6 +257,19 @@ $site_logo    = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site
 			?>
 		</p>
 		<p class="icd-fine"><?php echo esc_html( $det['note'] ?? '' ); ?></p>
+		<p class="act-sub">
+			<?php
+			$bkl = end( $icd['index']['bookins'] );
+			printf(
+				/* translators: 1: 2024 monthly average, 2: latest month's book-ins, 3: that month */
+				esc_html__( 'The one-day counts show how many are held at once. The green line shows how many go in: ICE booked about %1$s people into detention a month in 2024, and %2$s in %3$s. Because people are released, deported or moved, far more pass through detention in a year than are ever held on one day.', 'ice-detention' ),
+				esc_html( number_format_i18n( (float) ( $icd_b['bookins'] ?? 0 ) ) ),
+				esc_html( number_format_i18n( (float) ( $bkl['v'] ?? 0 ) ) ),
+				esc_html( date_i18n( 'F Y', strtotime( ( $bkl['x'] ?? '2026-06' ) . '-01' ) ) )
+			);
+			?>
+		</p>
+		<p class="icd-fine"><?php echo esc_html( $icd['bookins']['note'] ?? '' ); ?></p>
 	</section>
 
 	<section class="act-section" aria-labelledby="icd-months-h">
@@ -345,6 +360,15 @@ $site_logo    = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site
 				<?php
 				$links = array_map( static fn( $p ) => $a( $p['url'], date_i18n( 'j M Y', strtotime( $p['date'] ) ) . ': ' . number_format_i18n( $p['count'] ) ), $det['points'] ?? [] );
 				echo implode( '; ', $links ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in $a.
+				?>.
+			</dd>
+			<dt><?php esc_html_e( 'Book-ins', 'ice-detention' ); ?></dt>
+			<dd>
+				<?php echo esc_html( ( $icd['bookins']['source'] ?? '' ) . ': ' ); ?>
+				<?php echo $a( $icd['bookins']['source_url'] ?? '', __( 'ICE detention management page', 'ice-detention' ) ); // phpcs:ignore ?>;
+				<?php
+				$bf = $icd['bookins']['files'] ?? [];
+				echo implode( ', ', array_map( static fn( $k ) => $a( $bf[ $k ], $k . ' (XLSX)' ), array_keys( $bf ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in $a.
 				?>.
 			</dd>
 			<dt><?php esc_html_e( 'Death rate', 'ice-detention' ); ?></dt>

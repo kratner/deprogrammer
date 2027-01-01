@@ -113,10 +113,16 @@ for k in range(5, len(dm)):
     avg = sum(n for _, n in dm[k - 5:k + 1]) / 6
     idx_d.append({"x": dm[k][0], "v": round(avg, 2), "i": round(avg / base_d, 2)})
 idx_p = [{"x": p["date"], "v": p["count"], "i": round(p["count"] / base_p, 2)} for p in pts]
+# Book-ins: each month over the calendar-2024 monthly average (ICE spreadsheets).
+bk = d["bookins"]["monthly"]
+bk24 = [v for k, v in bk.items() if k.startswith("2024")]
+if len(bk24) != 12: fail("book-ins need all twelve months of 2024 for the base")
+base_b = sum(bk24) / 12
+idx_b = [{"x": ym, "v": n, "i": round(n / base_b, 2)} for ym, n in sorted(bk.items())]
 index = {
-    "base": {"habeas": round(base_h, 1), "deaths": round(base_d, 2), "held": round(base_p)},
-    "habeas": idx_h, "deaths": idx_d, "held": idx_p,
-    "last": {"habeas": idx_h[-1]["i"], "deaths": idx_d[-1]["i"], "held": idx_p[-1]["i"]},
+    "base": {"habeas": round(base_h, 1), "deaths": round(base_d, 2), "held": round(base_p), "bookins": round(base_b)},
+    "habeas": idx_h, "deaths": idx_d, "held": idx_p, "bookins": idx_b,
+    "last": {"habeas": idx_h[-1]["i"], "deaths": idx_d[-1]["i"], "held": idx_p[-1]["i"], "bookins": idx_b[-1]["i"]},
 }
 
 out = {
@@ -129,6 +135,7 @@ out = {
     "habeas": {k: hab[k] for k in ("label", "about", "source", "source_url", "data_url", "fiscal_years", "share_of_us_cases", "note")},
     "deaths": {k: dea[k] for k in ("label", "source", "source_url", "extra_url", "years", "years_note", "fiscal_years", "note")},
     "detention": {"label": det["label"], "source": det["source"], "source_url": det["source_url"], "points": pts, "note": det["note"]},
+    "bookins": {k: d["bookins"][k] for k in ("label", "source", "source_url", "files", "note")},
     "events": d["events"],
     "context": d["context"],
 }

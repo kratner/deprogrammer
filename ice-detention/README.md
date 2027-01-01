@@ -69,3 +69,7 @@ Yoast's; GA4 `share` events carry `item_id: ice-detention`, and `kofi_click` eve
 ## One combined chart (1.1.0)
 
 The page shows one chart instead of three. Each line is divided by its own 2024 level (petitions per month, deaths per month as a 6-month average, and the average one-day count of people held), drawn on a log scale so a 233x rise and a 1.7x rise both fit. `build-data.py` writes these as the `index` block of `ice-data.json`.
+
+## Book-ins (1.2.0)
+
+A fourth line: people booked into ICE detention each month, from ICE's own Detention Statistics spreadsheets (table "ICE Initial Book-Ins by Arresting Agency and Month", FY2024 to FY2026, linked in `data/ice.json`). Base: the calendar-2024 monthly average (23,490). September 2025 and July 2026 are partial in ICE's files and are left out, not estimated. To update: download the newest FY file from ice.gov/detain/detention-management, copy the Total row into `bookins.monthly`, run `build-data.py`.
