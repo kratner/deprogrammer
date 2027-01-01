@@ -1,10 +1,12 @@
-# ICE Detention by the Numbers
+# The Human Cost of Mass Detention
 
 A data page on deprogrammer.org, in the same set as the Aid Cuts Tracker and AI Progress to 2031.
 It tracks three things, January 2024 to December 2026, month by month: habeas corpus petitions
 filed in federal court by people in immigration detention, deaths in ICE custody, and the number
 of people ICE holds. Started 2027-01-01 (Keith: "deprogrammer.org article - could go under data",
-then "standalone page like Aid Cuts, add a link under the Data top navigation menu item").
+then "standalone page like Aid Cuts, add a link under the Data top navigation menu item"). Title picked by Keith
+2027-01-01 ("the title isn't quite right - this is about more than just detention"; chose "The Human Cost of Mass
+Detention"), page address /mass-detention/. The plugin and its folder keep the name ice-detention.
 
 - **Habeas petitions:** nature-of-suit 463 (Habeas Corpus - Alien Detainee), monthly from October
   2024, from the Federal Judicial Center's Integrated Database via
@@ -50,13 +52,13 @@ cd network/dev && docker compose --profile cli run --rm -T cli plugin activate i
 docker compose --profile cli run --rm -T cli ice-detention page --publish --url=http://localhost:8088/deprogrammer/
 ```
 
-Then open http://localhost:8088/deprogrammer/ice-detention/.
+Then open http://localhost:8088/deprogrammer/mass-detention/.
 
 ## Deploying
 
 Same host as the other data plugins (server details are in the private notes, not here): copy
 `wp-plugin/ice-detention/` to the multisite's `wp-content/plugins/`, activate it on
-deprogrammer.org only, and run `wp ice-detention page` (a draft; add `--publish` to publish).
+deprogrammer.org only, and run `wp ice-detention page` (page /mass-detention/, a draft; add `--publish` to publish).
 
 ## Sharing
 

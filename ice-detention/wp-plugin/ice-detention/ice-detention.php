@@ -3,9 +3,9 @@
  * FILE: ice-detention.php
  * PATH: ice-detention/wp-plugin/ice-detention/ice-detention.php
  *
- * Plugin Name: ICE Detention by the Numbers
+ * Plugin Name: The Human Cost of Mass Detention
  * Description: Habeas corpus petitions from people in immigration detention, deaths in ICE custody and the number of people held, 2024 to 2026, month by month. Renders any page with post meta _icd_page = 1. Same look as the Aid Cuts Tracker and AI Progress pages.
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: ice-detention
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ICD_VERSION', '1.0.0' );
+define( 'ICD_VERSION', '1.0.1' );
 define( 'ICD_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ICD_URL', plugin_dir_url( __FILE__ ) );
 
@@ -192,9 +192,9 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		 *
 		 * ## OPTIONS
 		 * [--slug=<slug>]
-		 * : Page slug. Default: ice-detention
+		 * : Page slug. Default: mass-detention
 		 * [--title=<title>]
-		 * : Page title. Default: ICE Detention by the Numbers
+		 * : Page title. Default: The Human Cost of Mass Detention
 		 * [--publish]
 		 * : Publish it straight away.
 		 */
@@ -208,8 +208,8 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 				[
 					'post_type'    => 'page',
 					'post_status'  => isset( $assoc['publish'] ) ? 'publish' : 'draft',
-					'post_name'    => $assoc['slug'] ?? 'ice-detention',
-					'post_title'   => $assoc['title'] ?? 'ICE Detention by the Numbers',
+					'post_name'    => $assoc['slug'] ?? 'mass-detention',
+					'post_title'   => $assoc['title'] ?? 'The Human Cost of Mass Detention',
 					'post_content' => '',
 					'meta_input'   => [ ICD_Page::META => '1' ],
 				],

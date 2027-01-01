@@ -2,7 +2,7 @@
  * FILE: page.js
  * PATH: ice-detention/wp-plugin/ice-detention/assets/page.js
  *
- * ICE Detention by the Numbers: theme toggle and sharing (copied from AI Progress page.js,
+ * The Human Cost of Mass Detention: theme toggle and sharing (copied from AI Progress page.js,
  * 2027-01-01) and three charts: habeas petitions a month (line), deaths a month (columns) and
  * people held (one-day counts). Plain SVG, no libraries. Reads data/ice-data.json (window.ICD.data).
  * Every figure is also server-rendered in the page.
@@ -76,10 +76,10 @@
 							}
 							var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ice-detention-instagram.png';
 							document.body.appendChild(a); a.click(); a.remove();
-							say('Image saved. Post it on Instagram and add deprogrammer.org/ice-detention as a link sticker or in your bio.');
+							say('Image saved. Post it on Instagram and add deprogrammer.org/mass-detention as a link sticker or in your bio.');
 						}).catch(function () {});
 					} else {
-						say('Image saved. Post it on Instagram and add deprogrammer.org/ice-detention as a link sticker or in your bio.');
+						say('Image saved. Post it on Instagram and add deprogrammer.org/mass-detention as a link sticker or in your bio.');
 					}
 				} else {
 					// Facebook / X / Bluesky open their own share window from the link.
