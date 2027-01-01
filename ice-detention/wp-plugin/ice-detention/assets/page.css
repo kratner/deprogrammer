@@ -375,3 +375,9 @@ body.act {
 .icd-sw-held { border-color: var(--act-ink-2); }
 .act-tip .icd-tipsub { margin: 0 0 4px 16px; font-size: 12px; opacity: .75; }
 @media (max-width: 640px) { .icd-chart { min-height: 400px; } .icd-chart .icd-endnum { font-size: 15px; } }
+
+/* Fourth series: book-ins (1.2.0). */
+.icd-chart .icd-line-bookins { stroke: var(--act-count); stroke-width: 2.5; }
+.icd-chart .icd-fill-bookins { fill: var(--act-count); }
+.act-tip .icd-k-bookins { background: var(--act-count); }
+.icd-sw-bookins { border-color: var(--act-count); }

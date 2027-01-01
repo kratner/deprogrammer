@@ -5,7 +5,7 @@
  *
  * Plugin Name: The Human Cost of Mass Detention
  * Description: Habeas corpus petitions from people in immigration detention, deaths in ICE custody and the number of people held, 2024 to 2026, month by month. Renders any page with post meta _icd_page = 1. Same look as the Aid Cuts Tracker and AI Progress pages.
- * Version:     1.1.0
+ * Version:     1.2.0
  * Author:      Deprogrammer Project
  * License:     GPL-2.0-or-later
  * Text Domain: ice-detention
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ICD_VERSION', '1.1.0' );
+define( 'ICD_VERSION', '1.2.0' );
 define( 'ICD_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ICD_URL', plugin_dir_url( __FILE__ ) );
 

@@ -103,7 +103,7 @@
 	}
 	shareSetup();
 
-	/* ---- The chart: all three series as multiples of their 2024 level (log scale) ---- */
+	/* ---- The chart: all four series as multiples of their 2024 level (log scale) ---- */
 	var host = document.querySelector('[data-icd-chart]');
 	if (!host || !window.ICD) { return; }
 	var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -124,6 +124,7 @@
 		var S = [
 			{ k: 'habeas', name: 'Habeas petitions', end: 'petitions', pts: I.habeas, unit: function (p) { return fmt(p.v) + ' filed'; } },
 			{ k: 'deaths', name: 'Deaths in custody', end: 'deaths', pts: I.deaths, unit: function (p) { return fmt(p.v, 1) + ' a month (6-month avg.)'; } },
+			{ k: 'bookins', name: 'Booked in', end: 'booked in', pts: I.bookins, unit: function (p) { return fmt(p.v) + ' that month'; } },
 			{ k: 'held', name: 'People held', end: 'people held', pts: I.held, unit: function (p) { return fmt(p.v) + ' on ' + ml(p.x); }, dots: true }
 		];
 		S.forEach(function (s) { s.pts.forEach(function (p) { p.t = mi(p.x); }); });
@@ -137,7 +138,7 @@
 			var pl = narrow ? 38 : 48, pr = narrow ? 70 : 118, pt = 52, pb = 28;
 			var X = function (t) { return pl + (t - x0) / (x1 - x0) * (W - pl - pr); };
 			var Y = function (v) { return pt + (1 - (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * (H - pt - pb); };
-			var s = '<text class="icd-ytitle" x="0" y="14">Times the 2024 level</text><text class="icd-ysub" x="0" y="32">Each step up the scale multiplies, so all three fit</text>';
+			var s = '<text class="icd-ytitle" x="0" y="14">Times the 2024 level</text><text class="icd-ysub" x="0" y="32">Each step up the scale multiplies, so all four fit</text>';
 			ticks.forEach(function (v) {
 				s += '<line class="act-gridline' + (v === 1 ? ' icd-base' : '') + '" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
 				s += '<text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '×</text>';
@@ -156,7 +157,7 @@
 			S.forEach(function (sr) {
 				var P = sr.pts;
 				for (var i = 1; i < P.length; i++) {
-					var gap = sr.dots && P[i].t - P[i - 1].t > 4; // nothing published in between
+					var gap = P[i].t - P[i - 1].t > (sr.dots ? 4 : 1.5); // nothing published in between
 					s += '<line class="icd-line icd-line-' + sr.k + (gap ? ' icd-gapline' : '') + '" x1="' + X(P[i - 1].t) + '" y1="' + Y(P[i - 1].i) + '" x2="' + X(P[i].t) + '" y2="' + Y(P[i].i) + '"/>';
 				}
 				if (sr.dots) { P.forEach(function (p) { s += '<circle class="icd-dot" cx="' + X(p.t) + '" cy="' + Y(p.i) + '" r="4"/>'; }); }

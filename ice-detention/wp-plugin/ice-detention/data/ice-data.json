@@ -1,5 +1,5 @@
 {
- "built": "2027-01-01T21:21:22Z",
+ "built": "2027-01-01T23:51:36Z",
  "updated": "2027-01-01",
  "headline": {
   "habeas_fy24": 435,
@@ -54,7 +54,8 @@
   "base": {
    "habeas": 36.2,
    "deaths": 0.92,
-   "held": 38838
+   "held": 38838,
+   "bookins": 23490
   },
   "habeas": [
    {
@@ -392,10 +393,158 @@
     "i": 1.69
    }
   ],
+  "bookins": [
+   {
+    "x": "2024-01",
+    "v": 20536,
+    "i": 0.87
+   },
+   {
+    "x": "2024-02",
+    "v": 24431,
+    "i": 1.04
+   },
+   {
+    "x": "2024-03",
+    "v": 22105,
+    "i": 0.94
+   },
+   {
+    "x": "2024-04",
+    "v": 23974,
+    "i": 1.02
+   },
+   {
+    "x": "2024-05",
+    "v": 28582,
+    "i": 1.22
+   },
+   {
+    "x": "2024-06",
+    "v": 25034,
+    "i": 1.07
+   },
+   {
+    "x": "2024-07",
+    "v": 23644,
+    "i": 1.01
+   },
+   {
+    "x": "2024-08",
+    "v": 24706,
+    "i": 1.05
+   },
+   {
+    "x": "2024-09",
+    "v": 22006,
+    "i": 0.94
+   },
+   {
+    "x": "2024-10",
+    "v": 23613,
+    "i": 1.01
+   },
+   {
+    "x": "2024-11",
+    "v": 21123,
+    "i": 0.9
+   },
+   {
+    "x": "2024-12",
+    "v": 22122,
+    "i": 0.94
+   },
+   {
+    "x": "2025-01",
+    "v": 21990,
+    "i": 0.94
+   },
+   {
+    "x": "2025-02",
+    "v": 21630,
+    "i": 0.92
+   },
+   {
+    "x": "2025-03",
+    "v": 22921,
+    "i": 0.98
+   },
+   {
+    "x": "2025-04",
+    "v": 22817,
+    "i": 0.97
+   },
+   {
+    "x": "2025-05",
+    "v": 28880,
+    "i": 1.23
+   },
+   {
+    "x": "2025-06",
+    "v": 36704,
+    "i": 1.56
+   },
+   {
+    "x": "2025-07",
+    "v": 31262,
+    "i": 1.33
+   },
+   {
+    "x": "2025-08",
+    "v": 32364,
+    "i": 1.38
+   },
+   {
+    "x": "2025-10",
+    "v": 41610,
+    "i": 1.77
+   },
+   {
+    "x": "2025-11",
+    "v": 38387,
+    "i": 1.63
+   },
+   {
+    "x": "2025-12",
+    "v": 42107,
+    "i": 1.79
+   },
+   {
+    "x": "2026-01",
+    "v": 39678,
+    "i": 1.69
+   },
+   {
+    "x": "2026-02",
+    "v": 31849,
+    "i": 1.36
+   },
+   {
+    "x": "2026-03",
+    "v": 32492,
+    "i": 1.38
+   },
+   {
+    "x": "2026-04",
+    "v": 33083,
+    "i": 1.41
+   },
+   {
+    "x": "2026-05",
+    "v": 34079,
+    "i": 1.45
+   },
+   {
+    "x": "2026-06",
+    "v": 43138,
+    "i": 1.84
+   }
+  ],
   "last": {
    "habeas": 232.94,
    "deaths": 2.18,
-   "held": 1.69
+   "held": 1.69,
+   "bookins": 1.84
   }
  },
  "months": [
@@ -719,6 +868,17 @@
    }
   ],
   "note": "Each figure is TRAC's count for one day, not an average. TRAC published no count between late September 2025 and early February 2026, and none after 11 July 2026; ICE has stopped publishing these figures regularly."
+ },
+ "bookins": {
+  "label": "People booked into ICE detention each month (initial book-ins, all arresting agencies)",
+  "source": "ICE, Detention Statistics spreadsheets (table: ICE Initial Book-Ins by Arresting Agency and Month), FY2024 end-of-year, FY2025 (data to 20 Sep 2025) and FY2026 (data to 11 Jul 2026)",
+  "source_url": "https://www.ice.gov/detain/detention-management",
+  "files": {
+   "FY2024": "https://www.ice.gov/doclib/detention/FY24_detentionStats.xlsx",
+   "FY2025": "https://www.ice.gov/doclib/detention/FY25_detentionStats.xlsx",
+   "FY2026": "https://www.ice.gov/doclib/detention/FY26_detentionStats07202026.xlsx"
+  },
+  "note": "A book-in is a person entering ICE detention; one person can be booked in more than once. ICE's spreadsheets stop partway through September 2025 and July 2026, so those two months are left out rather than estimated. Each fiscal year's file covers October to September; later files can revise earlier months slightly."
  },
  "events": [
   {
