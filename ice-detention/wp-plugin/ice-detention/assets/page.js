@@ -3,8 +3,9 @@
  * PATH: ice-detention/wp-plugin/ice-detention/assets/page.js
  *
  * The Human Cost of Mass Detention: theme toggle and sharing (copied from AI Progress page.js,
- * 2027-01-01) and three charts: habeas petitions a month (line), deaths a month (columns) and
- * people held (one-day counts). Plain SVG, no libraries. Reads data/ice-data.json (window.ICD.data).
+ * 2027-01-01) and one chart (1.1.0; Keith: "condense the line charts into a single chart"): habeas
+ * petitions, deaths (6-month average) and people held, each as a multiple of its 2024 level, log
+ * scale. Plain SVG, no libraries. Reads data/ice-data.json (window.ICD.data).
  * Every figure is also server-rendered in the page.
  */
 (function () {
@@ -102,97 +103,73 @@
 	}
 	shareSetup();
 
-	/* ---- Charts ---- */
-	var hosts = document.querySelectorAll('[data-icd-chart]');
-	if (!hosts.length || !window.ICD) { return; }
+	/* ---- The chart: all three series as multiples of their 2024 level (log scale) ---- */
+	var host = document.querySelector('[data-icd-chart]');
+	if (!host || !window.ICD) { return; }
 	var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-	var MOL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 	var NS = 'http://www.w3.org/2000/svg';
-	var fmt = function (v) { return Math.round(v).toLocaleString('en-US'); };
-	var short = function (v) { return v >= 1000 ? (v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : String(v); };
-	// Months as a number: 2024-01 = 0, 2024-02 = 1 ... (days add a fraction of a month).
+	var fmt = function (v, d) { return (+v).toLocaleString('en-US', { maximumFractionDigits: d || 0 }); };
+	var times = function (v) { return (v >= 10 ? fmt(v) : fmt(v, 1)) + '×'; };
+	// Months as a number: 2024-01 = 0 (days add a fraction of a month).
 	var mi = function (s) { var p = String(s).split('-'); return (+p[0] - 2024) * 12 + (+p[1] - 1) + (p[2] ? (+p[2] - 1) / 30.5 : 0); };
-	var mlabel = function (ym) { var p = ym.split('-'); return MOL[+p[1] - 1] + ' ' + p[0]; };
-	var dlabel = function (s) { var p = s.split('-'); return +p[2] + ' ' + MO[+p[1] - 1] + ' ' + p[0]; };
-	var niceMax = function (v) { var e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
+	var ml = function (s) { var p = String(s).split('-'); return (p[2] ? +p[2] + ' ' : '') + MO[+p[1] - 1] + ' ' + p[0]; };
 
-	fetch(window.ICD.data).then(function (r) { return r.json(); }).then(function (D) {
-		hosts.forEach(function (el) { chart(el, D, el.getAttribute('data-icd-chart')); });
-	}).catch(function (e) { if (window.console) { console.warn('ICE Detention:', e); } });
+	fetch(window.ICD.data).then(function (r) { return r.json(); }).then(function (D) { chart(host, D); })
+		.catch(function (e) { if (window.console) { console.warn('Mass detention:', e); } });
 
-	function chart(el, D, kind) {
+	function chart(el, D) {
 		var tip = document.createElement('div'); tip.className = 'act-tip'; el.appendChild(tip);
 		var svg = document.createElementNS(NS, 'svg'); el.insertBefore(svg, tip);
-		var pts, x0, x1, yMax, title, sub;
-		if (kind === 'habeas') {
-			pts = D.months.filter(function (m) { return m.habeas !== null; }).map(function (m) { return { x: mi(m.month), v: m.habeas, label: mlabel(m.month) }; });
-			x0 = pts[0].x - 0.5; x1 = pts[pts.length - 1].x + 0.5;
-			title = 'Habeas petitions a month'; sub = 'Filed by people in immigration detention';
-		} else if (kind === 'deaths') {
-			pts = D.months.map(function (m) { return { x: mi(m.month), v: m.deaths, label: mlabel(m.month) }; });
-			x0 = -0.5; x1 = pts.length - 0.5;
-			title = 'Deaths a month'; sub = 'In ICE custody';
-		} else {
-			pts = D.detention.points.map(function (p) { return { x: mi(p.date), v: p.count, label: dlabel(p.date) }; });
-			x0 = Math.floor(pts[0].x); x1 = 36;
-			title = 'People held'; sub = 'On the day of each count';
-		}
-		var vmax = Math.max.apply(null, pts.map(function (p) { return p.v; }));
-		yMax = kind === 'deaths' ? 8 : niceMax(vmax * 1.08);
-		var events = (D.events || []).map(function (e) { return { x: mi(e.date), label: e.label, short: e.short || e.label }; }).filter(function (e) { return e.x > x0 && e.x < x1; });
+		var I = D.index, B = I.base;
+		var S = [
+			{ k: 'habeas', name: 'Habeas petitions', end: 'petitions', pts: I.habeas, unit: function (p) { return fmt(p.v) + ' filed'; } },
+			{ k: 'deaths', name: 'Deaths in custody', end: 'deaths', pts: I.deaths, unit: function (p) { return fmt(p.v, 1) + ' a month (6-month avg.)'; } },
+			{ k: 'held', name: 'People held', end: 'people held', pts: I.held, unit: function (p) { return fmt(p.v) + ' on ' + ml(p.x); }, dots: true }
+		];
+		S.forEach(function (s) { s.pts.forEach(function (p) { p.t = mi(p.x); }); });
+		var x0 = -0.5, x1 = 35.5, lo = 0.5, hi = 400;
+		var ticks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+		var events = (D.events || []).map(function (e) { return { t: mi(e.date), label: e.label, short: e.short || e.label }; });
 
 		function draw() {
 			var W = el.clientWidth, narrow = W < 640;
-			var big = kind === 'habeas';
-			var H = big ? (narrow ? 340 : Math.min(460, Math.max(380, W * 0.4))) : (narrow ? 260 : 300);
-			var pl = narrow ? 36 : 48, pr = narrow ? 10 : 20, pt = 48, pb = 28;
-			var X = function (x) { return pl + (x - x0) / (x1 - x0) * (W - pl - pr); };
-			var Y = function (v) { return pt + (1 - v / yMax) * (H - pt - pb); };
-			var s = '<text class="icd-ytitle" x="0" y="14">' + title + '</text><text class="icd-ysub" x="0" y="32">' + sub + '</text>';
-			var step = kind === 'deaths' ? 2 : yMax / 4;
-			for (var v = 0; v <= yMax + 0.001; v += step) {
-				s += '<line class="act-gridline" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
-				s += '<text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (kind === 'deaths' ? v : short(v)) + '</text>';
-			}
-			// Year ticks at each January, labels centred on the year's span.
-			for (var yr = 2023; yr <= 2026; yr++) {
+			var H = narrow ? 400 : Math.min(520, Math.max(440, W * 0.44));
+			var pl = narrow ? 38 : 48, pr = narrow ? 70 : 118, pt = 52, pb = 28;
+			var X = function (t) { return pl + (t - x0) / (x1 - x0) * (W - pl - pr); };
+			var Y = function (v) { return pt + (1 - (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * (H - pt - pb); };
+			var s = '<text class="icd-ytitle" x="0" y="14">Times the 2024 level</text><text class="icd-ysub" x="0" y="32">Each step up the scale multiplies, so all three fit</text>';
+			ticks.forEach(function (v) {
+				s += '<line class="act-gridline' + (v === 1 ? ' icd-base' : '') + '" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+				s += '<text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '×</text>';
+			});
+			s += '<text class="icd-baselbl" x="' + (W - pr - 4) + '" y="' + (Y(1) + 15) + '" text-anchor="end">2024 level</text>';
+			for (var yr = 2024; yr <= 2026; yr++) {
 				var jan = (yr - 2024) * 12 - 0.5;
-				if (jan > x0 && jan < x1) { s += '<line class="icd-yeartick" x1="' + X(jan) + '" x2="' + X(jan) + '" y1="' + (H - pb) + '" y2="' + (H - pb + 6) + '"/>'; }
-				var a = Math.max(x0, jan), b = Math.min(x1, jan + 12);
-				if (b - a >= 2) { s += '<text x="' + X((a + b) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + (narrow && b - a < 5 ? "'" + String(yr).slice(2) : yr) + '</text>'; }
+				if (yr > 2024) { s += '<line class="icd-yeartick" x1="' + X(jan) + '" x2="' + X(jan) + '" y1="' + (H - pb) + '" y2="' + (H - pb + 6) + '"/>'; }
+				s += '<text x="' + X(jan + 6) + '" y="' + (H - 6) + '" text-anchor="middle">' + yr + '</text>';
 			}
 			events.forEach(function (e, i) {
-				s += '<line class="icd-event" x1="' + X(e.x) + '" x2="' + X(e.x) + '" y1="' + (pt - 4) + '" y2="' + (H - pb) + '"/>';
-				if (!narrow || big) { var left = X(e.x) < W * 0.35; // near the left edge the label goes right of its line
-					s += '<text class="icd-eventlbl" x="' + (X(e.x) + (left ? 5 : -5)) + '" y="' + (pt + 10 + i * 16) + '" text-anchor="' + (left ? 'start' : 'end') + '">' + (narrow ? e.short : e.label) + '</text>'; }
+				var left = X(e.t) < W * 0.35;
+				s += '<line class="icd-event" x1="' + X(e.t) + '" x2="' + X(e.t) + '" y1="' + (pt - 4) + '" y2="' + (H - pb) + '"/>';
+				s += '<text class="icd-eventlbl" x="' + (X(e.t) + (left ? 5 : -5)) + '" y="' + (pt + 10 + i * 16) + '" text-anchor="' + (left ? 'start' : 'end') + '">' + (narrow ? e.short : e.label) + '</text>';
 			});
-			if (kind === 'deaths') {
-				var bw = Math.max(2, (W - pl - pr) / (x1 - x0) * 0.72);
-				pts.forEach(function (p) {
-					if (p.v > 0) { s += '<rect class="icd-col" x="' + (X(p.x) - bw / 2) + '" y="' + Y(p.v) + '" width="' + bw + '" height="' + (Y(0) - Y(p.v)) + '" rx="2"/>'; }
-				});
-			} else {
-				var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('');
-				if (big) { s += '<path class="icd-area" d="' + line + 'L' + X(pts[pts.length - 1].x) + ' ' + Y(0) + 'L' + X(pts[0].x) + ' ' + Y(0) + 'Z"/>'; }
-				// Long gaps between counts are drawn dashed: nothing was published in between.
-				for (var i = 1; i < pts.length; i++) {
-					var gap = kind === 'held' && pts[i].x - pts[i - 1].x > 4;
-					s += '<line class="icd-line icd-line-' + kind + (gap ? ' icd-gapline' : '') + '" x1="' + X(pts[i - 1].x) + '" y1="' + Y(pts[i - 1].v) + '" x2="' + X(pts[i].x) + '" y2="' + Y(pts[i].v) + '"/>';
+			S.forEach(function (sr) {
+				var P = sr.pts;
+				for (var i = 1; i < P.length; i++) {
+					var gap = sr.dots && P[i].t - P[i - 1].t > 4; // nothing published in between
+					s += '<line class="icd-line icd-line-' + sr.k + (gap ? ' icd-gapline' : '') + '" x1="' + X(P[i - 1].t) + '" y1="' + Y(P[i - 1].i) + '" x2="' + X(P[i].t) + '" y2="' + Y(P[i].i) + '"/>';
 				}
-				if (kind === 'held') { pts.forEach(function (p) { s += '<circle class="icd-dot" cx="' + X(p.x) + '" cy="' + Y(p.v) + '" r="4.5"/>'; }); }
-				if (big) {
-					var first = pts[0], top = pts.reduce(function (a, c) { return c.v > a.v ? c : a; }), last = pts[pts.length - 1];
-					s += '<circle class="icd-dot icd-dot-hab" cx="' + X(first.x) + '" cy="' + Y(first.v) + '" r="4.5"/>';
-					s += '<circle class="icd-dot icd-dot-hab" cx="' + X(top.x) + '" cy="' + Y(top.v) + '" r="4.5"/>';
-					s += '<text class="act-lbl" x="' + (X(first.x) + 8) + '" y="' + (Y(first.v) - 10) + '">' + fmt(first.v) + (narrow ? '' : ' in ' + first.label) + '</text>';
-					s += '<text class="act-lbl" x="' + (X(top.x) - 8) + '" y="' + (Y(top.v) - 12) + '" text-anchor="end">' + fmt(top.v) + (narrow ? '' : ' in ' + top.label) + '</text>';
-					if (!narrow) { s += '<text class="act-lbl" x="' + (X(last.x) + 4) + '" y="' + (Y(last.v) + 22) + '" text-anchor="end">' + fmt(last.v) + '</text>'; }
-				} else {
-					var hi = pts.reduce(function (a, c) { return c.v > a.v ? c : a; });
-					s += '<text class="act-lbl" x="' + (X(hi.x) - 8) + '" y="' + (Y(hi.v) - 10) + '" text-anchor="end">' + fmt(hi.v) + '</text>';
-					s += '<text class="act-lbl" x="' + (X(pts[0].x) + 6) + '" y="' + (Y(pts[0].v) - 10) + '">' + fmt(pts[0].v) + '</text>';
-				}
-			}
+				if (sr.dots) { P.forEach(function (p) { s += '<circle class="icd-dot" cx="' + X(p.t) + '" cy="' + Y(p.i) + '" r="4"/>'; }); }
+			});
+			// End labels, nudged apart when they'd overlap.
+			var ends = S.map(function (sr) { var p = sr.pts[sr.pts.length - 1]; return { sr: sr, p: p, y: Y(p.i) }; }).sort(function (a, b) { return a.y - b.y; });
+			for (var j = 1; j < ends.length; j++) { if (ends[j].y - ends[j - 1].y < 40) { ends[j].y = ends[j - 1].y + 40; } }
+			ends.forEach(function (e) {
+				var x = X(x1) + 8;
+				s += '<circle class="icd-enddot icd-fill-' + e.sr.k + '" cx="' + X(e.p.t) + '" cy="' + Y(e.p.i) + '" r="4.5"/>';
+				s += '<text class="icd-endnum icd-fill-' + e.sr.k + '" x="' + x + '" y="' + (e.y + 2) + '">' + times(e.p.i) + '</text>';
+				s += '<text class="icd-endlbl" x="' + x + '" y="' + (e.y + 18) + '">' + e.sr.end + '</text>';
+			});
 			s += '<line class="icd-x" y1="' + pt + '" y2="' + (H - pb) + '" opacity="0"/>';
 			s += '<rect class="icd-hit" x="' + pl + '" y="' + pt + '" width="' + (W - pl - pr) + '" height="' + (H - pt - pb) + '" fill="transparent"/>';
 			svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -200,17 +177,23 @@
 			svg.innerHTML = s;
 
 			var hit = svg.querySelector('.icd-hit'), xl = svg.querySelector('.icd-x');
-			var unit = kind === 'habeas' ? 'petitions' : kind === 'deaths' ? 'deaths' : 'people held';
 			function move(ev) {
-				var b = svg.getBoundingClientRect(), x = x0 + (ev.clientX - b.left - pl) / (W - pl - pr) * (x1 - x0);
-				var p = pts.reduce(function (a, c) { return Math.abs(c.x - x) < Math.abs(a.x - x) ? c : a; });
-				tip.innerHTML = '<b>' + p.label + '</b><div class="row"><span><i class="k icd-k-' + kind + '"></i>' + unit + '</span><span>' + fmt(p.v) + '</span></div>';
-				xl.setAttribute('x1', X(p.x)); xl.setAttribute('x2', X(p.x)); xl.setAttribute('opacity', 1);
+				var b = svg.getBoundingClientRect(), t = x0 + (ev.clientX - b.left - pl) / (W - pl - pr) * (x1 - x0);
+				var m = Math.max(0, Math.min(35, Math.round(t)));
+				var rows = '';
+				S.forEach(function (sr) {
+					var near = sr.pts.reduce(function (a, c) { return Math.abs(c.t - m) < Math.abs(a.t - m) ? c : a; });
+					if (Math.abs(near.t - m) > (sr.dots ? 1.5 : 0.5)) { return; }
+					rows += '<div class="row"><span><i class="k icd-k-' + sr.k + '"></i>' + sr.name + '</span><span>' + times(near.i) + '</span></div><div class="icd-tipsub">' + sr.unit(near) + '</div>';
+				});
+				if (!rows) { tip.classList.remove('on'); xl.setAttribute('opacity', 0); return; }
+				tip.innerHTML = '<b>' + MO[m % 12] + ' ' + (2024 + Math.floor(m / 12)) + '</b>' + rows;
+				xl.setAttribute('x1', X(m)); xl.setAttribute('x2', X(m)); xl.setAttribute('opacity', 1);
 				tip.classList.add('on');
-				var tw = tip.offsetWidth, left = X(p.x) + 14;
-				if (left + tw > W) { left = X(p.x) - tw - 14; }
+				var tw = tip.offsetWidth, left = X(m) + 14;
+				if (left + tw > W) { left = X(m) - tw - 14; }
 				tip.style.left = Math.max(0, left) + 'px';
-				tip.style.top = Math.max(0, ev.clientY - b.top - 60) + 'px';
+				tip.style.top = Math.max(0, ev.clientY - b.top - 90) + 'px';
 			}
 			hit.addEventListener('pointermove', move);
 			hit.addEventListener('pointerdown', move);

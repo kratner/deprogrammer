@@ -5,7 +5,7 @@
  *
  * Full-page template for The Human Cost of Mass Detention. Every figure comes from
  * data/ice-data.json (built from ice-detention/data/ice.json). The page reads fully without
- * JavaScript; page.js draws the three charts into the empty .act-viz containers. Classes reuse
+ * JavaScript; page.js draws the one chart into the empty .act-viz container. Classes reuse
  * the Aid Cuts Tracker's act- styles (copied into assets/page.css) so the data pages match.
  */
 
@@ -108,13 +108,21 @@ $site_logo    = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site
 			?>
 		</p>
 		<figure class="icd-fig">
-			<div class="act-viz icd-chart" data-icd-chart="habeas" aria-hidden="true"></div>
+			<div class="act-viz icd-chart" data-icd-chart="all" aria-hidden="true"></div>
+			<ul class="icd-key">
+				<li><span class="icd-sw icd-sw-habeas"></span><?php esc_html_e( 'Habeas petitions a month', 'ice-detention' ); ?></li>
+				<li><span class="icd-sw icd-sw-deaths"></span><?php esc_html_e( 'Deaths in custody (6-month average)', 'ice-detention' ); ?></li>
+				<li><span class="icd-sw icd-sw-held"></span><?php esc_html_e( 'People held (one-day counts)', 'ice-detention' ); ?></li>
+			</ul>
 			<figcaption class="icd-fine">
 				<?php
+				$icd_b = $icd['index']['base'] ?? [];
 				printf(
-					/* translators: 1: source link */
-					esc_html__( 'Habeas petitions filed each month in federal district courts by people in immigration detention, October 2024 to September 2026. Source: %1$s.', 'ice-detention' ),
-					$a( $hab['source_url'] ?? '', __( 'Federal Judicial Center data via Settlement Insight', 'ice-detention' ) ) // phpcs:ignore WordPress.Security.EscapeOutput
+					/* translators: 1: habeas base, 2: deaths base, 3: held base */
+					esc_html__( 'Each line is measured against its own 2024 level, so 1× is 2024 and 10× is ten times as much. 2024 levels: %1$s petitions a month (fiscal 2024 average), %2$s deaths a month (11 in the year), %3$s people held (average of 2024\'s counts). The scale multiplies at each step, so a line climbing from 1× to 10× rises as far as one climbing from 10× to 100×.', 'ice-detention' ),
+					esc_html( number_format_i18n( (float) ( $icd_b['habeas'] ?? 0 ) ) ),
+					esc_html( number_format_i18n( (float) ( $icd_b['deaths'] ?? 0 ), 1 ) ),
+					esc_html( number_format_i18n( (float) ( $icd_b['held'] ?? 0 ) ) )
 				);
 				?>
 			</figcaption>
@@ -198,12 +206,9 @@ $site_logo    = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site
 		<p class="act-sub">
 			<?php
 			/* translators: %s: worst month count */
-			echo esc_html( sprintf( __( 'Deaths each month, January 2024 to December 2026. The worst months, September and December 2025, had %s each.', 'ice-detention' ), $n( $hl['deaths_worst'] ?? 0 ) ) );
+			echo esc_html( sprintf( __( 'The worst months, September and December 2025, had %s deaths each. Every month is in the table below.', 'ice-detention' ), $n( $hl['deaths_worst'] ?? 0 ) ) );
 			?>
 		</p>
-		<figure class="icd-fig">
-			<div class="act-viz icd-chart icd-chart-sm" data-icd-chart="deaths" aria-hidden="true"></div>
-		</figure>
 		<h3 class="icd-h3"><?php esc_html_e( 'Each year', 'ice-detention' ); ?></h3>
 		<?php $icd_ymax = max( array_map( 'intval', $dea['years'] ?? [ 1 ] ) ) ?: 1; ?>
 		<ul class="act-bars icd-years">
@@ -242,16 +247,13 @@ $site_logo    = is_array( $site_logo ) && ! empty( $site_logo['light'] ) ? $site
 			<?php
 			printf(
 				/* translators: 1: end-2024 count, 2: peak, 3: peak date */
-				esc_html__( 'About %1$s at the end of 2024; %2$s at the highest published count, on %3$s. Each dot is one day\'s count.', 'ice-detention' ),
+				esc_html__( 'About %1$s at the end of 2024; %2$s at the highest published count, on %3$s. Each dot on the chart above is one day\'s count.', 'ice-detention' ),
 				esc_html( $n( $hl['held_end_2024'] ?? 0 ) ),
 				esc_html( $n( $hl['held_peak'] ?? 0 ) ),
 				esc_html( $day( $hl['held_peak_date'] ?? '' ) )
 			);
 			?>
 		</p>
-		<figure class="icd-fig">
-			<div class="act-viz icd-chart icd-chart-sm" data-icd-chart="held" aria-hidden="true"></div>
-		</figure>
 		<p class="icd-fine"><?php echo esc_html( $det['note'] ?? '' ); ?></p>
 	</section>
 

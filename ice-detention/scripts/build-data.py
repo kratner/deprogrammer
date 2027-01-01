@@ -99,11 +99,32 @@ headline = {
 if headline["habeas_fy26"] <= headline["held_peak"]:
     fail("the page says FY2026 petitions outnumber the peak one-day count; that's no longer true")
 
+# ---- One chart: each series as a multiple of its 2024 level ------------------------
+# Habeas: the FY2024 monthly average (435 / 12). Deaths: a trailing 6-month average over the
+# 2024 monthly average (11 / 12). People held: each one-day count over the mean of 2024's counts.
+base_h = fys["FY2024"] / 12
+base_d = dea["years"]["2024"] / 12
+held24 = [p["count"] for p in pts if p["date"].startswith("2024")]
+base_p = sum(held24) / len(held24)
+dm = [(m["month"], m["deaths"]) for m in months]
+idx_h = [{"x": ym, "v": n, "i": round(n / base_h, 2)} for ym, n in sorted(hab["monthly"].items())]
+idx_d = []
+for k in range(5, len(dm)):
+    avg = sum(n for _, n in dm[k - 5:k + 1]) / 6
+    idx_d.append({"x": dm[k][0], "v": round(avg, 2), "i": round(avg / base_d, 2)})
+idx_p = [{"x": p["date"], "v": p["count"], "i": round(p["count"] / base_p, 2)} for p in pts]
+index = {
+    "base": {"habeas": round(base_h, 1), "deaths": round(base_d, 2), "held": round(base_p)},
+    "habeas": idx_h, "deaths": idx_d, "held": idx_p,
+    "last": {"habeas": idx_h[-1]["i"], "deaths": idx_d[-1]["i"], "held": idx_p[-1]["i"]},
+}
+
 out = {
     "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "updated": d["updated"],
     "headline": headline,
     "rates": rates,
+    "index": index,
     "months": months,
     "habeas": {k: hab[k] for k in ("label", "about", "source", "source_url", "data_url", "fiscal_years", "share_of_us_cases", "note")},
     "deaths": {k: dea[k] for k in ("label", "source", "source_url", "extra_url", "years", "years_note", "fiscal_years", "note")},
@@ -117,4 +138,5 @@ with open(OUT, "w", encoding="utf-8") as f:
     f.write("\n")
 print(json.dumps(headline, indent=1))
 print(json.dumps(rates, indent=1))
+print(json.dumps(index['last']), json.dumps(index['base']))
 print(f"wrote {OUT}", file=sys.stderr)

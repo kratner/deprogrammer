@@ -355,3 +355,23 @@ body.act {
 	.icd-chart { min-height: 340px; }
 	.icd-chart-sm { min-height: 260px; }
 }
+
+/* One chart, three series (1.1.0). */
+.icd-chart { min-height: 440px; }
+.icd-chart .icd-line-deaths { stroke: var(--act-proj); }
+.icd-chart .icd-base { stroke: var(--act-muted); stroke-dasharray: 4 4; }
+.icd-chart .icd-baselbl { font-size: 12px; font-weight: 600; fill: var(--act-muted); }
+.icd-chart .icd-endnum { font-size: 17px; font-weight: 800; }
+.icd-chart .icd-endlbl { font-size: 12px; fill: var(--act-ink-2); }
+.icd-chart .icd-fill-habeas { fill: var(--act-est); }
+.icd-chart .icd-fill-deaths { fill: var(--act-proj); }
+.icd-chart .icd-fill-held { fill: var(--act-ink-2); }
+.icd-chart .icd-enddot { stroke: var(--act-surface); stroke-width: 2; }
+.icd-key { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--act-muted); }
+.icd-key li { display: flex; align-items: center; gap: 6px; }
+.icd-sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid; }
+.icd-sw-habeas { border-color: var(--act-est); }
+.icd-sw-deaths { border-color: var(--act-proj); }
+.icd-sw-held { border-color: var(--act-ink-2); }
+.act-tip .icd-tipsub { margin: 0 0 4px 16px; font-size: 12px; opacity: .75; }
+@media (max-width: 640px) { .icd-chart { min-height: 400px; } .icd-chart .icd-endnum { font-size: 15px; } }
