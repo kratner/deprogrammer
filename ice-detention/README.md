@@ -65,3 +65,7 @@ deprogrammer.org only, and run `wp ice-detention page` (page /mass-detention/, a
 Same as the other data pages: the page sends its own Open Graph and Twitter card tags and removes
 Yoast's; GA4 `share` events carry `item_id: ice-detention`, and `kofi_click` events carry
 `page: ice-detention`.
+
+## One combined chart (1.1.0)
+
+The page shows one chart instead of three. Each line is divided by its own 2024 level (petitions per month, deaths per month as a 6-month average, and the average one-day count of people held), drawn on a log scale so a 233x rise and a 1.7x rise both fit. `build-data.py` writes these as the `index` block of `ice-data.json`.
