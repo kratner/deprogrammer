@@ -1,0 +1,390 @@
+{
+ "built": "2027-01-01T20:42:21Z",
+ "updated": "2027-01-01",
+ "headline": {
+  "habeas_fy24": 435,
+  "habeas_fy25": 2315,
+  "habeas_fy26": 80415,
+  "habeas_x_fy25": 34.7,
+  "habeas_x_fy24": 185,
+  "habeas_peak_month": "2026-03",
+  "habeas_peak": 8884,
+  "habeas_first_month": "2024-10",
+  "habeas_first": 33,
+  "habeas_per_day_fy26": 220,
+  "deaths_2024": 11,
+  "deaths_2025": 33,
+  "deaths_2026": 33,
+  "deaths_2025_2026": 66,
+  "deaths_2018_2024": 62,
+  "deaths_worst": 7,
+  "held_end_2024": 39152,
+  "held_end_2024_date": "2024-12-29",
+  "held_peak": 68289,
+  "held_peak_date": "2026-02-07",
+  "held_latest": 65765,
+  "held_latest_date": "2026-07-11",
+  "held_x": 1.7,
+  "no_conviction_pct": 70.6
+ },
+ "rates": [
+  {
+   "year": "2024",
+   "deaths": 11,
+   "mean_held": 38838,
+   "counts": 3,
+   "per_100k": 28.3
+  },
+  {
+   "year": "2025",
+   "deaths": 33,
+   "mean_held": 51652,
+   "counts": 4,
+   "per_100k": 63.9
+  },
+  {
+   "year": "2026",
+   "deaths": 33,
+   "mean_held": 64788,
+   "counts": 3,
+   "per_100k": 50.9
+  }
+ ],
+ "months": [
+  {
+   "month": "2024-01",
+   "deaths": 0,
+   "habeas": null,
+   "detained": 38498
+  },
+  {
+   "month": "2024-02",
+   "deaths": 1,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-03",
+   "deaths": 1,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-04",
+   "deaths": 2,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-05",
+   "deaths": 2,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-06",
+   "deaths": 1,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-07",
+   "deaths": 0,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-08",
+   "deaths": 0,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-09",
+   "deaths": 1,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2024-10",
+   "deaths": 1,
+   "habeas": 33,
+   "detained": null
+  },
+  {
+   "month": "2024-11",
+   "deaths": 1,
+   "habeas": 34,
+   "detained": 38863
+  },
+  {
+   "month": "2024-12",
+   "deaths": 1,
+   "habeas": 67,
+   "detained": 39152
+  },
+  {
+   "month": "2025-01",
+   "deaths": 2,
+   "habeas": 69,
+   "detained": null
+  },
+  {
+   "month": "2025-02",
+   "deaths": 2,
+   "habeas": 89,
+   "detained": 43759
+  },
+  {
+   "month": "2025-03",
+   "deaths": 0,
+   "habeas": 104,
+   "detained": 46269
+  },
+  {
+   "month": "2025-04",
+   "deaths": 3,
+   "habeas": 121,
+   "detained": null
+  },
+  {
+   "month": "2025-05",
+   "deaths": 1,
+   "habeas": 165,
+   "detained": null
+  },
+  {
+   "month": "2025-06",
+   "deaths": 3,
+   "habeas": 247,
+   "detained": null
+  },
+  {
+   "month": "2025-07",
+   "deaths": 1,
+   "habeas": 276,
+   "detained": 56816
+  },
+  {
+   "month": "2025-08",
+   "deaths": 2,
+   "habeas": 397,
+   "detained": null
+  },
+  {
+   "month": "2025-09",
+   "deaths": 7,
+   "habeas": 713,
+   "detained": 59762
+  },
+  {
+   "month": "2025-10",
+   "deaths": 5,
+   "habeas": 1344,
+   "detained": null
+  },
+  {
+   "month": "2025-11",
+   "deaths": 0,
+   "habeas": 2122,
+   "detained": null
+  },
+  {
+   "month": "2025-12",
+   "deaths": 7,
+   "habeas": 3514,
+   "detained": null
+  },
+  {
+   "month": "2026-01",
+   "deaths": 6,
+   "habeas": 6610,
+   "detained": null
+  },
+  {
+   "month": "2026-02",
+   "deaths": 3,
+   "habeas": 8069,
+   "detained": 68289
+  },
+  {
+   "month": "2026-03",
+   "deaths": 5,
+   "habeas": 8884,
+   "detained": null
+  },
+  {
+   "month": "2026-04",
+   "deaths": 4,
+   "habeas": 8877,
+   "detained": 60311
+  },
+  {
+   "month": "2026-05",
+   "deaths": 0,
+   "habeas": 7786,
+   "detained": null
+  },
+  {
+   "month": "2026-06",
+   "deaths": 3,
+   "habeas": 7592,
+   "detained": null
+  },
+  {
+   "month": "2026-07",
+   "deaths": 1,
+   "habeas": 8448,
+   "detained": 65765
+  },
+  {
+   "month": "2026-08",
+   "deaths": 2,
+   "habeas": 8725,
+   "detained": null
+  },
+  {
+   "month": "2026-09",
+   "deaths": 2,
+   "habeas": 8444,
+   "detained": null
+  },
+  {
+   "month": "2026-10",
+   "deaths": 4,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2026-11",
+   "deaths": 0,
+   "habeas": null,
+   "detained": null
+  },
+  {
+   "month": "2026-12",
+   "deaths": 3,
+   "habeas": null,
+   "detained": null
+  }
+ ],
+ "habeas": {
+  "label": "Habeas corpus petitions filed by people held in immigration detention",
+  "about": "Federal district court filings under nature-of-suit code 463, Habeas Corpus - Alien Detainee. A habeas petition asks a federal judge to review whether a person is being held lawfully.",
+  "source": "Settlement Insight, from the Federal Judicial Center's Integrated Database (downloaded 4 Dec 2026), cross-checked against the U.S. Courts' Judicial Business Table C-2",
+  "source_url": "https://settlementinsight.com/research/lawsuits-against-federal-government-immigration-share",
+  "data_url": "https://settlementinsight.com/data/studien/lawsuits-against-federal-government-immigration-share/us_defendant_cases_by_month.csv",
+  "fiscal_years": {
+   "FY2024": 435,
+   "FY2025": 2315,
+   "FY2026": 80415
+  },
+  "share_of_us_cases": {
+   "2024-10": 0.9,
+   "2026-04": 70.3
+  },
+  "note": "Monthly counts start in October 2024; for fiscal 2024 (Oct 2023 to Sep 2024) only the year's total is published in this series. Figures after September 2026 aren't out yet, and the latest months can still rise a little as courts report late filings."
+ },
+ "deaths": {
+  "label": "Deaths in ICE custody",
+  "source": "ICE, Detainee Death Reporting (list updated 9 Dec 2026, deaths to 29 Oct 2026); December 2026 from Wikipedia's list of deaths in ICE detention, which cites news reports",
+  "source_url": "https://www.ice.gov/detain/detainee-death-reporting",
+  "extra_url": "https://en.wikipedia.org/wiki/List_of_deaths_in_ICE_detention",
+  "years": {
+   "2018": 9,
+   "2019": 9,
+   "2020": 18,
+   "2021": 5,
+   "2022": 3,
+   "2023": 7,
+   "2024": 11,
+   "2025": 33,
+   "2026": 33
+  },
+  "years_note": "2018 counts from April 2018, where ICE's online list starts.",
+  "fiscal_years": {
+   "FY2024": 12,
+   "FY2025": 24,
+   "FY2026": 38
+  },
+  "note": "Counts differ by source. Wikipedia counts 31 for 2025: it leaves out a man shot by an officer and a man who died on a highway while running from ICE, both on ICE's list. Wikipedia also lists one death in July 2026 that ICE doesn't. ICE's list shows no deaths in November 2026."
+ },
+ "detention": {
+  "label": "People held in ICE detention on a given day",
+  "source": "TRAC Immigration (Syracuse University), from ICE's detention statistics",
+  "source_url": "https://tracreports.org/immigration/quickfacts/",
+  "points": [
+   {
+    "date": "2023-12-31",
+    "count": 37131,
+    "url": "https://tracreports.org/whatsnew/email.240105.html"
+   },
+   {
+    "date": "2024-01-28",
+    "count": 38498,
+    "url": "https://tracreports.org/whatsnew/email.240202.html"
+   },
+   {
+    "date": "2024-11-03",
+    "count": 38863,
+    "url": "https://tracreports.org/whatsnew/email.241119.html"
+   },
+   {
+    "date": "2024-12-29",
+    "count": 39152,
+    "url": "https://tracreports.org/whatsnew/email.250107.html"
+   },
+   {
+    "date": "2025-02-23",
+    "count": 43759,
+    "url": "https://tracreports.org/whatsnew/email.250228.html"
+   },
+   {
+    "date": "2025-03-09",
+    "count": 46269,
+    "url": "https://tracreports.org/whatsnew/email.250317.html"
+   },
+   {
+    "date": "2025-07-13",
+    "count": 56816,
+    "url": "https://tracreports.org/whatsnew/email.250718.html"
+   },
+   {
+    "date": "2025-09-21",
+    "count": 59762,
+    "url": "https://tracreports.org/whatsnew/email.250926.html"
+   },
+   {
+    "date": "2026-02-07",
+    "count": 68289,
+    "url": "https://tracreports.org/whatsnew/email.260217.html"
+   },
+   {
+    "date": "2026-04-04",
+    "count": 60311,
+    "url": "https://tracreports.org/whatsnew/email.260410.html"
+   },
+   {
+    "date": "2026-07-11",
+    "count": 65765,
+    "url": "https://tracreports.org/immigration/quickfacts/"
+   }
+  ],
+  "note": "Each figure is TRAC's count for one day, not an average. TRAC published no count between late September 2025 and early February 2026, and none after 11 July 2026; ICE has stopped publishing these figures regularly."
+ },
+ "events": [
+  {
+   "date": "2025-01-20",
+   "label": "New administration",
+   "short": "New admin."
+  },
+  {
+   "date": "2025-09-05",
+   "label": "Bond hearings end",
+   "short": "Bond ends"
+  }
+ ],
+ "context": {
+  "bond": "In September 2025 the Board of Immigration Appeals ruled that people who entered the country without inspection can't get a bond hearing in immigration court. With that door closed, lawyers took detention cases to federal judges instead."
+ }
+}
