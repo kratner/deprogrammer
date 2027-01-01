@@ -3,7 +3,7 @@
  * FILE: page.php
  * PATH: ice-detention/wp-plugin/ice-detention/templates/page.php
  *
- * Full-page template for ICE Detention by the Numbers. Every figure comes from
+ * Full-page template for The Human Cost of Mass Detention. Every figure comes from
  * data/ice-data.json (built from ice-detention/data/ice.json). The page reads fully without
  * JavaScript; page.js draws the three charts into the empty .act-viz containers. Classes reuse
  * the Aid Cuts Tracker's act- styles (copied into assets/page.css) so the data pages match.
