@@ -88,7 +88,7 @@ final class ICD_Page {
 		$title = self::share_title();
 		$desc  = self::description();
 		$img   = self::image( 'og' );
-		$alt   = 'Deprogrammer Project: ' . $title . ' Chart of habeas petitions per month, October 2024 to September 2026, rising from a few dozen to almost 9,000.';
+		$alt   = 'Deprogrammer Project: ' . $title . ' Chart of four lines, each compared with its 2024 level: habeas petitions up 233 times, deaths in custody 2.2 times, people booked into detention 1.8 times, people held 1.7 times.';
 		$tags  = [
 			[ 'property', 'og:type', 'article' ],
 			[ 'property', 'og:site_name', get_bloginfo( 'name' ) ],
