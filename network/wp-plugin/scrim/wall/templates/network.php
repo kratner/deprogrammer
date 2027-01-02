@@ -69,13 +69,13 @@ $scrim_wall_intro    = trim( (string) $scrim_wall_page->post_content );
 	<div class="cn-wrap cn-top-row">
 		<div class="cn-brand">
 			<a class="cn-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-				<?php echo Scrim_Wall_Page::logo_html( get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+				<?php echo wp_kses( Scrim_Wall_Page::logo_html( get_bloginfo( 'name' ) ), Scrim_Kses::allowed() ); ?>
 			</a>
 			<span class="cn-brand-sep" aria-hidden="true">/</span>
 			<h1 class="cn-title"><?php echo esc_html( get_the_title( $scrim_wall_page ) ); ?></h1>
 		</div>
 		<div class="cn-top-actions">
-			<?php echo Scrim_Wall_Page::site_menu(); // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped by the theme. ?>
+			<?php echo wp_kses( Scrim_Wall_Page::site_menu(), Scrim_Kses::allowed() ); ?>
 			<?php if ( Scrim_Wall_Page::support_url() ) : ?>
 				<a class="cn-support-link" href="<?php echo esc_url( Scrim_Wall_Page::support_url() ); ?>" target="_blank" rel="noopener" data-support="topbar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><?php esc_html_e( 'Support', 'scrim' ); ?></a>
 			<?php endif; ?>
@@ -271,7 +271,7 @@ $scrim_wall_intro    = trim( (string) $scrim_wall_page->post_content );
 					<p class="cn-hl-note"><?php echo esc_html( $scrim_wall_f['note'] ); ?></p>
 				<?php endif; ?>
 				<p class="cn-card-meta">
-					<?php echo Scrim_Wall_Page::avatar_html( $scrim_wall_f['avatar_channel'], 28, 'cn-avatar cn-avatar-sm', true ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+					<?php echo wp_kses( Scrim_Wall_Page::avatar_html( $scrim_wall_f['avatar_channel'], 28, 'cn-avatar cn-avatar-sm', true ), Scrim_Kses::allowed() ); ?>
 					<a class="cn-card-channel" href="<?php echo esc_url( $scrim_wall_f['channel_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $scrim_wall_f['channel_name'] ); ?></a>
 				</p>
 			</div>
@@ -448,7 +448,7 @@ $scrim_wall_intro    = trim( (string) $scrim_wall_page->post_content );
 							?>
 							<li>
 								<a class="cn-channel" href="<?php echo esc_url( $c['url'] ); ?>" target="_blank" rel="noopener">
-									<?php echo Scrim_Wall_Page::avatar_html( $c, 40, 'cn-avatar cn-avatar-lg' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+									<?php echo wp_kses( Scrim_Wall_Page::avatar_html( $c, 40, 'cn-avatar cn-avatar-lg' ), Scrim_Kses::allowed() ); ?>
 									<span class="cn-channel-text">
 										<span class="cn-channel-name"><?php echo esc_html( $c['name'] ); ?></span>
 										<?php if ( ! empty( $c['network'] ) ) : ?>
@@ -541,10 +541,13 @@ $scrim_wall_intro    = trim( (string) $scrim_wall_page->post_content );
 					echo esc_html( sprintf( __( 'An idea for this page? Keep it short, %d characters. The curator reads every one.', 'scrim' ), Scrim_Wall_Suggestions::BRIEF ) );
 					if ( 0 === strpos( $scrim_wall_contact, 'mailto:' ) ) {
 						$scrim_wall_contact_mail = antispambot( substr( $scrim_wall_contact, 7 ) );
-						echo ' ' . sprintf(
-							/* translators: %s: the curator's email address, as a link */
-							esc_html__( 'Want to talk? Email %s.', 'scrim' ),
-							'<a href="' . esc_attr( 'mailto:' . $scrim_wall_contact_mail ) . '">' . esc_html( $scrim_wall_contact_mail ) . '</a>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- both parts escaped here (esc_attr / esc_html keep antispambot's entities).
+						echo ' ' . wp_kses(
+							sprintf(
+								/* translators: %s: the curator's email address, as a link */
+								esc_html__( 'Want to talk? Email %s.', 'scrim' ),
+								'<a href="' . esc_attr( 'mailto:' . $scrim_wall_contact_mail ) . '">' . esc_html( $scrim_wall_contact_mail ) . '</a>' // esc_attr / esc_html keep antispambot's entities
+							),
+							[ 'a' => [ 'href' => true ] ]
 						);
 					} elseif ( '' !== $scrim_wall_contact ) {
 						$scrim_wall_contact_host = preg_replace( '/^www\./', '', (string) wp_parse_url( $scrim_wall_contact, PHP_URL_HOST ) );

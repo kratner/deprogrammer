@@ -312,8 +312,10 @@ kind of rule. So:
 
 Channel Network's **Showcase** (option `cn_showcase`, `CN_Showcase`) is the hand-placed
 section above Recently watched, for Scrim videos (and YouTube videos). Settings: `hero_source`
-`highlight` | `showcase` (which video the hero plays), and `credit` (the footer's "Made
-with Scrim · A Four Ounces project", on by default).
+`highlight` | `showcase` (which video the hero plays), and `credit_optin` (the footer's "Made
+with Scrim · A Four Ounces project"; off until an admin ticks Settings → Footer credit. Before
+1.33.5 it was `credit`, which is no longer read, so no earlier value can show it;
+`Scrim_Wall_Settings::get( 'credit' )` still answers, for the Scrim theme).
 
 ## Guided tour (#105, 1.19.0)
 
@@ -515,10 +517,13 @@ Code: `wall/includes/class-cn-categories.php` (logic), `class-cn-categories-admi
 
 Keith, 2026-12-14: with the Scrim theme on, "the rest of the site adopts the wall's look".
 
-- **Site menu in the top bar:** the wall and its history view print `CN_Page::site_menu()`, the
-  `scrim_wall_site_menu` filter's markup: the Scrim theme's menu component (theme
-  `inc/menus.php`), which brings its own CSS and script. `network.css` only maps its colors
-  (`--sm-*` → `--cn-*`). It folds into a menu button below 1400px. Other themes add nothing.
+- **Site menu in the top bar:** the wall and its history view print `Scrim_Wall_Page::site_menu()`,
+  the `scrim_wall_site_menu` filter's markup: the Scrim theme's menu component (theme
+  `inc/menus.php`). Since 1.33.5 the wall prints only the markup, escaped with `wp_kses`
+  (`Scrim_Kses::allowed()`): any `<style>`/`<script>` the theme sends with it is dropped, and the
+  menu's layout (`network.css`, which also maps its colors `--sm-*` → `--cn-*`) and its
+  close-on-outside-click/Escape script (`site-menu.js`) are the wall's own copies of the theme's.
+  It folds into a menu button below 1400px. Other themes add nothing.
 - **Which menu, and "varies by page"** (Keith, 2026-12-14: set the admin up so the test bed
   matches deprogrammer.org, then switch live and keep its layout). Nothing is set page by page:
   - Header menu: the Navigation menu picked on the Site menu block (Site Editor → header →

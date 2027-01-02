@@ -40,7 +40,7 @@ final class Scrim_Wall_Library_Admin {
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="scrim-library-' . $host . '-' . gmdate( 'Y-m-d' ) . '.json"' );
-		echo wp_json_encode( Scrim_Wall_Library::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_json_encode( Scrim_Wall_Library::export(), JSON_PRETTY_PRINT ); // a JSON download: no HTML context
 		exit;
 	}
 
@@ -92,10 +92,10 @@ final class Scrim_Wall_Library_Admin {
 		$n    = [ count( Scrim_Wall_Lineup::categories() ), count( Scrim_Wall_Lineup::channels() ), count( Scrim_Wall_Highlights::all() ) ];
 		echo '<h2>Export</h2>';
 		printf( '<p>Download this wall\'s library as a <code>scrim-library.json</code> file: %d categories, %d channels and %d highlighted videos. Import it on another site to give it the same lineup.</p>', (int) $n[0], (int) $n[1], (int) $n[2] );
-		printf( '<form method="post" action="%s"><input type="hidden" name="action" value="scrim_wall_library_export">%s<p><button class="button">Download scrim-library.json</button></p></form>', esc_url( $post ), wp_nonce_field( 'scrim_wall_library_export', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_kses( sprintf( '<form method="post" action="%s"><input type="hidden" name="action" value="scrim_wall_library_export">%s<p><button class="button">Download scrim-library.json</button></p></form>', esc_url( $post ), wp_nonce_field( 'scrim_wall_library_export', '_wpnonce', true, false ) ), Scrim_Kses::allowed() );
 		echo '<h2>Import</h2>';
 		echo '<p>Add categories, channels and highlighted videos from a <code>scrim-library.json</code> file. Rows that are already here are updated if the file changes them; nothing is deleted. You\'ll see what the file would change before anything is saved. Only YouTube rows are imported for now.</p>';
-		printf( '<form method="post" action="%s" enctype="multipart/form-data"><input type="hidden" name="action" value="scrim_wall_library_preview">%s<p><input type="file" name="library" accept=".json,application/json" required> <button class="button button-primary">Preview import</button></p></form>', esc_url( $post ), wp_nonce_field( 'scrim_wall_library_preview', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_kses( sprintf( '<form method="post" action="%s" enctype="multipart/form-data"><input type="hidden" name="action" value="scrim_wall_library_preview">%s<p><input type="file" name="library" accept=".json,application/json" required> <button class="button button-primary">Preview import</button></p></form>', esc_url( $post ), wp_nonce_field( 'scrim_wall_library_preview', '_wpnonce', true, false ) ), Scrim_Kses::allowed() );
 	}
 
 	private static function render_preview( array $pending ) {
@@ -126,7 +126,7 @@ final class Scrim_Wall_Library_Admin {
 				}
 			}
 		}
-		printf( '<form method="post" action="%s" style="margin-top:1.5em"><input type="hidden" name="action" value="scrim_wall_library_apply">%s', esc_url( admin_url( 'admin-post.php' ) ), wp_nonce_field( 'scrim_wall_library_apply', '_wpnonce', true, false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_kses( sprintf( '<form method="post" action="%s" style="margin-top:1.5em"><input type="hidden" name="action" value="scrim_wall_library_apply">%s', esc_url( admin_url( 'admin-post.php' ) ), wp_nonce_field( 'scrim_wall_library_apply', '_wpnonce', true, false ) ), Scrim_Kses::allowed() );
 		if ( $any ) {
 			echo '<button class="button button-primary">Import</button> ';
 		} else {

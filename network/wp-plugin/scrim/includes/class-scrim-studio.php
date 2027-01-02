@@ -68,7 +68,7 @@ class Scrim_Studio {
 		wp_enqueue_script( 'scrim-panes', $url . 'scrim-panes.js', [ 'scrim' ], $ver, true );
 		wp_enqueue_script( 'scrim-studio-panels', $url . 'studio-panels.js', [], $ver, true );
 		wp_enqueue_script( 'scrim-studio', $url . 'studio.js', [ 'scrim-panes', 'scrim-studio-panels' ], $ver, true );
-		wp_add_inline_script( 'scrim-studio', 'window.SCRIM_STUDIO = ' . wp_json_encode( self::boot(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+		wp_add_inline_script( 'scrim-studio', 'window.SCRIM_STUDIO = ' . wp_json_encode( self::boot(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 		add_filter( 'admin_body_class', static fn( $c ) => $c . ' scrim-studio-page' );
 	}
 

@@ -32,7 +32,7 @@ $scrim_wall_h_poster = $scrim_wall_h_file ? (string) $scrim_wall_hero['poster'] 
 $scrim_wall_h_watch = $scrim_wall_h_file ? (string) $scrim_wall_hero['src'] : Scrim_Wall_Highlights::watch_url( $scrim_wall_hero['id'] );
 $scrim_wall_h_framed = ! Scrim_Model::overlays_ok( $scrim_wall_h_prov );
 // The Watch button opens the page's player: data-video for YouTube, data-source for a Scrim video.
-$scrim_wall_h_open  = $scrim_wall_h_file ? 'data-source="' . esc_attr( $scrim_wall_hero['id'] ) . '"' : 'data-video="' . esc_attr( $scrim_wall_hero['id'] ) . '"';
+$scrim_wall_h_open  = $scrim_wall_h_file ? 'data-source' : 'data-video';
 $scrim_wall_h_lang  = strtolower( substr( (string) get_locale(), 0, 2 ) ) ?: 'en';
 // The stage's info card settings (Scrim Studio): blank text keeps the default.
 $scrim_wall_h_info  = Scrim_Wall_Page::hero_info();
@@ -65,7 +65,7 @@ $scrim_wall_h_note  = $scrim_wall_h_txt( 'note', $scrim_wall_hero['note'] );
 			<span class="scrim-pane-sheen" aria-hidden="true"></span>
 			<?php $scrim_wall_h_kick = $scrim_wall_h_txt( 'kicker', $scrim_wall_h_file ? (string) Scrim_Wall_Settings::get( 'showcase_kicker' ) : __( 'Highlighted', 'scrim' ) . ( '' !== $scrim_wall_hero['cat'] ? ' · ' . $scrim_wall_hero['cat_label'] : '' ) ); ?>
 			<p class="scrim-pane-kicker"<?php echo '' === $scrim_wall_h_kick ? ' hidden' : ''; ?>><?php echo esc_html( $scrim_wall_h_kick ); ?></p>
-			<h2 class="scrim-pane-title" id="cn-hero-h"><a href="<?php echo esc_url( $scrim_wall_h_watch ); ?>" <?php echo $scrim_wall_h_open; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?> data-title="<?php echo esc_attr( $scrim_wall_hero['title'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $scrim_wall_h_title ); ?></a></h2>
+			<h2 class="scrim-pane-title" id="cn-hero-h"><a href="<?php echo esc_url( $scrim_wall_h_watch ); ?>" <?php echo esc_attr( $scrim_wall_h_open ); ?>="<?php echo esc_attr( $scrim_wall_hero['id'] ); ?>" data-title="<?php echo esc_attr( $scrim_wall_hero['title'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $scrim_wall_h_title ); ?></a></h2>
 			<p class="scrim-pane-note"<?php echo '' === $scrim_wall_h_note ? ' hidden' : ''; ?>><?php echo esc_html( $scrim_wall_h_note ); ?></p>
 			<p class="scrim-pane-meta">
 				<?php if ( $scrim_wall_h_file ) : ?>
@@ -73,17 +73,17 @@ $scrim_wall_h_note  = $scrim_wall_h_txt( 'note', $scrim_wall_hero['note'] );
 						<?php if ( '' !== $scrim_wall_hero['creditUrl'] ) : ?><a href="<?php echo esc_url( $scrim_wall_hero['creditUrl'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $scrim_wall_hero['credit'] ); ?></a><?php else : ?><span><?php echo esc_html( $scrim_wall_hero['credit'] ); ?></span><?php endif; ?>
 					<?php endif; ?>
 				<?php else : ?>
-				<?php echo Scrim_Wall_Page::avatar_html( $scrim_wall_hero['avatar_channel'], 28, 'cn-avatar cn-avatar-sm', true ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+				<?php echo wp_kses( Scrim_Wall_Page::avatar_html( $scrim_wall_hero['avatar_channel'], 28, 'cn-avatar cn-avatar-sm', true ), Scrim_Kses::allowed() ); ?>
 				<a href="<?php echo esc_url( $scrim_wall_hero['channel_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $scrim_wall_hero['channel_name'] ); ?></a>
 				<?php endif; ?>
 			</p>
 			<div class="scrim-pane-actions">
-				<a class="scrim-btn scrim-btn-primary" href="<?php echo esc_url( $scrim_wall_h_watch ); ?>" <?php echo $scrim_wall_h_open; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?> data-title="<?php echo esc_attr( $scrim_wall_hero['title'] ); ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="scrim-btn-label"><?php echo esc_html( $scrim_wall_h_txt( 'button', ( ! empty( $scrim_wall_hero['silent'] ) ? __( 'Watch', 'scrim' ) : __( 'Watch with sound', 'scrim' ) ) ) ); ?></span></a>
+				<a class="scrim-btn scrim-btn-primary" href="<?php echo esc_url( $scrim_wall_h_watch ); ?>" <?php echo esc_attr( $scrim_wall_h_open ); ?>="<?php echo esc_attr( $scrim_wall_hero['id'] ); ?>" data-title="<?php echo esc_attr( $scrim_wall_hero['title'] ); ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="scrim-btn-label"><?php echo esc_html( $scrim_wall_h_txt( 'button', ( ! empty( $scrim_wall_hero['silent'] ) ? __( 'Watch', 'scrim' ) : __( 'Watch with sound', 'scrim' ) ) ) ); ?></span></a>
 			</div>
 		</article>
 	</div>
 	<?php $scrim_wall_h_stage = Scrim_Wall_Page::hero_stage(); if ( $scrim_wall_h_stage ) : ?>
-		<script type="application/json" data-scrim-stage-doc><?php echo wp_json_encode( $scrim_wall_h_stage, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput -- JSON with < and & escaped. ?></script>
+		<script type="application/json" data-scrim-stage-doc><?php echo wp_json_encode( $scrim_wall_h_stage, JSON_HEX_TAG | JSON_HEX_AMP ); ?></script>
 	<?php endif; ?>
 
 	<div class="scrim-hero-controls" data-scrim-guard>

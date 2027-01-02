@@ -31,7 +31,7 @@ defined( 'ABSPATH' ) || exit;
 			<?php endif; ?>
 		</p>
 		<p class="cn-fine"><?php esc_html_e( 'Videos, titles and thumbnails belong to their creators and play from YouTube. Inclusion in the network is not an endorsement of every video.', 'scrim' ); ?><?php if ( Scrim_Wall_Showcase::items() ) : ?> <?php esc_html_e( 'Showcase videos play from this site and are credited on each one.', 'scrim' ); ?><?php endif; ?></p>
-		<?php if ( Scrim_Wall_Settings::get( 'credit' ) ) : // 1.18.0: off by default, Settings → Footer credit turns it on ?>
+		<?php if ( Scrim_Wall_Settings::get( 'credit_optin' ) ) : // shown only after an admin ticks Settings → Footer credit (1.33.5) ?>
 		<p class="cn-endorse">
 			<span class="cn-made-with"><?php esc_html_e( 'Made with Scrim', 'scrim' ); ?></span>
 			<span class="cn-dot" aria-hidden="true">·</span>

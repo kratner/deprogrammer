@@ -46,7 +46,7 @@ $scrim_wall_fmt = static function ( $ymd, $fmt = 'M j, Y' ) {
 	<div class="cn-wrap cn-top-row">
 		<div class="cn-brand">
 			<a class="cn-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-				<?php echo Scrim_Wall_Page::logo_html( get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+				<?php echo wp_kses( Scrim_Wall_Page::logo_html( get_bloginfo( 'name' ) ), Scrim_Kses::allowed() ); ?>
 			</a>
 			<span class="cn-brand-sep" aria-hidden="true">/</span>
 			<a class="cn-crumb" href="<?php echo esc_url( $scrim_wall_home ); ?>"><?php echo esc_html( get_the_title( $scrim_wall_page ) ); ?></a>
@@ -54,7 +54,7 @@ $scrim_wall_fmt = static function ( $ymd, $fmt = 'M j, Y' ) {
 			<h1 class="cn-title"><?php esc_html_e( 'Watch history', 'scrim' ); ?></h1>
 		</div>
 		<div class="cn-top-actions">
-			<?php echo Scrim_Wall_Page::site_menu(); // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped by the theme. ?>
+			<?php echo wp_kses( Scrim_Wall_Page::site_menu(), Scrim_Kses::allowed() ); ?>
 			<a class="cn-back-link" href="<?php echo esc_url( $scrim_wall_home ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span><?php esc_html_e( 'Back to the network', 'scrim' ); ?></span></a>
 			<button type="button" class="cn-theme" aria-label="<?php esc_attr_e( 'Switch between light and dark mode', 'scrim' ); ?>" hidden>
 				<svg class="cn-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -119,7 +119,7 @@ $scrim_wall_fmt = static function ( $ymd, $fmt = 'M j, Y' ) {
 			</div>
 		</div>
 	</div>
-	<script type="application/json" id="cn-history-data"><?php echo wp_json_encode( $scrim_wall_data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ); ?></script>
+	<script type="application/json" id="cn-history-data"><?php echo wp_json_encode( $scrim_wall_data, JSON_HEX_TAG | JSON_HEX_AMP ); ?></script>
 	<?php endif; ?>
 </main>
 

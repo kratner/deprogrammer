@@ -344,7 +344,7 @@ class Scrim_Sync {
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . $name . '"' );
-		echo wp_json_encode( $bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput -- a JSON download.
+		echo wp_json_encode( $bundle, JSON_PRETTY_PRINT ); // a JSON download: no HTML context
 		exit;
 	}
 
