@@ -56,7 +56,7 @@ final class Scrim_Wall_Admin {
 				'scrim_wall_row_' . $op . '_' . (int) $r->id
 			);
 			$cls     = 'delete' === $op || 'spam' === $op ? 'trash' : ( 'approve' === $op || 'added' === $op ? 'cn-approve' : 'edit' ); // not 'approve': core CSS hides that (comments screen)
-			$confirm = 'delete' === $op ? ' onclick="return confirm(\'Delete this suggestion permanently?\')"' : '';
+			$confirm = 'delete' === $op ? ' data-confirm="' . esc_attr__( 'Delete this suggestion permanently?', 'scrim' ) . '"' : ''; // asked in admin.js
 			$links[] = sprintf( '<span class="%s"><a href="%s"%s>%s</a></span>', esc_attr( $cls ), esc_url( $url ), $confirm, esc_html( $label ) );
 			if ( 'approve' === $op ) {
 				$links[] = sprintf( '<span class="edit"><button type="button" class="button-link cn-qa-toggle" aria-expanded="false" aria-controls="cn-qa-%1$d">%2$s</button></span>', (int) $r->id, esc_html__( 'Quick approve', 'scrim' ) );
@@ -231,7 +231,7 @@ final class Scrim_Wall_Admin {
 			$n       = 'all' === $s ? array_sum( $counts ) - $counts['spam'] : $counts[ $s ];
 			$links[] = sprintf( '<li><a href="%s"%s>%s <span class="count">(%d)</span></a>', esc_url( self::url( [ 'status' => $s ] ) ), $s === $status ? ' class="current"' : '', esc_html( ucfirst( $s ) ), (int) $n );
 		}
-		echo implode( ' | </li>', $links ) . '</li></ul><br class="clear">'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_kses( implode( ' | </li>', $links ) . '</li></ul><br class="clear">', Scrim_Kses::allowed() );
 
 		echo '<p class="description"><strong>Add to lineup</strong> (hover a suggestion) looks the channel up on YouTube and puts it on the page right away: in the lineup, its category filter and the feeds. You can also add any channel yourself below.</p>';
 		self::render_lineup_add_box();
@@ -245,24 +245,25 @@ final class Scrim_Wall_Admin {
 		wp_nonce_field( 'scrim_wall_suggestion_action' );
 		echo '<input type="hidden" name="action" value="scrim_wall_suggestion_action"><input type="hidden" name="return_status" value="' . esc_attr( $status ) . '">';
 		echo '<div class="tablenav top"><select name="do"><option value="">Bulk action</option><option value="added">Mark added</option><option value="rejected">Reject</option><option value="duplicate">Mark duplicate</option><option value="spam">Mark spam</option><option value="new">Back to new</option><option value="delete">Delete permanently</option></select> <input type="submit" class="button" value="Apply"></div>';
-		echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" onclick="document.querySelectorAll(\'.cn-cb\').forEach(c=>c.checked=this.checked)"></td><th>Submitted</th><th>Channel</th><th>Times suggested</th><th>Category</th><th>Why</th><th>Email</th><th>Status</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" data-check-all=".cn-cb"></td><th>Submitted</th><th>Channel</th><th>Times suggested</th><th>Category</th><th>Why</th><th>Email</th><th>Status</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$href = preg_match( '~^https?://~i', $r->channel_input ) ? $r->channel_input
 				: ( 0 === strpos( $r->channel_input, '@' ) || 0 === strpos( $r->channel_input, 'UC' ) ? 'https://www.youtube.com/' . ( 0 === strpos( $r->channel_input, 'UC' ) ? 'channel/' : '' ) . $r->channel_input : '' );
-			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell is escaped where it is built (esc_html/esc_url/esc_attr, row_actions(), lineup_panel()).
-			printf(
-				'<tr><th class="check-column"><input class="cn-cb" type="checkbox" name="ids[]" value="%d"></th><td>%s</td><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s%s</td></tr>',
-				(int) $r->id,
-				esc_html( get_date_from_gmt( $r->created_at, 'M j, Y g:i a' ) ),
-				( $href ? '<a href="' . esc_url( $href ) . '" target="_blank" rel="noopener">' . esc_html( $r->channel_input ) . '</a>' : esc_html( $r->channel_input ) ) . self::row_actions( 'channel', $r, $status ) . ( 'added' !== $r->status ? self::lineup_panel( $r ) : '' ),
-				(int) $r->times,
-				esc_html( $cats[ $r->category ] ?? '' ),
-				esc_html( $r->reason ),
-				$r->email ? '<a href="mailto:' . esc_attr( $r->email ) . '">' . esc_html( $r->email ) . '</a>' : '',
-				esc_html( $r->status ),
-				'spam' === $r->akismet && 'spam' !== $r->status ? ' <span class="description" style="color:#b32d2e">· may be spam (Akismet)</span>' : ''
+			echo wp_kses(
+				sprintf(
+					'<tr><th class="check-column"><input class="cn-cb" type="checkbox" name="ids[]" value="%d"></th><td>%s</td><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s%s</td></tr>',
+					(int) $r->id,
+					esc_html( get_date_from_gmt( $r->created_at, 'M j, Y g:i a' ) ),
+					( $href ? '<a href="' . esc_url( $href ) . '" target="_blank" rel="noopener">' . esc_html( $r->channel_input ) . '</a>' : esc_html( $r->channel_input ) ) . self::row_actions( 'channel', $r, $status ) . ( 'added' !== $r->status ? self::lineup_panel( $r ) : '' ),
+					(int) $r->times,
+					esc_html( $cats[ $r->category ] ?? '' ),
+					esc_html( $r->reason ),
+					$r->email ? '<a href="mailto:' . esc_attr( $r->email ) . '">' . esc_html( $r->email ) . '</a>' : '',
+					esc_html( $r->status ),
+					'spam' === $r->akismet && 'spam' !== $r->status ? ' <span class="description" style="color:#b32d2e">· may be spam (Akismet)</span>' : ''
+				),
+				Scrim_Kses::allowed()
 			);
-			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</tbody></table></form>';
 		self::render_lineup_added();
@@ -282,23 +283,24 @@ final class Scrim_Wall_Admin {
 			$n       = 'all' === $s ? array_sum( $counts ) - $counts['spam'] : $counts[ $s ];
 			$links[] = sprintf( '<li><a href="%s"%s>%s <span class="count">(%d)</span></a>', esc_url( self::url( [ 'tab' => 'feedback', 'status' => $s ] ) ), $s === $status ? ' class="current"' : '', esc_html( $label ), (int) $n );
 		}
-		echo implode( ' | </li>', $links ) . '</li></ul><br class="clear">'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_kses( implode( ' | </li>', $links ) . '</li></ul><br class="clear">', Scrim_Kses::allowed() );
 		if ( ! $rows ) {
 			echo '<p>' . ( 'new' === $status ? 'Nothing new in the suggestion box.' : 'Nothing here.' ) . '</p>';
 			return;
 		}
 		echo '<table class="widefat striped" style="max-width:1000px"><thead><tr><th style="width:170px">Received</th><th>Suggestion</th><th style="width:90px">Status</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
-			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell is escaped where it is built (esc_html/esc_url/esc_attr, row_actions(), lineup_panel()).
-			printf(
-				'<tr><td>%s</td><td>%s%s%s</td><td>%s</td></tr>',
-				esc_html( get_date_from_gmt( $r->created_at, 'M j, Y g:i a' ) ),
-				nl2br( esc_html( $r->reason ) ),
-				(int) $r->times > 1 ? ' <span class="description">(sent ' . (int) $r->times . ' times)</span>' : '',
-				self::row_actions( 'feedback', $r, $status ),
-				esc_html( 'added' === $r->status ? 'done' : $r->status ) . ( 'spam' === $r->akismet && 'spam' !== $r->status ? ' <span class="description" style="color:#b32d2e">· may be spam</span>' : '' )
+			echo wp_kses(
+				sprintf(
+					'<tr><td>%s</td><td>%s%s%s</td><td>%s</td></tr>',
+					esc_html( get_date_from_gmt( $r->created_at, 'M j, Y g:i a' ) ),
+					nl2br( esc_html( $r->reason ) ),
+					(int) $r->times > 1 ? ' <span class="description">(sent ' . (int) $r->times . ' times)</span>' : '',
+					self::row_actions( 'feedback', $r, $status ),
+					esc_html( 'added' === $r->status ? 'done' : $r->status ) . ( 'spam' === $r->akismet && 'spam' !== $r->status ? ' <span class="description" style="color:#b32d2e">· may be spam</span>' : '' )
+				),
+				Scrim_Kses::allowed()
 			);
-			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</tbody></table>';
 	}
@@ -328,7 +330,7 @@ final class Scrim_Wall_Admin {
 		echo '<input type="hidden" name="action" value="scrim_wall_suggestion_action"><input type="hidden" name="op" value="lineup_manual">';
 		echo '<p style="margin-top:0"><strong>Add a channel to the lineup</strong></p>';
 		echo '<p><label>YouTube or Vimeo channel <span class="description">(a channel link, @handle, or a link to any of its videos)</span><br><input type="text" name="lm_input" class="large-text" required placeholder="https://www.youtube.com/@channel"></label></p>';
-		echo '<p><label>Category<br>' . self::category_select( 'lm_category' ) . '</label> &nbsp; <label>Name on the page <span class="description">(optional)</span><br><input type="text" name="lm_name" class="regular-text" maxlength="120"></label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in category_select().
+		echo wp_kses( '<p><label>Category<br>' . self::category_select( 'lm_category' ) . '</label> &nbsp; <label>Name on the page <span class="description">(optional)</span><br><input type="text" name="lm_name" class="regular-text" maxlength="120"></label></p>', Scrim_Kses::allowed() );
 		submit_button( 'Add to lineup', 'primary', 'submit', false );
 		echo '</form>';
 	}
@@ -346,16 +348,17 @@ final class Scrim_Wall_Admin {
 		echo '<input type="hidden" name="action" value="scrim_wall_suggestion_action">';
 		echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Channel</th><th>Category</th><th>Added</th><th></th></tr></thead><tbody>';
 		foreach ( $added as $c ) {
-			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell is escaped where it is built (esc_html/esc_url/esc_attr, row_actions(), lineup_panel()).
-			printf(
-				'<tr><td><a href="%s" target="_blank" rel="noopener"><strong>%s</strong></a></td><td>%s</td><td>%s</td><td><button class="button-link-delete" name="op" value="lineup_remove|%s" onclick="return confirm(\'Take this channel off the page?\')">Remove</button></td></tr>',
-				esc_url( $c['url'] ),
-				esc_html( $c['name'] ),
-				esc_html( $cats[ $c['category'] ] ?? $c['category'] ),
-				esc_html( wp_date( 'M j, Y', (int) $c['added'] ) . ( ! empty( $c['by'] ) ? ' by ' . $c['by'] : '' ) ),
-				esc_attr( $c['channelId'] )
+			echo wp_kses(
+				sprintf(
+					'<tr><td><a href="%s" target="_blank" rel="noopener"><strong>%s</strong></a></td><td>%s</td><td>%s</td><td><button class="button-link-delete" name="op" value="lineup_remove|%s" data-confirm="Take this channel off the page?">Remove</button></td></tr>',
+					esc_url( $c['url'] ),
+					esc_html( $c['name'] ),
+					esc_html( $cats[ $c['category'] ] ?? $c['category'] ),
+					esc_html( wp_date( 'M j, Y', (int) $c['added'] ) . ( ! empty( $c['by'] ) ? ' by ' . $c['by'] : '' ) ),
+					esc_attr( $c['channelId'] )
+				),
+				Scrim_Kses::allowed()
 			);
-			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</tbody></table></form>';
 	}
@@ -467,24 +470,25 @@ final class Scrim_Wall_Admin {
 				$state .= '<br>' . ( $cur
 					? ( ! empty( $h['pinned'] ) ? '<button class="button-link" name="op" value="unpin|' . esc_attr( $h['id'] ) . '">Unpin</button>' : '<button class="button-link" name="op" value="pin|' . esc_attr( $h['id'] ) . '">Pin</button>' ) . ' | <button class="button-link" name="op" value="archive|' . esc_attr( $h['id'] ) . '">Archive now</button>'
 					: '<button class="button-link" name="op" value="restore|' . esc_attr( $h['id'] ) . '">Bring back</button> | <button class="button-link" name="op" value="pin|' . esc_attr( $h['id'] ) . '">Pin</button>' );
-				// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell is escaped where it is built (esc_html/esc_url/esc_attr, row_actions(), lineup_panel()).
-				printf(
-					'<tr><td>%1$d%2$s</td><td><a href="%3$s" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/%4$s/mqdefault.jpg" width="120" height="68" alt="" style="display:block;border-radius:4px"></a></td><td><a href="%3$s" target="_blank" rel="noopener"><strong>%5$s</strong></a><br><span class="description">%6$s%7$s</span></td><td><input type="text" class="regular-text" name="notes[%4$s]" value="%8$s" maxlength="280"></td><td>%9$s</td><td>%12$s</td><td>%10$s %11$s <button class="button-link-delete" name="op" value="remove|%4$s" onclick="return confirm(\'Remove this highlight?\')">Remove</button><br><button type="button" class="button-link scrim-wall-copy" data-copy="%13$s" title="%13$s">Copy link</button></td></tr>',
-					(int) $i + 1,
-					'',
-					esc_url( Scrim_Wall_Highlights::watch_url( $h['id'] ) ),
-					esc_attr( $h['id'] ),
-					esc_html( $h['title'] ),
-					esc_html( $c['channel_name'] ),
-					'' !== $c['cat'] ? esc_html( ' · ' . $c['cat_label'] ) : '',
-					esc_attr( $h['note'] ?? '' ),
-					esc_html( wp_date( 'M j, Y', (int) ( $h['added'] ?? 0 ) ) ),
-					$i > 0 ? '<button class="button button-small" name="op" value="up|' . esc_attr( $h['id'] ) . '" aria-label="Move up">↑</button>' : '',
-					$i < $last ? '<button class="button button-small" name="op" value="down|' . esc_attr( $h['id'] ) . '" aria-label="Move down">↓</button>' : '',
-					$state, // escaped above
-					esc_attr( Scrim_Wall_Share::url( $h['id'] ) ) // share link: the wall scrolled to this video (1.33.0)
+				echo wp_kses(
+					sprintf(
+						'<tr><td>%1$d%2$s</td><td><a href="%3$s" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/%4$s/mqdefault.jpg" width="120" height="68" alt="" style="display:block;border-radius:4px"></a></td><td><a href="%3$s" target="_blank" rel="noopener"><strong>%5$s</strong></a><br><span class="description">%6$s%7$s</span></td><td><input type="text" class="regular-text" name="notes[%4$s]" value="%8$s" maxlength="280"></td><td>%9$s</td><td>%12$s</td><td>%10$s %11$s <button class="button-link-delete" name="op" value="remove|%4$s" data-confirm="Remove this highlight?">Remove</button><br><button type="button" class="button-link scrim-wall-copy" data-copy="%13$s" title="%13$s">Copy link</button></td></tr>',
+						(int) $i + 1,
+						'',
+						esc_url( Scrim_Wall_Highlights::watch_url( $h['id'] ) ),
+						esc_attr( $h['id'] ),
+						esc_html( $h['title'] ),
+						esc_html( $c['channel_name'] ),
+						'' !== $c['cat'] ? esc_html( ' · ' . $c['cat_label'] ) : '',
+						esc_attr( $h['note'] ?? '' ),
+						esc_html( wp_date( 'M j, Y', (int) ( $h['added'] ?? 0 ) ) ),
+						$i > 0 ? '<button class="button button-small" name="op" value="up|' . esc_attr( $h['id'] ) . '" aria-label="Move up">↑</button>' : '',
+						$i < $last ? '<button class="button button-small" name="op" value="down|' . esc_attr( $h['id'] ) . '" aria-label="Move down">↓</button>' : '',
+						$state, // escaped above
+						esc_attr( Scrim_Wall_Share::url( $h['id'] ) ) // share link: the wall scrolled to this video (1.33.0)
+					),
+					Scrim_Kses::allowed()
 				);
-				// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			echo '</tbody></table><p><button class="button" name="op" value="notes">Save notes</button></p></form>';
 		}
@@ -513,7 +517,7 @@ final class Scrim_Wall_Admin {
 			$label   = 'added' === $s ? 'Approved' : ucfirst( $s );
 			$links[] = sprintf( '<li><a href="%s"%s>%s <span class="count">(%d)</span></a>', esc_url( self::url( [ 'tab' => 'highlights', 'status' => $s ] ) ), $s === $status ? ' class="current"' : '', esc_html( $label ), (int) $n );
 		}
-		echo implode( ' | </li>', $links ) . '</li></ul><br class="clear">'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo wp_kses( implode( ' | </li>', $links ) . '</li></ul><br class="clear">', Scrim_Kses::allowed() );
 		if ( ! $rows ) {
 			echo '<p>No suggestions here.</p>';
 			return;
@@ -522,29 +526,30 @@ final class Scrim_Wall_Admin {
 		wp_nonce_field( 'scrim_wall_highlight_action' );
 		echo '<input type="hidden" name="action" value="scrim_wall_highlight_action"><input type="hidden" name="op" value="bulk"><input type="hidden" name="return_status" value="' . esc_attr( $status ) . '">';
 		echo '<div class="tablenav top"><select name="do"><option value="">Bulk action</option><option value="approve">Approve (highlight it)</option><option value="rejected">Reject</option><option value="duplicate">Mark duplicate</option><option value="spam">Mark spam</option><option value="new">Back to new</option><option value="delete">Delete permanently</option></select> <input type="submit" class="button" value="Apply"></div>';
-		echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" onclick="document.querySelectorAll(\'.cn-hcb\').forEach(c=>c.checked=this.checked)"></td><th>Submitted</th><th style="width:130px">Video</th><th style="width:34%">Title</th><th>Times suggested</th><th>Why</th><th>Member</th><th>Status</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" data-check-all=".cn-hcb"></td><th>Submitted</th><th style="width:130px">Video</th><th style="width:34%">Title</th><th>Times suggested</th><th>Why</th><th>Member</th><th>Status</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$vid  = Scrim_Wall_Highlights::video_id( $r->channel_input );
 			$user = $r->user_id ? get_userdata( (int) $r->user_id ) : null;
-			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell is escaped where it is built (esc_html/esc_url/esc_attr, row_actions(), lineup_panel()).
-			printf(
-				'<tr><th class="check-column"><input class="cn-hcb" type="checkbox" name="ids[]" value="%d"></th><td>%s</td><td><a href="%s" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/%s/mqdefault.jpg" width="120" height="68" alt="" style="display:block;border-radius:4px"></a></td><td>%s%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s%s</td></tr>', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- the suggested YouTube video's own thumbnail (External services in readme.txt).
-				(int) $r->id,
-				esc_html( get_date_from_gmt( $r->created_at, 'M j, Y g:i a' ) ),
-				esc_url( $r->channel_input ),
-				esc_attr( $vid ),
-				'<strong>' . esc_html( $r->title ) . '</strong>',
-				( Scrim_Wall_Highlights::is_highlighted( $vid ) ? ' <span class="description">(already highlighted)</span>' : '' )
-					. '<br><a class="cn-q-url" href="' . esc_url( $r->channel_input ) . '" target="_blank" rel="noopener">' . esc_html( $r->channel_input ) . '</a>'
-					. self::row_actions( 'highlight', $r, $status )
-					. ( 'added' !== $r->status ? self::quick_approve_panel( $r ) : '' ),
-				(int) $r->times,
-				esc_html( $r->reason ),
-				! empty( $r->anonymous ) ? '<span class="description">Anonymous (member\'s choice)</span>' : ( $user ? esc_html( $user->display_name . ' <' . $user->user_email . '>' ) : '<span class="description">deleted account</span>' ),
-				esc_html( 'added' === $r->status ? 'approved' : $r->status ),
-				'spam' === $r->akismet && 'spam' !== $r->status ? ' <span class="description" style="color:#b32d2e">· may be spam (Akismet)</span>' : ''
+			echo wp_kses(
+				sprintf(
+					'<tr><th class="check-column"><input class="cn-hcb" type="checkbox" name="ids[]" value="%d"></th><td>%s</td><td><a href="%s" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/%s/mqdefault.jpg" width="120" height="68" alt="" style="display:block;border-radius:4px"></a></td><td>%s%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s%s</td></tr>', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- the suggested YouTube video's own thumbnail (External services in readme.txt).
+					(int) $r->id,
+					esc_html( get_date_from_gmt( $r->created_at, 'M j, Y g:i a' ) ),
+					esc_url( $r->channel_input ),
+					esc_attr( $vid ),
+					'<strong>' . esc_html( $r->title ) . '</strong>',
+					( Scrim_Wall_Highlights::is_highlighted( $vid ) ? ' <span class="description">(already highlighted)</span>' : '' )
+						. '<br><a class="cn-q-url" href="' . esc_url( $r->channel_input ) . '" target="_blank" rel="noopener">' . esc_html( $r->channel_input ) . '</a>'
+						. self::row_actions( 'highlight', $r, $status )
+						. ( 'added' !== $r->status ? self::quick_approve_panel( $r ) : '' ),
+					(int) $r->times,
+					esc_html( $r->reason ),
+					! empty( $r->anonymous ) ? '<span class="description">Anonymous (member\'s choice)</span>' : ( $user ? esc_html( $user->display_name . ' <' . $user->user_email . '>' ) : '<span class="description">deleted account</span>' ),
+					esc_html( 'added' === $r->status ? 'approved' : $r->status ),
+					'spam' === $r->akismet && 'spam' !== $r->status ? ' <span class="description" style="color:#b32d2e">· may be spam (Akismet)</span>' : ''
+				),
+				Scrim_Kses::allowed()
 			);
-			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</tbody></table></form>';
 	}
@@ -643,18 +648,19 @@ final class Scrim_Wall_Admin {
 		foreach ( Scrim_Wall_Lineup::channels() as $ch ) {
 			$c = $cache['channels'][ $ch['channelId'] ] ?? null;
 			$newest = Scrim_Wall_Feeds::last_upload( $ch['channelId'] );
-			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell is escaped where it is built (esc_html/esc_url/esc_attr, row_actions(), lineup_panel()).
-			printf(
-				'<tr><td><a href="%s" target="_blank" rel="noopener">%s</a></td><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>',
-				esc_url( $ch['url'] ),
-				esc_html( $ch['name'] ),
-				null === $c ? '—' : ( $c['ok'] ? '<span style="color:#008a20">OK</span>' : '<span style="color:#b32d2e">Failing</span>' ),
-				$c ? count( $c['videos'] ) : 0,
-				$newest ? esc_html( human_time_diff( $newest ) . ' ago' ) : '—',
-				! empty( $c['success_at'] ) ? esc_html( human_time_diff( $c['success_at'] ) . ' ago' ) : 'never',
-				esc_html( $c['error'] ?? '' )
+			echo wp_kses(
+				sprintf(
+					'<tr><td><a href="%s" target="_blank" rel="noopener">%s</a></td><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+					esc_url( $ch['url'] ),
+					esc_html( $ch['name'] ),
+					null === $c ? '—' : ( $c['ok'] ? '<span style="color:#008a20">OK</span>' : '<span style="color:#b32d2e">Failing</span>' ),
+					$c ? count( $c['videos'] ) : 0,
+					$newest ? esc_html( human_time_diff( $newest ) . ' ago' ) : '—',
+					! empty( $c['success_at'] ) ? esc_html( human_time_diff( $c['success_at'] ) . ' ago' ) : 'never',
+					esc_html( $c['error'] ?? '' )
+				),
+				Scrim_Kses::allowed()
 			);
-			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</tbody></table>';
 	}
@@ -802,7 +808,7 @@ final class Scrim_Wall_Admin {
 				<p class="description"><?php if ( 'allow' === $s['hero_cc_guard'] && 'off' !== $s['hero_captions'] ) : ?><strong style="color:#b32d2e">Warning:</strong> panels can hide captions, which some visitors depend on. <?php endif; ?>When you're signed in, the page marks any panel that covers captions.</p>
 			</td></tr>
 			<tr><th scope="row">Field guide</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[field_guide]" value="1" <?php checked( $s['field_guide'], 1 ); ?>> Show "Know the hooks before you watch" (4 rotating Articles posts from this site) near the bottom of the page</label></td></tr>
-			<tr data-scrim-tour="credit"><th scope="row">Footer credit</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[credit]" value="1" <?php checked( $s['credit'], 1 ); ?>> Show "Made with Scrim · A Four Ounces project" in the footer</label></td></tr>
+			<tr data-scrim-tour="credit"><th scope="row">Footer credit</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[credit_optin]" value="1" <?php checked( $s['credit_optin'], 1 ); ?>> Show "Made with Scrim · A Four Ounces project" in the footer</label></td></tr>
 			<tr><th scope="row">Shorts</th><td><label><input type="checkbox" name="<?php echo esc_attr( $o ); ?>[exclude_shorts]" value="1" <?php checked( $s['exclude_shorts'], 1 ); ?>> Leave YouTube Shorts out of the stream</label></td></tr>
 		</table>
 		<?php

@@ -88,11 +88,17 @@ final class Scrim_Wall_Page {
 
 	/**
 	 * The site's menu for the top bar, from the theme (the Scrim theme hooks it; 1.28.0).
-	 * Empty when the active theme adds none. The theme builds and escapes the markup.
+	 * Empty when the active theme adds none. The theme builds it; the wall prints it escaped
+	 * (wp_kses, Scrim_Kses::allowed()). Only the markup is kept: the menu's layout and script are
+	 * the wall's own (network.css, site-menu.js; 1.33.5), so a <style> or <script> the theme
+	 * sends with it is dropped whole, contents included.
 	 */
 	public static function site_menu() {
 		$html = apply_filters( 'scrim_wall_site_menu', '' );
-		return is_string( $html ) ? $html : '';
+		if ( ! is_string( $html ) || '' === $html ) {
+			return '';
+		}
+		return (string) preg_replace( '#<(style|script)\b[^>]*>.*?</\1\s*>#is', '', $html );
 	}
 
 	public static function support_url() {
@@ -130,6 +136,9 @@ final class Scrim_Wall_Page {
 		}
 		wp_enqueue_style( 'scrim-wall', SCRIM_WALL_URL . 'assets/network.css', [ 'scrim-inter' ], SCRIM_WALL_VERSION );
 		wp_add_inline_style( 'scrim-wall', self::brand_css() ); // the site's brand colors (scrim_wall_brand)
+		if ( has_filter( 'scrim_wall_site_menu' ) ) { // a theme hands the wall its menu
+			wp_enqueue_script( 'scrim-wall-site-menu', SCRIM_WALL_URL . 'assets/site-menu.js', [], SCRIM_WALL_VERSION, [ 'strategy' => 'defer', 'in_footer' => true ] );
+		}
 		if ( Scrim_Wall_History::is_view() ) {
 			// The history view is its own small app: no members, forms or feeds code.
 			wp_enqueue_style( 'scrim-wall-history', SCRIM_WALL_URL . 'assets/history.css', [ 'scrim-wall' ], SCRIM_WALL_VERSION );
@@ -431,7 +440,7 @@ final class Scrim_Wall_Page {
 <header class="cn-top">
 	<div class="cn-wrap cn-top-row">
 		<div class="cn-brand">
-			<span class="cn-logo"><?php echo self::logo_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?></span>
+			<span class="cn-logo"><?php echo wp_kses( self::logo_html(), Scrim_Kses::allowed() ); ?></span>
 			<span class="cn-brand-sep" aria-hidden="true">/</span>
 			<span class="cn-title"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></span>
 		</div>

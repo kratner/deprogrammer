@@ -4,7 +4,7 @@ Tags: video, overlay, youtube, vimeo, video gallery
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.33.4
+Stable tag: 1.33.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,23 @@ privacy policy (https://automattic.com/privacy/).
 
 Self-hosted HLS streams play with hls.js, which ships inside the plugin; no outside service is used.
 
+== Source code ==
+
+Scrim has no build step. Its JavaScript and CSS ship as written: every .js and .css file in the
+plugin is its own readable source. The public repository, with the plugin's full history:
+https://github.com/kratner/deprogrammer/tree/master/network/wp-plugin/scrim
+
+The one minified file is a third-party library:
+
+* **hls.js 1.5.17** (assets/vendor/hls.min.js, Apache License 2.0, assets/vendor/hls.js-LICENSE.txt),
+  which plays self-hosted HLS streams in browsers without native HLS. It is the library's own
+  release build, unchanged. Source: https://github.com/video-dev/hls.js/tree/v1.5.17
+  (built with npm, as its README explains); the same file is published at
+  https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js
+
+The bundled Inter font (assets/fonts/inter, SIL Open Font License 1.1) comes from
+https://github.com/rsms/inter
+
 == Privacy ==
 
 The video wall stores what visitors choose to send: a suggestion's text, the optional email
@@ -109,6 +126,15 @@ WordPress's personal data export and erase tools.
 3. The video wall with a full-screen hero.
 
 == Changelog ==
+
+= 1.33.5 =
+* WordPress.org review fixes, round 3: the footer credit is now kept under a new setting that
+  only the Settings → Footer credit checkbox turns on, so no credit setting saved by an earlier
+  version (or carried over by an upgrade) can show it; everything Scrim prints from markup it
+  builds is escaped with wp_kses where it's printed, and its JSON with the default escaping;
+  the admin page's script is written out in full, its inline onclick handlers moved into it;
+  the site menu the theme hands the wall is printed as markup only, with its layout and script
+  now in the plugin; a Source code section in this readme.
 
 = 1.33.4 =
 * WordPress.org review fixes, round 2: the wall and history pages no longer open early
@@ -164,6 +190,9 @@ WordPress's personal data export and erase tools.
 * Settings: a searchable picker for the video wall page, and logo thumbnails.
 
 == Upgrade Notice ==
+
+= 1.33.5 =
+More fixes from the WordPress.org review. The footer credit starts off: tick Settings → Footer credit again if you want it.
 
 = 1.33.4 =
 More fixes from the WordPress.org review. No new features.

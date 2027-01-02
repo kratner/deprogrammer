@@ -26,7 +26,8 @@ final class Scrim_Wall_Settings {
 			'hero'            => 1,      // Scrim hero: first highlight as a full-screen background video
 			'hero_source'     => 'highlight', // 1.18.0: highlight (first highlight; YouTube = framed) or showcase (first Showcase video)
 			'showcase_kicker' => 'Showcase · Scrim overlays', // 1.19.1: the label over a Showcase video's title (configurable; this is the default)
-			'credit'          => 0,      // "Made with Scrim · A Four Ounces project" in the footer: off until the site owner turns it on
+			'credit_optin'    => 0,      // "Made with Scrim · A Four Ounces project" in the footer: shown only after an admin ticks
+			                             // Settings → Footer credit (1.33.5: a new key, so no value stored before the opt-in counts)
 			'hero_captions'   => 'on',   // Scrim captions: on (shown, framed to stay visible) / viewer (YouTube's default) / off
 			'hero_cc_guard'   => 'move', // panels covering captions: move (clear them) / allow (creator accepts the overlap)
 			'field_guide'     => 0,      // "Know the hooks before you watch" section; on hold
@@ -47,13 +48,18 @@ final class Scrim_Wall_Settings {
 
 	public static function all() {
 		$saved = get_option( self::OPTION, [] );
-		return array_merge( self::defaults(), is_array( $saved ) ? $saved : [] );
+		$all   = array_merge( self::defaults(), is_array( $saved ) ? $saved : [] );
+		unset( $all['credit'] ); // before 1.33.5; never read, so an old value can't show the credit
+		return $all;
 	}
 
 	public static function get( $key ) {
+		if ( 'credit' === $key ) {
+			$key = 'credit_optin'; // the old name, still asked for by the Scrim theme
+		}
 		$all = self::all();
 		$v   = $all[ $key ] ?? null;
-		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled', 'hero', 'credit', 'notify_videos', 'notify_channels', 'notify_feedback' ], true ) ) {
+		if ( in_array( $key, [ 'refresh_minutes', 'per_channel', 'max_age_days', 'exclude_shorts', 'habit_strength', 'field_guide', 'members_enabled', 'hero', 'credit_optin', 'notify_videos', 'notify_channels', 'notify_feedback' ], true ) ) {
 			$v = (int) $v;
 		}
 		if ( 'refresh_minutes' === $key ) {
@@ -102,7 +108,7 @@ final class Scrim_Wall_Settings {
 		$out['hero']            = empty( $input['hero'] ) ? 0 : 1;
 		$out['showcase_kicker'] = isset( $input['showcase_kicker'] ) ? mb_substr( sanitize_text_field( (string) $input['showcase_kicker'] ), 0, 60 ) : $d['showcase_kicker'];
 		$out['hero_source']     = in_array( $input['hero_source'] ?? '', [ 'highlight', 'showcase' ], true ) ? $input['hero_source'] : $d['hero_source'];
-		$out['credit']          = empty( $input['credit'] ) ? 0 : 1;
+		$out['credit_optin']    = empty( $input['credit_optin'] ) ? 0 : 1; // only the Settings checkbox (or an admin's settings call) sets it
 		$out['hero_captions']   = in_array( $input['hero_captions'] ?? '', [ 'on', 'viewer', 'off' ], true ) ? $input['hero_captions'] : $d['hero_captions'];
 		$out['hero_cc_guard']   = in_array( $input['hero_cc_guard'] ?? '', [ 'move', 'allow' ], true ) ? $input['hero_cc_guard'] : $d['hero_cc_guard'];
 		$out['members_enabled'] = empty( $input['members_enabled'] ) ? 0 : 1;

@@ -198,13 +198,16 @@ final class Scrim_Tour {
 		if ( false === strpos( $id, 'scrim' ) ) { // Scrim's own screens only, not the Dashboard (1.33.3)
 			return;
 		}
-		printf(
-			'<div class="notice notice-info scrim-tour-notice"><p><span class="scrim-tour-notice-icon">%1$s</span> <strong>%2$s</strong> %3$s</p><p><button type="button" class="button button-primary" data-scrim-tour="start">%4$s</button> <button type="button" class="button-link" data-scrim-tour="dismiss">%5$s</button></p></div>',
-			self::ICON, // phpcs:ignore WordPress.Security.EscapeOutput -- a constant.
-			esc_html__( 'New here?', 'scrim' ),
-			esc_html__( 'A short guided tour shows you how to set up your video wall, step by step, pointing at each control. About three minutes.', 'scrim' ),
-			esc_html__( 'Take the tour', 'scrim' ),
-			esc_html__( 'Not now (the walking figure in the toolbar starts it any time)', 'scrim' )
+		echo wp_kses(
+			sprintf(
+				'<div class="notice notice-info scrim-tour-notice"><p><span class="scrim-tour-notice-icon">%1$s</span> <strong>%2$s</strong> %3$s</p><p><button type="button" class="button button-primary" data-scrim-tour="start">%4$s</button> <button type="button" class="button-link" data-scrim-tour="dismiss">%5$s</button></p></div>',
+				self::ICON,
+				esc_html__( 'New here?', 'scrim' ),
+				esc_html__( 'A short guided tour shows you how to set up your video wall, step by step, pointing at each control. About three minutes.', 'scrim' ),
+				esc_html__( 'Take the tour', 'scrim' ),
+				esc_html__( 'Not now (the walking figure in the toolbar starts it any time)', 'scrim' )
+			),
+			Scrim_Kses::allowed()
 		);
 	}
 

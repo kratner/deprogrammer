@@ -83,11 +83,11 @@ final class Scrim_Wall_Categories_Admin {
 			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( sanitize_text_field( wp_unslash( $_GET['scrim_wall_err'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}
 		$cats = Scrim_Wall_Categories::all();
-		$post = esc_url( admin_url( 'admin-post.php' ) );
+		$post = admin_url( 'admin-post.php' );
 		?>
 		<h2>Categories</h2>
 		<p>The filter buttons at the top of the page, in this order, and the label on each video. Rename one by editing its name; use the arrows to change the order. A category with channels in it can be removed once you choose where its channels go.</p>
-		<form method="post" action="<?php echo $post; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?>" class="cn-cat-form">
+		<form method="post" action="<?php echo esc_url( $post ); ?>" class="cn-cat-form">
 			<input type="hidden" name="action" value="scrim_wall_categories_save">
 			<?php wp_nonce_field( 'scrim_wall_categories_save' ); ?>
 			<table class="widefat striped cn-cat-table" style="max-width:900px">
@@ -128,7 +128,7 @@ final class Scrim_Wall_Categories_Admin {
 
 		<h2 style="margin-top:2em">Channels</h2>
 		<p>Each channel's category. Moving a channel changes its videos' label and which filter shows them, from the next page load.</p>
-		<form method="post" action="<?php echo $post; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?>">
+		<form method="post" action="<?php echo esc_url( $post ); ?>">
 			<input type="hidden" name="action" value="scrim_wall_channels_save">
 			<?php wp_nonce_field( 'scrim_wall_channels_save' ); ?>
 			<table class="widefat striped" style="max-width:900px">

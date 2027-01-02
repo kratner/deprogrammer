@@ -5,7 +5,7 @@
  *
  * Plugin Name:       Scrim
  * Description:       Timeline-driven overlays for videos: panes, stages, Scrim videos and Scrim Studio, with abilities for REST, WP-CLI and MCP. The engine behind the Scrim theme.
- * Version:           1.33.4
+ * Version:           1.33.5
  * Requires at least: 6.9
  * Requires PHP:      8.1
  * Author:            Keith Ratner
@@ -21,11 +21,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SCRIM_VERSION', '1.33.4' );
+define( 'SCRIM_VERSION', '1.33.5' );
 define( 'SCRIM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SCRIM_URL', plugin_dir_url( __FILE__ ) );
 
 require_once SCRIM_DIR . 'includes/class-scrim-files.php';     // where files are written (1.33.3)
+require_once SCRIM_DIR . 'includes/class-scrim-kses.php';      // allowed HTML for late escaping (1.33.5)
 require_once SCRIM_DIR . 'includes/class-scrim-providers.php'; // video hosts (1.29.0)
 require_once SCRIM_DIR . 'includes/class-scrim-model.php';     // overlay model
 require_once SCRIM_DIR . 'includes/class-scrim-sync.php';      // import/export bundles
