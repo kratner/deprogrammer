@@ -68,25 +68,49 @@
 	var D = await (await fetch('../wp-plugin/ice-detention/data/ice-data.json')).json();
 	var og = size === 'og', Hl = D.headline;
 	var f = function (v) { return Math.round(v).toLocaleString('en-US'); };
-	var P = D.months.filter(function (m) { return m.habeas !== null; });
-	// The habeas line, as on the page (dark theme), sized for the card.
-	var W = og ? 564 : 936, H = og ? 420 : 470, fs = og ? 18 : 24;
-	var pl = og ? 54 : 70, pr = og ? 12 : 16, pt = 16, pb = og ? 30 : 40;
-	var yMax = 10000, n = P.length;
-	var X = function (i) { return pl + (i + 0.5) / n * (W - pl - pr); };
-	var Y = function (v) { return pt + (1 - v / yMax) * (H - pt - pb); };
+	// The page's one chart (dark theme): four lines, each a multiple of its 2024 level, log scale.
+	var I = D.index;
+	var MO = function (t) { return t; };
+	var mi = function (x) { var p = String(x).split('-'); return (+p[0] - 2024) * 12 + (+p[1] - 1) + (p[2] ? (+p[2] - 1) / 30.5 : 0); };
+	var SR = [
+		{ k: 'habeas', c: '#338ced', end: 'petitions', w: og ? 4 : 5, pts: I.habeas },
+		{ k: 'deaths', c: '#eb6263', end: 'deaths', w: 3, pts: I.deaths },
+		{ k: 'bookins', c: '#4db748', end: 'booked in', w: 3, pts: I.bookins },
+		{ k: 'held', c: '#cdd2d9', end: 'people held', w: 3, pts: I.held, dots: true }
+	];
+	var W = og ? 564 : 936, H = og ? 440 : 500, fs = og ? 18 : 24;
+	var pl = og ? 60 : 70, pr = og ? 112 : 170, pt = og ? 34 : 46, pb = og ? 30 : 40;
+	var x0 = -0.5, x1 = 35.5, lo = 0.5, hi = 400;
+	var X = function (t) { return pl + (t - x0) / (x1 - x0) * (W - pl - pr); };
+	var Y = function (v) { return pt + (1 - (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * (H - pt - pb); };
 	var s = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
-	for (var v = 0; v <= yMax; v += 2500) {
-		s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#232831" stroke-width="1"/>';
-		s += '<text x="' + (pl - 8) + '" y="' + (Y(v) + fs / 3) + '" text-anchor="end">' + (v ? (v / 1000) + 'k' : 0) + '</text>';
-	}
-	P.forEach(function (m, i) { if (m.month.slice(5) === '01') { s += '<text x="' + X(i) + '" y="' + (H - 4) + '" text-anchor="middle">' + m.month.slice(0, 4) + '</text>'; } });
-	var line = P.map(function (m, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(m.habeas).toFixed(1); }).join('');
-	s += '<path d="' + line + 'L' + X(n - 1) + ' ' + Y(0) + 'L' + X(0) + ' ' + Y(0) + 'Z" fill="rgb(51 140 237 / 18%)"/>';
-	s += '<path d="' + line + '" fill="none" stroke="#338ced" stroke-width="' + (og ? 4 : 5) + '" stroke-linejoin="round"/>';
-	s += '<text x="' + (X(0) + 8) + '" y="' + (Y(P[0].habeas) - 12) + '" style="fill:#eef0f3;font-weight:700">' + f(P[0].habeas) + ' in Oct 2024</text>';
-	var top = P.reduce(function (a, c, i) { return c.habeas > a.v ? { v: c.habeas, i: i } : a; }, { v: 0, i: 0 });
-	s += '<text x="' + (X(top.i) - 10) + '" y="' + (Y(top.v) - 14) + '" text-anchor="end" style="fill:#eef0f3;font-weight:700">' + f(top.v) + ' in Mar 2026</text>';
+	s += '<text x="0" y="' + fs + '" style="fill:#eef0f3;font-weight:700">Times the 2024 level</text>';
+	[0.5, 1, 2, 5, 10, 20, 50, 100, 200].forEach(function (v) {
+		s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 1 ? '#5a626e' : '#232831') + '" stroke-width="1"' + (v === 1 ? ' stroke-dasharray="5 4"' : '') + '/>';
+		s += '<text x="' + (pl - 8) + '" y="' + (Y(v) + fs / 3) + '" text-anchor="end">' + v + '×</text>';
+	});
+	for (var yr = 2024; yr <= 2026; yr++) { s += '<text x="' + X((yr - 2024) * 12 + 5.5) + '" y="' + (H - 4) + '" text-anchor="middle">' + yr + '</text>'; }
+	SR.forEach(function (sr) {
+		var P = sr.pts.map(function (p) { return { t: mi(p.x), i: p.i }; });
+		for (var i = 1; i < P.length; i++) {
+			var gap = P[i].t - P[i - 1].t > (sr.dots ? 4 : 1.5);
+			s += '<line x1="' + X(P[i - 1].t) + '" y1="' + Y(P[i - 1].i) + '" x2="' + X(P[i].t) + '" y2="' + Y(P[i].i) + '" stroke="' + sr.c + '" stroke-width="' + sr.w + '" stroke-linecap="round"' + (gap ? ' stroke-dasharray="4 5"' : '') + '/>';
+		}
+		if (sr.dots) { P.forEach(function (p) { s += '<circle cx="' + X(p.t) + '" cy="' + Y(p.i) + '" r="' + (og ? 3.5 : 5) + '" fill="' + sr.c + '"/>'; }); }
+		sr.last = P[P.length - 1];
+	});
+	var gapY = og ? 44 : 60;
+	var ends = SR.map(function (sr) { return { sr: sr, y: Y(sr.last.i) }; }).sort(function (a, b) { return a.y - b.y; });
+	for (var j = 1; j < ends.length; j++) { if (ends[j].y - ends[j - 1].y < gapY) { ends[j].y = ends[j - 1].y + gapY; } }
+	// Keep the lowest label inside the card, pushing the ones above it up as needed.
+	var maxY = H - fs * 1.7;
+	for (var q = ends.length - 1; q >= 0; q--) { var lim = q === ends.length - 1 ? maxY : ends[q + 1].y - gapY; if (ends[q].y > lim) { ends[q].y = lim; } }
+	ends.forEach(function (e) {
+		var v = e.sr.last.i, x = X(x1) + 10;
+		s += '<circle cx="' + X(e.sr.last.t) + '" cy="' + Y(v) + '" r="' + (og ? 5 : 7) + '" fill="' + e.sr.c + '"/>';
+		s += '<text x="' + x + '" y="' + (e.y + fs * 0.35) + '" style="fill:' + e.sr.c + ';font-weight:800;font-size:' + Math.round(fs * 1.35) + 'px">' + (v >= 10 ? Math.round(v) : v.toFixed(1)) + '×</text>';
+		s += '<text x="' + x + '" y="' + (e.y + fs * 1.45) + '">' + e.sr.end + '</text>';
+	});
 	s += '</svg>';
 	var brand = '<div class="brand"><img src="../wp-plugin/ice-detention/assets/logo/logo-dark.svg" alt=""><span>/ Data</span></div>';
 	var text = '<div class="kicker">Detainee habeas petitions</div>' +
